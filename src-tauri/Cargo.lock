@@ -7539,9 +7539,9 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "suppaftp"
-version = "13.0.0"
+version = "13.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "919688e3d2128f0c3e77f4dff7a2035f2d73ccf488851ba96ba42002e850cad5"
+checksum = "4e378a4b12a2879eb3949d64f529ca1e6039cfe9d965d0015b2f647f18843e24"
 dependencies = [
  "jiff 1.0.3",
  "lazy-regex",
