@@ -75,6 +75,10 @@ puede **colapsar o expandir** la salida (por bloque o en lote), **filtrar** por
 texto y **saltar** al punto exacto del terminal con un clic, además de copiar el
 comando o la salida de cada bloque.
 
+El panel se abre a la derecha de la sesión activa, en el mismo cajón que la nota
+de la conexión y el diagnóstico: abrir uno cierra el otro, y los tres comparten
+ancho (se cambia arrastrando el borde izquierdo del cajón).
+
 Si el shell no emite OSC 133, el panel **infiere los bloques con una regex de
 prompt** y lo señala con un distintivo «regex». La expresión se puede ajustar
 por perfil en la pestaña **Avanzado** del formulario de conexión (útil para

@@ -476,6 +476,7 @@ a:focus-visible,
 #sidebar,
 #tab-bar,
 [role="dialog"],
+.inspector-drawer,
 #script-rec-bar,
 #script-run-bar,
 #context-menu,
@@ -2182,6 +2183,26 @@ body.window-maximized .win-ctrl .ico-restore { display: block; }
   50% { filter: brightness(1.18); }
 }
 
+/* ─── Pulsos de los indicadores: preferencia propia ────────────
+   `body.no-pulse` (Apariencia → Accesibilidad) deja fijos los avisos que
+   laten en bucle, sin tocar fundidos ni transiciones —eso es «Reducir
+   movimiento», que se lleva todo—. El estado se sigue leyendo por color y por
+   forma. La actividad de una pestaña cambia el latido por un solo destello,
+   para que la llegada de salida nueva no pase del todo inadvertida. */
+body.no-pulse .tab.has-unread-activity:not(.active) {
+  animation-iteration-count: 1;
+}
+
+body.no-pulse .tab-dot.connecting,
+body.no-pulse #status-bar .status-dot.reconnecting,
+body.no-pulse #status-bar .status-rec-dot,
+body.no-pulse .sync-dot.busy,
+body.no-pulse .sftp-files.sftp-dragover,
+body.no-pulse .sftp-files.os-dragover,
+body.no-pulse .script-rec-dot {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tab.has-unread-activity:not(.active) {
     animation: none;
@@ -2379,32 +2400,140 @@ body.reduce-motion .tab-progress[data-state="indeterminate"] .tab-progress-fill 
   flex: 1;
   position: relative;
   overflow: hidden;
-  /* Medidas de las capas flotantes que las demás usan para apartarse. */
-  --blocks-panel-width: min(440px, 60%);
+  /* Medidas de las capas flotantes que las demás usan para apartarse. El
+     ancho del cajón de inspectores lo cambia el usuario con su tirador
+     (`setInspectorWidth`); aquí va el de serie. */
+  --inspector-width: 400px;
   --terminal-notice-height: 42px;
 }
 
 /* Capas flotantes del área del terminal que no se pisan. La barra de
    disposición (vista múltiple) y la búsqueda Ctrl+F nacen en la esquina
-   superior derecha, igual que el panel de bloques: con el panel abierto, la
-   barra se corre a su izquierda y la búsqueda pasa a la esquina izquierda de
-   su pane; con una búsqueda a la vista, la barra baja por debajo de ella. */
-#terminals-container:has(#blocks-panel:not(.hidden)) #view-layout-bar {
-  right: calc(var(--blocks-panel-width) + 16px);
+   superior derecha, igual que los inspectores: con uno abierto, la barra se
+   corre a su izquierda y la búsqueda pasa a la esquina izquierda de su pane;
+   con una búsqueda a la vista, la barra baja por debajo de ella. */
+#terminals-container:has(.inspector-drawer:not(.hidden)) #view-layout-bar {
+  right: calc(var(--inspector-width) * var(--ui-zoom, 1) + 16px);
 }
 
 #terminals-container:has(.terminal-search:not(.hidden)) #view-layout-bar {
   top: 52px;
 }
 
-#terminals-container:has(#blocks-panel:not(.hidden)) .terminal-search {
+#terminals-container:has(.inspector-drawer:not(.hidden)) .terminal-search {
   right: auto;
   left: 14px;
 }
 
 /* …y por debajo de la insignia BROADCAST si la pane replica la entrada. */
-#terminals-container:has(#blocks-panel:not(.hidden)) .pane-broadcasting .terminal-search {
+#terminals-container:has(.inspector-drawer:not(.hidden)) .pane-broadcasting .terminal-search {
   top: 26px;
+}
+
+/* ─── Inspectores del terminal ─────────────────────────────────
+   Bloques de comando, nota de la conexión y diagnóstico de la conexión son
+   el mismo cajón: pegado al borde derecho del pane de su sesión, a toda su
+   altura, con el ancho que el usuario le dé arrastrando su borde izquierdo
+   (compartido entre los tres) y la misma cabecera. Ocupan el mismo sitio, así
+   que abrir uno cierra el otro (`closeOtherInspectors`); el de bloques, que es
+   uno para toda la app y sigue a la sesión activa, cede el sitio mientras esa
+   sesión enseña su nota o su diagnóstico.
+   Es chrome con texto: se escala con el zoom de la interfaz, y por eso sus
+   topes en `%` del pane se dividen por él. */
+.inspector-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--inspector-width);
+  max-width: calc(70% / var(--ui-zoom, 1));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-panel);
+  color: var(--text);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-2);
+  z-index: var(--z-terminal-panel);
+  overflow: hidden;
+}
+
+.inspector-drawer.hidden { display: none; }
+
+/* Sin sesión con terminal, el panel de bloques cuelga del área de
+   terminales: deja libre la barra de estado. */
+#terminals-container.status-bar-visible > .inspector-drawer {
+  bottom: var(--status-bar-height);
+}
+
+/* El aviso de reconexión vive en la esquina inferior derecha del pane: el
+   cajón termina encima de él en vez de taparlo. */
+.terminal-pane:has(.terminal-reconnect-overlay:not(.hidden)) > .inspector-drawer {
+  bottom: calc(14px + var(--terminal-notice-height) + 8px);
+}
+
+/* El de bloques cede mientras la sesión enseña otro inspector. */
+.terminal-pane:has(> .inspector-drawer:not(#blocks-panel):not(.hidden)) > #blocks-panel {
+  display: none;
+}
+
+.inspector-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px 4px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.inspector-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* Tirador del borde izquierdo: franja fina que se ilumina al pasar o al
+   recibir el foco (también se maneja con las flechas). */
+.inspector-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  z-index: 1;
+  cursor: col-resize;
+  background: transparent;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+
+.inspector-resize-handle:hover,
+.inspector-resize-handle:focus-visible,
+body.inspector-resizing .inspector-resize-handle {
+  background: color-mix(in srgb, var(--blue) 45%, transparent);
+  outline: none;
+}
+
+body.inspector-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* Mientras se arrastra, el terminal de debajo no se queda con el ratón. */
+body.inspector-resizing .terminal-pane .xterm {
+  pointer-events: none;
 }
 
 /* ─── Vista múltiple (split por selección de pestañas) ───────── */
@@ -2513,13 +2642,6 @@ body.reduce-motion .tab-progress[data-state="indeterminate"] .tab-progress-fill 
   pointer-events: none;
 }
 
-/* Con el diagnóstico de la conexión abierto en la misma esquina, el aviso de
-   reconexión se queda abajo y el diagnóstico se apila encima de él. */
-.terminal-pane:has(.terminal-reconnect-overlay:not(.hidden)) .connection-log-panel {
-  bottom: calc(14px + var(--terminal-notice-height) + 8px);
-  max-height: min(360px, calc(100% - 70px - var(--terminal-notice-height) - 8px));
-}
-
 .terminal-reconnect-box {
   display: flex;
   align-items: center;
@@ -2593,53 +2715,11 @@ body.reduce-motion .tab-progress[data-state="indeterminate"] .tab-progress-fill 
 .connection-log-row.warning .connection-log-row-dot { background: var(--yellow); }
 .connection-log-row.error .connection-log-row-dot { background: var(--red); }
 
-.connection-log-panel {
-  position: absolute;
-  top: auto;
-  bottom: 10px;
-  right: 12px;
-  z-index: var(--z-terminal-popover);
-  width: min(440px, calc(100% - 24px));
-  max-height: min(360px, calc(100% - 70px));
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--crust) 94%, transparent);
-  color: var(--text);
-  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.34);
-  overflow: hidden;
-}
-
-.connection-log-panel.hidden { display: none; }
-
-.connection-log-head {
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px 0 10px;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.connection-log-close {
-  width: 22px;
-  height: 22px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--overlay0);
-  cursor: pointer;
-}
-
-.connection-log-close:hover {
-  background: var(--surface0);
-  color: var(--text);
-}
-
+/* El diagnóstico de la conexión es un inspector (`.inspector-drawer`): aquí
+   solo queda lo suyo. */
 .connection-log-list {
+  flex: 1 1 0;
+  min-height: 0;
   overflow: auto;
   padding: 6px;
 }
@@ -2834,6 +2914,9 @@ body.reduce-motion.terminal-bell-visual::after {
 
 /* ─── Barra de estado inferior ─────────────────────────────── */
 #status-bar {
+  /* Contenedor de consulta: lo que cede sitio se decide por el ancho de la
+     barra (el del área de terminales), no por el de la ventana. */
+  container: statusbar / inline-size;
   position: absolute;
   bottom: 0;
   left: 0;
@@ -3283,6 +3366,10 @@ body.reduce-motion.terminal-bell-visual::after {
    Vertical: el pane pasa a flex-row y el panel va a la derecha. */
 .terminal-pane.metrics-split-vertical { flex-direction: row; }
 .metrics-panel {
+  /* Contenedor de consulta: el panel va abajo (todo el ancho del pane) o a la
+     derecha (el 42 %), dentro de una vista que además puede estar partida en
+     columnas. Su ancho real no tiene nada que ver con el de la ventana. */
+  container: metrics / inline-size;
   flex: 0 0 40%;
   min-height: 0;
   min-width: 0;
@@ -3365,11 +3452,17 @@ body.metrics-resizing.metrics-resizing-v { cursor: col-resize; }
   color: var(--subtext0);
   margin-bottom: 4px;
 }
-.metrics-section-head strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.metrics-section-head { gap: 8px; }
+.metrics-section-head strong { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .metrics-spark { display: block; width: 100%; height: 28px; }
-.metrics-spark-empty { height: 28px; border-bottom: 1px dashed var(--surface1); }
+/* Sin serie todavía: la línea base, sin cambiar la altura del hueco. */
+.metrics-spark-empty { height: 28px; box-sizing: border-box; border-bottom: 1px dashed var(--surface1); }
 .metrics-bar-row { margin: 3px 0; }
 .metrics-bar-label { display: flex; justify-content: space-between; color: var(--subtext1); gap: 8px; }
+/* El nombre (un punto de montaje largo) cede con «…» antes que las cifras:
+   sin esto empujaba la sección fuera de su columna. */
+.metrics-bar-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.metrics-section { min-width: 0; }
 .metrics-bar-sub { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .metrics-bar { height: 6px; border-radius: var(--radius-xs); background: var(--surface0); overflow: hidden; margin-top: 2px; }
 .metrics-bar-fill { height: 100%; background: var(--blue); transition: width var(--motion-slow) var(--motion-ease); }
@@ -3379,6 +3472,63 @@ body.metrics-resizing.metrics-resizing-v { cursor: col-resize; }
 .metrics-proc-cmd { max-width: 0; width: 100%; }
 .metrics-proc-num { text-align: right; color: var(--subtext1); }
 .metrics-proc-user { max-width: 8em; color: var(--subtext1); }
+
+/* Panel ancho (abajo, a todo lo ancho): el resumen a la izquierda en dos
+   columnas y los procesos a la derecha, cada mitad con su propio
+   desplazamiento. En una sola columna, cuatro secciones apiladas dejaban la
+   tabla de procesos fuera de la vista y media pantalla vacía a la derecha. */
+@container metrics (min-width: 720px) {
+  /* Cada mitad lleva su barra de desplazamiento en su propio borde derecho,
+     así que cada una reserva ahí 10 px: sin ellos la barra tapaba las cifras
+     alineadas a la derecha (el porcentaje, el recuento de procesos). */
+  .metrics-body {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    overflow: hidden;
+    padding-right: 0;
+  }
+  .metrics-summary {
+    flex: 0 0 min(44%, 480px);
+    min-height: 0;
+    overflow: hidden auto;
+    padding-right: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px 18px;
+  }
+  /* El aviso «esperando la primera muestra» y el de error ocupan el ancho. */
+  .metrics-summary > .metrics-empty { grid-column: 1 / -1; }
+  /* Los procesos: el título y el buscador se quedan fijos y solo se desplaza
+     la tabla (`.metrics-proc-scroll`), con sus cabeceras pegadas arriba. */
+  .metrics-section-procs {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .metrics-section-procs > .metrics-section-head,
+  .metrics-section-procs > .metrics-proc-filter {
+    flex: 0 0 auto;
+    width: auto;
+    margin-right: 10px;
+  }
+  .metrics-proc-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden auto;
+    padding-right: 10px;
+  }
+}
+
+/* Panel estrecho (a la derecha de un pane pequeño): el usuario del proceso
+   cede su columna a la orden, que es lo que se busca en la tabla. */
+@container metrics (max-width: 319px) {
+  .metrics-proc-user { display: none; }
+}
 
 /* Tabla de procesos: filtro y cabeceras ordenables. El filtro y las
    cabeceras no se repintan con cada muestra (solo las filas): el foco y lo
@@ -3602,8 +3752,14 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   justify-content: flex-end;
 }
 
-/* ─── Dashboard inicial ──────────────────────────────────────── */
+/* ─── Dashboard inicial ────────────────────────────────────────
+   Es un contenedor de consulta (`@container dashboard`): sus rejillas se
+   reparten según el ancho que le queda de verdad, no el de la ventana. Con la
+   barra lateral ancha o la ventana en mosaico, el área del inicio baja de
+   800 px sin que la ventana cambie de tamaño, y una `@media` no lo ve. Cortes:
+   860 (tres columnas) · 640 (dos) · 480 (cabecera compacta). */
 #welcome-screen {
+  container: dashboard / inline-size;
   position: absolute;
   inset: 0;
   overflow: auto;
@@ -3788,6 +3944,7 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 
 .dashboard-results-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
@@ -3871,6 +4028,8 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 .dashboard-proto.ftps { color: var(--teal); border-color: color-mix(in srgb, var(--teal) 55%, var(--surface1)); }
 
 .dashboard-activity-meta {
+  /* No encoge: el que cede con «…» es el nombre. */
+  flex: 0 0 auto;
   color: var(--subtext0);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -3891,29 +4050,26 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 0.9fr 1.1fr 1.1fr;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
   gap: 14px;
 }
 
-@media (max-width: 1100px) {
+@container dashboard (max-width: 859px) {
+  /* Dos columnas: «Favoritos» ocupa una fila entera y, con el relleno denso,
+     «Historial» sube al hueco que queda junto a «Acceso rápido» en vez de
+     dejar media fila vacía arriba y otra media abajo. */
   .dashboard-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row dense;
   }
   .dashboard-favorites { grid-column: 1 / -1; }
 }
 
-@media (max-width: 760px) {
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-  .dashboard-favorites { grid-column: auto; }
-}
-
 /* Con «Anclados» a la vista son cuatro tarjetas: en tres columnas la cuarta
    («Historial») caía sola a una segunda fila con dos tercios vacíos. Mientras
-   hay sitio para dos columnas, 2×2. Por debajo de 980 px manda la columna
-   única de siempre. */
-@media (min-width: 981px) {
+   hay sitio para dos columnas, 2×2. Por debajo de 640 px manda la columna
+   única de siempre (el bloque de más abajo, que va después y gana). */
+@container dashboard (min-width: 640px) {
   .dashboard-grid:has(> #dashboard-pinned-card:not(.hidden)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3997,6 +4153,10 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 
 .dashboard-activity-list {
   display: grid;
+  /* Columna que puede encoger: con la `auto` implícita, un nombre largo
+     ensanchaba la columna más que la tarjeta y la hora quedaba recortada
+     fuera (y, con el inicio estrecho, desbordaba toda la página). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
@@ -4064,18 +4224,20 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   align-content: stretch;
 }
 
-@media (max-width: 980px) {
+@container dashboard (max-width: 639px) {
   .dashboard-shell {
     width: min(720px, calc(100% - 28px));
     padding-top: 24px;
   }
 
   .dashboard-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+
+  .dashboard-favorites { grid-column: auto; }
 }
 
-@media (max-width: 620px) {
+@container dashboard (max-width: 479px) {
   .dashboard-shell {
     width: calc(100% - 20px);
     padding-top: 18px;
@@ -4940,9 +5102,89 @@ body.color-blind-safe .diff-cell.diff-del::before { content: "− "; }
   color: var(--text);
 }
 
-.iw-progress {
-  padding: 4px 0 0;
+/* Línea de ayuda del origen: trae rutas y comandos largos (claves del
+   registro), que tienen que poder partirse. */
+.iw-source-help {
+  overflow-wrap: anywhere;
+  user-select: text;
 }
+
+.iw-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* Lo que el fichero trae y no se pudo traducir: una línea por motivo, con las
+   conexiones afectadas. Franja de aviso a la izquierda, como los hints `warn`. */
+.iw-issues {
+  background: var(--surface0);
+  border-left: 3px solid var(--yellow);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--subtext1);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.iw-issues-title {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.iw-issues-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.iw-issues-list li {
+  padding: var(--row-py) 0;
+}
+
+.iw-issue-label {
+  color: var(--text);
+}
+
+.iw-issue-count {
+  display: inline-block;
+  margin: 0 6px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface1);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nombres que vienen del fichero: pueden ser largos y sin espacios. */
+.iw-issue-names {
+  overflow-wrap: anywhere;
+}
+
+.iw-issues-locked {
+  margin: 0;
+}
+
+.iw-issues-list + .iw-issues-locked {
+  margin-top: 6px;
+}
+
+.iw-progress {
+  padding: 4px 20px 0;
+}
+
+/* Pie con aire: sin padding, «Siguiente» e «Importar» quedaban pegados al
+   borde del diálogo (y la barra de progreso, de lado a lado). */
+#import-wizard-modal > .modal-actions {
+  padding: 10px 20px 12px;
+}
+
+body.density-compact #import-wizard-modal > .modal-actions { padding: 8px 16px 10px; }
+body.density-spacious #import-wizard-modal > .modal-actions { padding: 12px 24px 14px; }
 
 .iw-progress-track {
   height: 8px;
@@ -9825,6 +10067,9 @@ body.sftp-log-resizing {
 
 /* ─── Panel de túneles SSH ─────────────────────────────────── */
 .tunnel-panel {
+  /* Contenedor de consulta: el formulario pide casi 1000 px en una fila y el
+     panel vive dentro del pane, que en vista dividida mide la mitad. */
+  container: tunnel-panel / inline-size;
   flex: 0 0 auto;
   max-height: 42%;
   display: flex;
@@ -9865,7 +10110,12 @@ body.sftp-log-resizing {
   box-shadow: var(--shadow-3);
 }
 
+/* Cuerpo compartido de los diálogos de túneles, scripts, hosts conocidos y
+   salud. Es contenedor de consulta: sus rejillas caen a una columna cuando el
+   DIÁLOGO es estrecho, que con el zoom de la interfaz pasa en ventanas donde
+   una `@media` de ventana no salta. */
 .global-tunnels-body {
+  container: dialog-body / inline-size;
   padding: 16px 18px 18px;
   overflow: auto;
 }
@@ -10250,7 +10500,7 @@ body.sftp-log-resizing {
   font-size: 11px;
 }
 
-@media (max-width: 980px) {
+@container dialog-body (max-width: 880px) {
   .global-tunnel-row {
     grid-template-columns: 58px minmax(0, 1fr);
   }
@@ -10264,6 +10514,11 @@ body.sftp-log-resizing {
     grid-column: 1 / -1;
     justify-content: flex-start;
   }
+}
+
+/* Panel de túneles de la sesión: por debajo del ancho que pide el formulario
+   en una fila, tres columnas; las filas de túnel pasan el tráfico abajo. */
+@container tunnel-panel (max-width: 960px) {
   .tunnel-form {
     grid-template-columns: 1fr 1fr 1fr;
   }
@@ -11064,6 +11319,83 @@ body.zen-mode #zen-exit-btn {
   pointer-events: none;
 }
 
+/* ─── Marcas de tiempo por línea ───────────────────────────────
+   Decoración de xterm en el margen derecho de las líneas con marca propia
+   (`modules/terminal/line-stamps-view.js`, que le pone la fuente del terminal
+   y, como color, la tinta de su tema atenuada: el tema del terminal puede no
+   ser el de la interfaz). xterm fija ancho, alto y `top`; con el ancla a la
+   derecha y columna 0 deja `right` sin valor, de ahí el `right: 0`. No captura
+   el ratón: la selección y los enlaces de debajo siguen funcionando. Si el
+   texto de la línea llega hasta ella (`is-over-text`), lleva el fondo del
+   terminal, translúcido, para seguir leyéndose. */
+.term-line-stamp {
+  right: 0;
+  box-sizing: border-box;
+  color: var(--overlay1);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.term-line-stamp.is-over-text {
+  background: color-mix(in srgb, var(--xterm-bg, var(--base)) 90%, transparent);
+  border-radius: var(--radius-xs);
+}
+
+/* Opciones de «Exportar transcripción…», dentro del diálogo temático: la
+   casilla de las horas, una casilla por regla de ocultación y el contador de
+   lo que se va a ocultar. */
+.transcript-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.transcript-options .form-hint {
+  margin: 0;
+}
+
+.transcript-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.transcript-rules legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--subtext1);
+  font-size: var(--font-size-sm);
+}
+
+/* Etiquetas largas: la casilla se queda arriba, junto a la primera línea. */
+.transcript-options .checkbox-label {
+  align-items: flex-start;
+  line-height: 1.35;
+}
+
+.transcript-options .checkbox-label input {
+  flex: none;
+  margin: 1px 0 0;
+}
+
+.transcript-count {
+  margin: 0;
+  color: var(--subtext0);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.transcript-count.is-hiding {
+  color: var(--text);
+}
+
 /* ─── Selección rápida (Ctrl+Shift+Espacio) ────────────────────
    Capa propia sobre `.xterm-screen` (las decoraciones de xterm no existen
    en el buffer alternativo de less, htop o vim): subraya cada coincidencia
@@ -11617,38 +11949,8 @@ body.color-blind-safe .modal-summary-badge.warn::before {
 }
 .note-modal-actions { display: flex; gap: 8px; }
 
-/* ── Panel runbook junto a la sesión ─────────────────────────── */
-.runbook-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 380px;
-  max-width: 60%;
-  background: var(--surface-panel);
-  border-left: 1px solid var(--border-subtle);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-  z-index: 40;
-}
-.runbook-panel.hidden { display: none; }
-
-.runbook-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px 8px 14px;
-  border-bottom: 1px solid var(--border-subtle);
-  flex-shrink: 0;
-}
-.runbook-title {
-  font-weight: 600;
-  font-size: 0.9em;
-  color: var(--text);
-}
-.runbook-head-actions { display: flex; gap: 4px; }
-
+/* ── Panel runbook junto a la sesión ───────────────────────────
+   Es un inspector (`.inspector-drawer`): aquí solo queda su cuerpo. */
 .runbook-body {
   flex: 1;
   min-height: 0;
@@ -12111,8 +12413,8 @@ body.color-blind-safe .modal-summary-badge.warn::before {
 
 #script-run-summary-line { color: var(--subtext1); font-size: 12px; }
 
-/* Anchos estrechos: las cuadrículas caen a una columna */
-@media (max-width: 760px) {
+/* Diálogo estrecho: las cuadrículas caen a una columna */
+@container dialog-body (max-width: 680px) {
   .script-target-editor,
   .script-run-options { grid-template-columns: 1fr; align-items: stretch; }
   .script-row { grid-template-columns: 1fr; }
@@ -12145,18 +12447,21 @@ body.color-blind-safe .modal-summary-badge.warn::before {
   font-size: 11px;
 }
 
-@media (max-width: 760px) {
+@container dialog-body (max-width: 680px) {
   .script-run-creds { grid-template-columns: 1fr; align-items: stretch; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   CHROME ADAPTATIVO — breakpoints compartidos
-   Escala única de la app: 1100 (ancho) · 980 (medio) · 760 (estrecho)
-   · 620 (mínimo). Los componentes cortan en estos valores, no en los
-   suyos propios; las acciones secundarias ceden antes de solaparse.
+   CHROME ADAPTATIVO
+   Cada componente corta por el ancho de SU contenedor (`@container`), no por
+   el de la ventana: la barra lateral es redimensionable, la vista se parte
+   en columnas, los diálogos se encogen con el zoom y un gestor de ventanas
+   en mosaico ignora el mínimo de 800 px. Solo lo que de verdad depende de la
+   ventana —un panel o un diálogo que se pega a sus bordes— sigue con `@media`.
+   Las acciones secundarias ceden antes de solaparse.
 ════════════════════════════════════════════════════════════════ */
 
-@media (max-width: 980px) {
+@container statusbar (max-width: 679px) {
   /* La barra de estado prioriza conexión y latencia: el cwd remoto es lo
      más largo y lo primero en ceder (sigue en el tooltip del diagnóstico). */
   #status-bar .status-cwd,
@@ -12165,13 +12470,15 @@ body.color-blind-safe .modal-summary-badge.warn::before {
   }
 }
 
-@media (max-width: 760px) {
+@container statusbar (max-width: 479px) {
   /* Dimensiones del terminal: informativas; ceden ante la latencia. */
   #status-bar .status-dims,
   #status-bar #status-dims-wrap {
     display: none;
   }
+}
 
+@media (max-width: 760px) {
   /* Centro de actividad: ocupa todo el ancho disponible junto al rail. */
   #activity-center-panel {
     width: calc(100vw - 44px);
@@ -12265,35 +12572,11 @@ html.uitext-xlarge {
   --font-size-lg: 17px;
 }
 
-/* ─── Panel de bloques de comando (OSC 133 / fallback por regex) ── */
-#blocks-panel {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  bottom: 34px;
-  width: var(--blocks-panel-width);
-  display: flex;
-  flex-direction: column;
-  background: var(--surface-popover);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-2);
-  z-index: var(--z-terminal-panel);
-  overflow: hidden;
-}
-
-.blocks-panel-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
+/* ─── Panel de bloques de comando (OSC 133 / fallback por regex) ──
+   Es un inspector (`.inspector-drawer`): aquí solo queda su contenido. El
+   título cede el sitio al buscador en vez de estirarse. */
 .blocks-panel-title {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .blocks-fallback-badge {
@@ -13082,6 +13365,7 @@ body.sidebar-mode-rail .sidebar-route-pill {
 }
 
 #bulk-edit-form {
+  container: bulk-edit / inline-size;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -13195,7 +13479,7 @@ body.sidebar-mode-rail .sidebar-route-pill {
   border-radius: var(--radius-sm);
 }
 
-@media (max-width: 640px) {
+@container bulk-edit (max-width: 560px) {
   .bulk-field {
     grid-template-columns: minmax(0, 1fr);
   }

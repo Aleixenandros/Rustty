@@ -30,6 +30,8 @@ El editor incluye:
 
 Cada pestaña de una sesión asociada a un perfil muestra un botón de nota. Al pulsarlo se abre un **cajón lateral** con la nota renderizada junto al terminal, para seguir el runbook mientras trabajas.
 
+El cajón es el mismo que usan el **panel de bloques de comando** y el **diagnóstico de la conexión**: los tres se abren a la derecha de su sesión, con el mismo ancho, y abrir uno cierra el que hubiera. Para cambiarle el ancho, arrastra su borde izquierdo (con el borde enfocado, también valen las flechas, Inicio y Fin); un doble clic lo devuelve al ancho de serie. El ancho se recuerda en este equipo.
+
 Las **casillas de tarea** (`- [ ]` / `- [x]`) del panel son interactivas: al marcarlas o desmarcarlas se actualiza el archivo `.md` de la nota, de modo que tu checklist queda guardada.
 
 ## Dónde se guardan

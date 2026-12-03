@@ -74,18 +74,21 @@ import { checkShortcuts } from "./shortcuts.mjs";
 import { checkDialogs } from "./dialogs.mjs";
 import { checkConnectionFrame, checkFrames, checkTooltips } from "./frames.mjs";
 import { checkWorkspaces } from "./workspaces.mjs";
+import { checkImportWizard } from "./import-wizard.mjs";
 import { checkLocalStatusBar } from "./local-status.mjs";
+import { checkAdaptiveChassis } from "./chassis.mjs";
 import { checkMetricsPanel } from "./metrics-panel.mjs";
 import { checkTabButtons } from "./tab-buttons.mjs";
 import { zoomDialogs, zoomFloating } from "./zoom.mjs";
 import { checkKeyboard } from "./keyboard.mjs";
 import { checkToasts } from "./toasts.mjs";
-import { checkTerminalLayers } from "./terminal-layers.mjs";
+import { checkInspectorDrawers, checkTerminalLayers } from "./terminal-layers.mjs";
 import { checkTree } from "./tree.mjs";
 import { checkTunnels } from "./tunnels.mjs";
 import { checkThemeTone } from "./theme-tone.mjs";
 import { checkTerminalProtocols } from "./terminal-protocols.mjs";
 import { checkQuickSelect } from "./quick-select.mjs";
+import { checkTranscript } from "./transcript.mjs";
 import { checkJump } from "./jump.mjs";
 import { checkBulkEdit } from "./bulk-edit.mjs";
 import { checkDesign } from "./design.mjs";
@@ -584,9 +587,13 @@ async function main() {
     await checkConnectionFrame(app, check);
     await checkTooltips(app, check);
     await checkWorkspaces(app, check);
+    await checkImportWizard(app, check);
     await checkLocalStatusBar(app, check);
-    await checkMetricsPanel(app, check);
+    await checkMetricsPanel(app, check, {
+      shot: artifactsDir ? (name) => app.screenshot(path.join(artifactsDir, `${name}.png`)) : null,
+    });
     await checkTabButtons(app, check);
+    await checkAdaptiveChassis(app, check);
     await checkPrefsSearch(app, check);
     await zoomFloating(app, check);
     await zoomDialogs(app, check);
@@ -595,6 +602,7 @@ async function main() {
     await checkActivityCenter(app, check);
     await checkTotpForm(app, check);
     await checkTerminalLayers(app, check);
+    await checkInspectorDrawers(app, check);
     await checkTree(app, check);
     await checkSidebarFilter(app, check);
     await checkIpcLeastPrivilege(app, home);
@@ -608,6 +616,7 @@ async function main() {
     await checkTunnels(app, check, artifactsDir);
     await checkThemeTone(app, check, artifactsDir);
     await checkQuickSelect(app, check, workDir);
+    await checkTranscript(app, check);
     await checkJump(app, check, artifactsDir);
     await checkBulkEdit(app, check);
     await checkDesign(app, check, {

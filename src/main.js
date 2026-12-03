@@ -151,6 +151,14 @@ import {
   formatBytesPerSec, formatKib, usagePct, usageLevel, summaryDisk, pushHistory, sparklinePath, computeMetricAlerts,
   defaultProcView, procTableRows, nextProcSort, procSortAria,
 } from "./modules/metrics-view.js";
+import { syncKeyedChildren, setText, setAttr } from "./modules/keyed-list.js";
+import {
+  INSPECTOR_WIDTH_DEFAULT, clampInspectorWidth, inspectorWidthFromKey, inspectorWidthFromPointer,
+  inspectorsToClose, parseStoredInspectorWidth,
+} from "./modules/inspectors.js";
+import {
+  indexProfileStates, isLiveSessionStatus, profileStateFrom, stateClassChanges,
+} from "./modules/sidebar-status.js";
 import { createMetricsPoller } from "./modules/metrics-poller.js";
 import { localUserHost, statusBarModel } from "./modules/status-bar.js";
 import { THEME_FORMAT_VERSION, UI_THEME_TOKENS, TERMINAL_THEME_TOKENS, pickThemeTokens, buildThemeDocument, normalizeThemeDocument } from "./modules/themes/document.js";
@@ -161,6 +169,8 @@ import { createChunkDecoder } from "./modules/terminal/chunk-decoder.js";
 import { createShellCloseGate } from "./modules/terminal/shell-close.js";
 import { QUICK_SELECT_MAX_PATTERNS, QUICK_SELECT_MAX_PATTERN_LENGTH, quickSelectPatternError } from "./modules/terminal/quick-select.js";
 import { createQuickSelect } from "./modules/terminal/quick-select-ui.js";
+import { attachLineStamps } from "./modules/terminal/line-stamps-view.js";
+import { REDACTION_RULES, buildTranscript, defaultRedactionRules, joinWrappedRows, readBufferRows, redactTranscript, totalRedactions } from "./modules/terminal/transcript.js";
 import { createPromptQueue } from "./modules/dialogs/prompt-queue.js";
 import { reconnectRoute, runReconnectOnce } from "./modules/sessions/reconnect.js";
 import { createRdpCanvasView } from "./modules/rdp/canvas-view.js";
@@ -211,6 +221,13 @@ import {
 // devuelve con la ruta un permiso de un solo uso para leerla o escribirla; las
 // confirmaciones usan confirmThemed para respetar el tema de la app.
 import { createFileApi, isFileGrantError, localCommandError, localFsError } from "./modules/ipc/files.js";
+// Asistente de importación: topes, árbol común, tabla de orígenes y textos.
+import { ImportError, MAX_IMPORT_DEPTH, MAX_IMPORT_NODES } from "./modules/import/limits.js";
+import { countContainers, defaultPort, flattenConnections, storesPassword, supportedProtocols } from "./modules/import/tree.js";
+import { IMPORT_SOURCES, IMPORT_SOURCE_GROUPS, importSource, sourceFilters, sourceOptionLabel } from "./modules/import/sources.js";
+import { base64ToBytes, decodeImportBytes } from "./modules/import/decode.js";
+import { importErrorMessage, importIssueLines } from "./modules/import/messages.js";
+import { csvTemplate } from "./modules/import/csv.js";
 import { buildDropInsertText, hasControlChars, initialDirCommand } from "./modules/shell-quote.js";
 import { generatePassphrase, passphraseStrength } from "./modules/passphrase.js";
 import { rankCommandSuggestions } from "./modules/command-suggest.js";
@@ -701,6 +718,7 @@ function loadPrefs() {
   applyColorBlindSafe(prefs.colorBlindSafe);
   applyUiContrast(prefs.uiContrast);
   applyReduceMotion(prefs.reduceMotion);
+  applyIndicatorPulse(prefs.indicatorPulse !== false);
   applyStrongFocus(prefs.strongFocus);
   applyTooltips(prefs.tooltips !== false);
   applyViewFade(prefs.viewFade !== false);
@@ -950,7 +968,7 @@ function uiZoomFactor() {
 }
 
 /** Contenedores que escala el zoom de la interfaz (los de `styles.css`). */
-const UI_ZOOMED_SELECTOR = '#rail, #sidebar, #tab-bar, [role="dialog"], #script-rec-bar, #script-run-bar';
+const UI_ZOOMED_SELECTOR = '#rail, #sidebar, #tab-bar, [role="dialog"], .inspector-drawer, #script-rec-bar, #script-run-bar';
 
 function adjustUiZoom(delta) {
   const current = clampUiZoom(prefs.uiZoom ?? 1);
@@ -1019,6 +1037,17 @@ function applyUiContrast(level) {
  */
 function applyReduceMotion(enabled) {
   document.body.classList.toggle("reduce-motion", !!enabled);
+}
+
+/**
+ * Pulsos de los indicadores (actividad de una pestaña, punto de reconexión,
+ * grabación, sync, zona de soltar): preferencia propia, aparte del movimiento
+ * reducido, que se lleva también fundidos y transiciones útiles. Apagada, el
+ * estado se queda fijo (color y forma) y la actividad de una pestaña da un
+ * único destello en vez de latir.
+ */
+function applyIndicatorPulse(enabled) {
+  document.body.classList.toggle("no-pulse", !enabled);
 }
 
 /**
@@ -2043,6 +2072,8 @@ function openSettingsModal() {
   if (_uiContrast) _uiContrast.value = ["high", "max"].includes(prefs.uiContrast) ? prefs.uiContrast : "normal";
   const _reduceMotion = document.getElementById("pref-reduce-motion");
   if (_reduceMotion) _reduceMotion.checked = !!prefs.reduceMotion;
+  const _indicatorPulse = document.getElementById("pref-indicator-pulse");
+  if (_indicatorPulse) _indicatorPulse.checked = prefs.indicatorPulse !== false;
   const _strongFocus = document.getElementById("pref-strong-focus");
   if (_strongFocus) _strongFocus.checked = !!prefs.strongFocus;
   const _nativeSelects = document.getElementById("pref-native-selects");
@@ -2082,6 +2113,8 @@ function openSettingsModal() {
   if (_tabButtons) _tabButtons.value = normalizeTabButtons(prefs.tabButtons);
   const _ligEl = document.getElementById("pref-terminal-ligatures");
   if (_ligEl) _ligEl.checked = !!prefs.terminalLigatures;
+  const _stampsEl = document.getElementById("pref-terminal-timestamps");
+  if (_stampsEl) _stampsEl.checked = !!prefs.terminalTimestamps;
   document.getElementById("pref-scrollback").value          = prefs.scrollback;
   const _tmuxScroll = document.getElementById("pref-tmux-scrollback");
   if (_tmuxScroll) _tmuxScroll.value = String(Number(prefs.tmuxScrollbackLines) ?? 2000);
@@ -4380,6 +4413,7 @@ function readPrefsFromModal() {
     tabWheel: normalizeTabWheel(document.getElementById("pref-tab-wheel")?.value),
     tabButtons: normalizeTabButtons(document.getElementById("pref-tab-buttons")?.value),
     terminalLigatures: !!document.getElementById("pref-terminal-ligatures")?.checked,
+    terminalTimestamps: !!document.getElementById("pref-terminal-timestamps")?.checked,
     scrollback:      parseInt(document.getElementById("pref-scrollback").value, 10) || DEFAULT_PREFS.scrollback,
     tmuxScrollbackLines: (() => {
       const v = parseInt(document.getElementById("pref-tmux-scrollback")?.value, 10);
@@ -4425,6 +4459,7 @@ function readPrefsFromModal() {
       return v === "high" || v === "max" ? v : "normal";
     })(),
     reduceMotion:    !!document.getElementById("pref-reduce-motion")?.checked,
+    indicatorPulse:  document.getElementById("pref-indicator-pulse")?.checked ?? true,
     strongFocus:     !!document.getElementById("pref-strong-focus")?.checked,
     nativeSelects:   !!document.getElementById("pref-native-selects")?.checked,
     tooltips:        document.getElementById("pref-tooltips")?.checked ?? true,
@@ -4538,6 +4573,7 @@ function savePrefsFromModal() {
   applyColorBlindSafe(prefs.colorBlindSafe);
   applyUiContrast(prefs.uiContrast);
   applyReduceMotion(prefs.reduceMotion);
+  applyIndicatorPulse(prefs.indicatorPulse !== false);
   applyStrongFocus(prefs.strongFocus);
   applyNativeSelects(prefs.nativeSelects);
   applyTooltips(prefs.tooltips !== false);
@@ -6257,6 +6293,9 @@ function recordRecentConnection(profileId) {
   items.unshift({ id: profileId, lastConnectedAt: new Date().toISOString() });
   saveRecentConnections(items);
   renderDashboard();
+  // El menú de la bandeja lista las recientes: antes se enteraba de rebote,
+  // porque conectar repintaba la barra lateral entera.
+  scheduleTrayQuickLauncherUpdate();
 }
 
 function getRecentProfiles() {
@@ -7607,37 +7646,17 @@ function deleteFolderColors(workspaceId, folderPath) {
   }
 }
 
-// Prioridad para el "estado dominante" cuando el perfil tiene varias sesiones
-// abiertas a la vez (poco común): mostramos el más llamativo.
-const SESSION_STATE_PRIORITY = { error: 4, reconnecting: 3, connecting: 2, connected: 1, closed: 0 };
+// El estado de cada conexión (abierta, pestaña activa y estado dominante cuando
+// tiene varias sesiones) se deduce en `modules/sidebar-status.js`, de una sola
+// pasada por las sesiones.
 
-// Una sesión "viva" sigue manteniendo la conexión activa con el servidor o
-// está intentándolo. Una vez `status === "closed"` el canal está muerto y la
-// conexión debe pintarse en la sidebar como cerrada aunque la pestaña siga
-// existiendo en el mapa.
-function isLiveSessionStatus(status) {
-  return status === "connected" || status === "connecting" || status === "reconnecting" || status === "error";
+/** Estado de todas las conexiones con sesiones vivas. */
+function sidebarStateIndex() {
+  return indexProfileStates(sessions.values(), activeSessionId);
 }
 
 function profileSidebarState(profileId) {
-  let dominant = "";
-  let isOpen = false;
-  for (const s of sessions.values()) {
-    if (s.profileId !== profileId) continue;
-    const st = s.status || "closed";
-    if (!isLiveSessionStatus(st)) continue;
-    isOpen = true;
-    if (!dominant || (SESSION_STATE_PRIORITY[st] ?? 0) > (SESSION_STATE_PRIORITY[dominant] ?? 0)) {
-      dominant = st;
-    }
-  }
-  const activeSession = activeSessionId ? sessions.get(activeSessionId) : null;
-  const isActiveTab = !!(
-    activeSession &&
-    activeSession.profileId === profileId &&
-    isLiveSessionStatus(activeSession.status || "closed")
-  );
-  return { isOpen, isActiveTab, dominantState: dominant };
+  return profileStateFrom(sidebarStateIndex(), profileId);
 }
 
 /**
@@ -7713,27 +7732,84 @@ function getVisibleSidebarConnectionIds(container) {
     .filter(Boolean);
 }
 
+/**
+ * Pone al día una fila de conexión con lo que depende de las sesiones y de la
+ * selección: seleccionada, pestaña activa, abierta, estado dominante y el
+ * punto del icono. Solo escribe lo que cambió.
+ * @param {HTMLElement} el
+ * @param {import("./modules/sidebar-status.js").ProfileSidebarState} state
+ * @param {boolean} isSelected
+ */
+function applyConnectionRowState(el, state, isSelected) {
+  el.classList.toggle("selected", isSelected);
+  setAttr(el, "aria-selected", isSelected ? "true" : "false");
+  el.classList.toggle("active", state.isActiveTab);
+  el.classList.toggle("is-open", state.isOpen && !state.isActiveTab);
+  const { add, remove } = stateClassChanges(el.classList, state);
+  if (remove.length) el.classList.remove(...remove);
+  if (add.length) el.classList.add(...add);
+  el.querySelector(".conn-item-icon")?.classList.toggle("connected", state.isOpen);
+}
+
+/**
+ * Repasa todas las filas visibles sin reconstruir el árbol. Sin esto, al
+ * cambiar de pestaña todas las conexiones abiertas seguirían pintadas como
+ * activas. El estado se calcula una vez para todas (no una pasada por las
+ * sesiones por cada fila).
+ */
 function updateSidebarSelectionDom(container = document.getElementById("connection-list")) {
   if (!container) return;
   const activeId = activeProfileId();
+  const index = sidebarStateIndex();
   container.querySelectorAll(".conn-item").forEach((el) => {
     const id = el.dataset.id;
     const isSel = sidebarSelectedConnectionIds.has(id) || id === activeId;
-    el.classList.toggle("selected", isSel);
-    el.setAttribute("aria-selected", isSel ? "true" : "false");
-    // Estado abierto / pestaña activa / estado dominante. Sin esto, al
-    // cambiar de pestaña sin re-renderizar la sidebar todas las conexiones
-    // abiertas seguirían pintadas como activas.
-    const { isOpen, isActiveTab, dominantState } = profileSidebarState(id);
-    el.classList.toggle("active", isActiveTab);
-    el.classList.toggle("is-open", isOpen && !isActiveTab);
-    for (const cls of [...el.classList]) {
-      if (cls.startsWith("state-")) el.classList.remove(cls);
-    }
-    if (dominantState) el.classList.add(`state-${dominantState}`);
-    const icon = el.querySelector(".conn-item-icon");
-    if (icon) icon.classList.toggle("connected", isOpen);
+    applyConnectionRowState(el, profileStateFrom(index, id), isSel);
   });
+}
+
+/**
+ * Vía rápida de la barra lateral: una sesión ha conectado, se ha caído o se ha
+ * cerrado, y lo único que cambia en el árbol es el estado de las filas. Antes
+ * cada uno de esos avisos reconstruía el árbol entero (con catálogos de cientos
+ * de conexiones, un repintado completo por cada pestaña que conecta), tiraba el
+ * `:hover` y obligaba a reponer el foco.
+ *
+ * Con `profileId` se tocan solo las filas de esa conexión (puede haber más de
+ * una: en una búsqueda sale en «Conexiones» y en «Notas»). Sin él, o si al
+ * cerrarse la sesión la pestaña activa ha pasado a otra conexión, se repasan
+ * todas: sigue siendo un cambio de clases, no un repintado.
+ *
+ * No sirve cuando cambia el catálogo (alta, baja, renombrado, mover de
+ * carpeta, búsqueda): eso sigue siendo `renderConnectionList()`.
+ * @param {string | null} [profileId]
+ */
+function updateConnectionNodeStatus(profileId) {
+  const container = document.getElementById("connection-list");
+  if (!container) return;
+  if (!profileId) {
+    updateSidebarSelectionDom(container);
+    for (const el of container.querySelectorAll(".conn-item[data-id]")) syncRowTunnelBadge(el);
+    return;
+  }
+  const activeId = activeProfileId();
+  const state = profileSidebarState(profileId);
+  const isSel = sidebarSelectedConnectionIds.has(profileId) || profileId === activeId;
+  for (const el of container.querySelectorAll(`.conn-item[data-id="${CSS.escape(profileId)}"]`)) {
+    applyConnectionRowState(/** @type {HTMLElement} */ (el), state, isSel);
+    syncRowTunnelBadge(el);
+  }
+  // La fila que estaba marcada como activa puede ser de otra conexión (la
+  // pestaña activa cambió al cerrarse esta): se repasa solo si quedó alguna.
+  for (const el of container.querySelectorAll(".conn-item.active, .conn-item.selected")) {
+    const id = /** @type {HTMLElement} */ (el).dataset.id;
+    if (id === profileId) continue;
+    applyConnectionRowState(
+      /** @type {HTMLElement} */ (el),
+      profileSidebarState(id),
+      sidebarSelectedConnectionIds.has(id) || id === activeId,
+    );
+  }
 }
 
 function setSidebarConnectionSelection(ids, container = document.getElementById("connection-list")) {
@@ -13606,7 +13682,7 @@ async function connectRdp(profileId, { passwordOverride = null, credId = null, r
   const unlisten = await listen(eventName("rdpClosed", sessionId), (event) => {
     sessionObj.status = "closed";
     updateTabStatus(sessionId, "error");
-    renderConnectionList();
+    updateConnectionNodeStatus(sessionObj.profileId);
     // El panel pasa a ofrecer reconectar además de cerrar la pestaña.
     setExternalPaneState(sessionId, "closed", connectionProtocolMeta("rdp").label);
     // El backend adjunta el motivo del cierre (ver RdpClosedEvent en
@@ -13643,7 +13719,7 @@ async function connectRdp(profileId, { passwordOverride = null, credId = null, r
 
     // Si el proceso ya se cerró durante el lanzamiento, no lo marcamos conectado.
     if (sessionObj.status === "closed") {
-      renderConnectionList();
+      updateConnectionNodeStatus(sessionObj.profileId);
       return;
     }
 
@@ -13652,7 +13728,7 @@ async function connectRdp(profileId, { passwordOverride = null, credId = null, r
     if (!sessionObj.private) recordRecentConnection(profileId);
     setExternalPaneState(sessionId, "open", connectionProtocolMeta("rdp").label);
 
-    renderConnectionList();
+    updateConnectionNodeStatus(sessionObj.profileId);
     setActiveTab(sessionId);
     toast(t("toast.rdp_started", { name: profile.name }), "success");
   } catch (err) {
@@ -13939,7 +14015,7 @@ async function connectRdpEmbedded(profileId, { credId = null, reuse = null, rout
     pane?.classList.remove("rdp-embedded-live");
     updateTabStatus(sessionId, "error");
     setExternalPaneState(sessionId, "closed", connectionProtocolMeta("rdp").label);
-    renderConnectionList();
+    updateConnectionNodeStatus(sessionObj.profileId);
   };
 
   const unlisten = await listen(eventName("rdpEmbedStatus", sessionId), (event) => {
@@ -13953,7 +14029,7 @@ async function connectRdpEmbedded(profileId, { credId = null, reuse = null, rout
       resizer?.setConnected(true);
       if (activeSessionId === sessionId) rdpView.focus();
       if (!sessionObj.private) recordRecentConnection(profileId);
-      renderConnectionList();
+      updateConnectionNodeStatus(sessionObj.profileId);
     } else if (info.state === "display-control") {
       resizer?.setDisplayControl(typeof info.displayControl === "boolean" ? info.displayControl : null);
     } else if (info.state === "closed") {
@@ -14152,7 +14228,7 @@ async function connectExternalNoAuth(profileId, kind, { credId = null, reuse = n
   const unlisten = await listen(eventName(closedEvent, sessionId), () => {
     sessionObj.status = "closed";
     updateTabStatus(sessionId, "error");
-    renderConnectionList();
+    updateConnectionNodeStatus(sessionObj.profileId);
     setExternalPaneState(sessionId, "closed", meta.label);
     toast(t("external.toast_closed", { proto: meta.label, name: profile.name }), "info");
   });
@@ -14168,7 +14244,7 @@ async function connectExternalNoAuth(profileId, kind, { credId = null, reuse = n
     });
 
     if (sessionObj.status === "closed") {
-      renderConnectionList();
+      updateConnectionNodeStatus(sessionObj.profileId);
       return;
     }
 
@@ -14177,7 +14253,7 @@ async function connectExternalNoAuth(profileId, kind, { credId = null, reuse = n
     if (!sessionObj.private) recordRecentConnection(profileId);
     setExternalPaneState(sessionId, "open", meta.label);
 
-    renderConnectionList();
+    updateConnectionNodeStatus(sessionObj.profileId);
     setActiveTab(sessionId);
     toast(t("external.toast_started", { proto: meta.label, name: profile.name }), "success");
   } catch (err) {
@@ -14216,7 +14292,7 @@ async function closeExternalSession(sessionId, kind = "rdp") {
   s.rdpView = null;
   sessions.delete(sessionId);
   removeTab(sessionId);
-  renderConnectionList();
+  updateConnectionNodeStatus(s.profileId);
 }
 
 /** Compatibilidad histórica: cierre de sesión RDP. */
@@ -14286,7 +14362,7 @@ async function connectFileTransferProfile(profileId, { passwordOverride = null, 
     sessionObj.status = "connected";
     updateTabStatus(sessionId, "connected");
     if (!sessionObj.private) recordRecentConnection(profileId);
-    renderConnectionList();
+    updateConnectionNodeStatus(sessionObj.profileId);
     setActiveTab(sessionId);
     toast(t("toast.proto_connected", { proto: profile.connection_type.toUpperCase(), name: profile.name }), "success");
     // FTP plano: credenciales y datos viajan sin cifrar. Aviso no bloqueante
@@ -14545,7 +14621,7 @@ function upsertTmuxWindow(root, payload) {
     const showNow = viewSelection.length === 0 || viewSelection.includes(root.id);
     hideTmuxRootTab(root);
     if (showNow) selectSession(tabId, false);
-    renderConnectionList();
+    updateConnectionNodeStatus(root.profileId);
   }
   if (payload.name && payload.name !== info.name) {
     info.name = payload.name;
@@ -16910,21 +16986,42 @@ function metricsPanelEl(s) {
     || document.querySelector(`.terminal-pane[data-session="${CSS.escape(s?.id || "")}"] .metrics-panel`);
 }
 
-/** Un sparkline SVG a partir de una serie y un color de token. */
-function metricsSparkline(series, color) {
-  const d = sparklinePath(series, 100, 28);
-  if (!d) return `<div class="metrics-spark metrics-spark-empty"></div>`;
-  return `<svg class="metrics-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">`
-    + `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+/** Un sparkline SVG vacío con el trazo en un color de token; lo rellena `setMetricsSpark`. */
+function metricsSparkline(name, color) {
+  return `<svg class="metrics-spark metrics-spark-empty" data-m="${name}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">`
+    + `<path d="" fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-/** Una barra de uso (0..100) con su etiqueta. */
-function metricsBar(pct, label, sub) {
+/** Pone al día el trazo de un sparkline (sin serie todavía, queda la línea base). */
+function setMetricsSpark(svg, series) {
+  if (!svg) return;
+  const d = sparklinePath(series, 100, 28);
+  svg.classList.toggle("metrics-spark-empty", !d);
+  setAttr(svg.querySelector("path"), "d", d || "");
+}
+
+/** Una barra de uso con su etiqueta, vacía; la rellena `setMetricsBar`. */
+function createMetricsBar() {
+  const row = document.createElement("div");
+  row.className = "metrics-bar-row";
+  row.innerHTML = `<div class="metrics-bar-label"><span></span><span class="metrics-bar-sub"></span></div>`
+    + `<div class="metrics-bar"><div class="metrics-bar-fill"></div></div>`;
+  return row;
+}
+
+/** Pone al día una barra de uso (0..100) con su etiqueta. */
+function setMetricsBar(row, pct, label, sub) {
   const p = Math.max(0, Math.min(100, pct));
-  return `<div class="metrics-bar-row">
-    <div class="metrics-bar-label"><span>${escHtml(label)}</span><span class="metrics-bar-sub">${escHtml(sub)}</span></div>
-    <div class="metrics-bar"><div class="metrics-bar-fill" data-level="${usageLevel(p)}" style="width:${p}%"></div></div>
-  </div>`;
+  const name = row.querySelector(".metrics-bar-label > span");
+  setText(name, String(label));
+  // Un punto de montaje largo se corta con «…»: entero, en el tooltip.
+  if (name.title !== String(label)) name.title = String(label);
+  setText(row.querySelector(".metrics-bar-sub"), String(sub));
+  const fill = row.querySelector(".metrics-bar-fill");
+  const level = usageLevel(p);
+  if (fill.dataset.level !== level) fill.dataset.level = level;
+  const width = `${p}%`;
+  if (fill.style.width !== width) fill.style.width = width;
 }
 
 /** Columnas de la tabla de procesos: clave de orden y rótulo. */
@@ -16939,9 +17036,9 @@ function metricsProcColumns() {
 }
 
 /**
- * Esqueleto del cuerpo: el resumen (se repinta entero) y la sección de
- * procesos, cuyo buscador y cabeceras se crean UNA vez para que el foco, el
- * texto y el cursor del filtro sobrevivan a los refrescos.
+ * Esqueleto del cuerpo: el resumen y la sección de procesos. El buscador y las
+ * cabeceras se crean UNA vez para que el foco, el texto y el cursor del filtro
+ * sobrevivan a los refrescos.
  */
 function ensureMetricsBodySkeleton(body, s) {
   let summary = body.querySelector(":scope > .metrics-summary");
@@ -16961,10 +17058,12 @@ function ensureMetricsBodySkeleton(body, s) {
       <header class="metrics-section-head"><span>${escHtml(t("metrics.processes"))}</span><strong class="metrics-procs-count"></strong></header>
       <input type="search" class="metrics-proc-filter" spellcheck="false" autocomplete="off"
              placeholder="${escHtml(t("metrics.filter_placeholder"))}" aria-label="${escHtml(t("metrics.filter_label"))}" />
-      <table class="metrics-proc-table">
-        <thead><tr>${heads}<th class="metrics-proc-act"><span class="sr-only">${escHtml(t("metrics.kill"))}</span></th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <div class="metrics-proc-scroll">
+        <table class="metrics-proc-table">
+          <thead><tr>${heads}<th class="metrics-proc-act"><span class="sr-only">${escHtml(t("metrics.kill"))}</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>`;
   const input = body.querySelector(".metrics-proc-filter");
   if (input) input.value = view.filter || "";
@@ -16973,7 +17072,47 @@ function ensureMetricsBodySkeleton(body, s) {
   return { summary, procs };
 }
 
-/** Repinta el cuerpo del panel de una sesión con su última muestra. */
+/**
+ * Secciones del resumen (CPU, memoria, red, disco), creadas UNA vez por panel.
+ * Cada muestra solo cambia sus cifras, trazos y anchos (`renderMetricsPanel`):
+ * repintarlas enteras cada pocos segundos destruía los SVG y las barras,
+ * reiniciaba sus transiciones y lo que el usuario tuviera seleccionado.
+ */
+function ensureMetricsSummarySections(summary) {
+  // Hechas en otro idioma (se cambió con el panel abierto): se rehacen.
+  const lang = getLanguage();
+  if (summary.dataset.built === lang) return;
+  summary.innerHTML = `
+    <section class="metrics-section" data-metrics-sec="cpu">
+      <header class="metrics-section-head"><span>${escHtml(t("status.cpu"))}</span><strong data-m="cpu-pct"></strong></header>
+      ${metricsSparkline("cpu-spark", "var(--blue)")}
+      <div class="metrics-cores hidden" data-m="cores"></div>
+    </section>
+    <section class="metrics-section" data-metrics-sec="mem">
+      <header class="metrics-section-head"><span>${escHtml(t("metrics.memory"))}</span><strong data-m="mem-pct"></strong></header>
+      <div data-m="mem-bar"></div>
+    </section>
+    <section class="metrics-section" data-metrics-sec="net">
+      <header class="metrics-section-head"><span>${escHtml(t("metrics.network"))}</span><strong data-m="net-rate"></strong></header>
+      ${metricsSparkline("rx-spark", "var(--green)")}
+      ${metricsSparkline("tx-spark", "var(--peach, var(--yellow))")}
+    </section>
+    <section class="metrics-section" data-metrics-sec="disk">
+      <header class="metrics-section-head"><span>${escHtml(t("status.disk"))}</span><strong data-m="uptime"></strong></header>
+      <div data-m="disks"></div>
+      <div class="metrics-empty hidden" data-m="no-disks">—</div>
+    </section>`;
+  summary.querySelector('[data-m="mem-bar"]').appendChild(createMetricsBar());
+  summary.dataset.built = lang;
+}
+
+/** Aviso a todo el resumen (esperando la primera muestra, error al pintar). */
+function setMetricsSummaryNotice(summary, text) {
+  delete summary.dataset.built;
+  summary.innerHTML = `<div class="metrics-empty">${escHtml(text)}</div>`;
+}
+
+/** Pone al día el cuerpo del panel de una sesión con su última muestra. */
 function renderMetricsPanel(s) {
   const body = s?.pane?.querySelector(".metrics-body")
     || document.querySelector(`.terminal-pane[data-session="${CSS.escape(s?.id || "")}"] .metrics-body`);
@@ -16982,61 +17121,123 @@ function renderMetricsPanel(s) {
   const st = metricsPanelData(s);
   const m = st?.latest;
   if (!m) {
-    summary.innerHTML = `<div class="metrics-empty">${escHtml(t("metrics.waiting"))}</div>`;
+    setMetricsSummaryNotice(summary, t("metrics.waiting"));
     procs.classList.add("hidden");
     return;
   }
   procs.classList.remove("hidden");
 
   try {
-  const cpu = m.cpuPct == null ? "—" : `${Math.round(m.cpuPct)}%`;
-  const ramPct = usagePct(m.memUsedKb, m.mem?.totalKb);
-  // CPU por core: mini-columnas estilo htop. La primera muestra llega sin el
-  // delta (array vacío) y el bloque simplemente no se pinta.
-  const cores = Array.isArray(m.cpuCoresPct) && m.cpuCoresPct.length
-    ? `<div class="metrics-cores">` + m.cpuCoresPct.map((c, i) => {
-        const p = Math.max(0, Math.min(100, Number(c) || 0));
-        return `<div class="metrics-core" title="${escHtml(`${t("metrics.core")} ${i}: ${Math.round(p)}%`)}">
-          <div class="metrics-core-track"><div class="metrics-core-fill" data-level="${usageLevel(p)}" style="height:${p}%"></div></div>
-        </div>`;
-      }).join("") + `</div>`
-    : "";
-  const disks = (m.disks || []).map((d) =>
-    metricsBar(usagePct(d.usedKb, d.sizeKb), d.mount, `${formatKib(d.usedKb)} / ${formatKib(d.sizeKb)}`)
-  ).join("");
+    ensureMetricsSummarySections(summary);
+    const q = (name) => summary.querySelector(`[data-m="${name}"]`);
 
-  summary.innerHTML = `
-    <section class="metrics-section">
-      <header class="metrics-section-head"><span>${escHtml(t("status.cpu"))}</span><strong>${cpu}</strong></header>
-      ${metricsSparkline(st.cpuHist, "var(--blue)")}
-      ${cores}
-    </section>
-    <section class="metrics-section">
-      <header class="metrics-section-head"><span>${escHtml(t("metrics.memory"))}</span><strong>${Math.round(ramPct)}%</strong></header>
-      ${metricsBar(ramPct, formatKib(m.memUsedKb), formatKib(m.mem?.totalKb || 0))}
-    </section>
-    <section class="metrics-section">
-      <header class="metrics-section-head"><span>${escHtml(t("metrics.network"))}</span><strong>↓ ${escHtml(formatBytesPerSec(m.netRxBps))} · ↑ ${escHtml(formatBytesPerSec(m.netTxBps))}</strong></header>
-      ${metricsSparkline(st.rxHist, "var(--green)")}
-      ${metricsSparkline(st.txHist, "var(--peach, var(--yellow))")}
-    </section>
-    <section class="metrics-section">
-      <header class="metrics-section-head"><span>${escHtml(t("status.disk"))}</span><strong>${escHtml(t("metrics.uptime"))}: ${escHtml(formatDuration(m.uptimeSecs))}</strong></header>
-      ${disks || `<div class="metrics-empty">—</div>`}
-    </section>`;
-  renderMetricsProcTable(s);
+    setText(q("cpu-pct"), m.cpuPct == null ? "—" : `${Math.round(m.cpuPct)}%`);
+    setMetricsSpark(q("cpu-spark"), st.cpuHist);
+    // CPU por core: mini-columnas estilo htop. La primera muestra llega sin el
+    // delta (array vacío) y el bloque no se enseña.
+    const coresEl = q("cores");
+    const cores = Array.isArray(m.cpuCoresPct) ? m.cpuCoresPct : [];
+    coresEl.classList.toggle("hidden", cores.length === 0);
+    syncKeyedChildren(coresEl, cores, {
+      key: (_c, i) => i,
+      create: () => {
+        const core = document.createElement("div");
+        core.className = "metrics-core";
+        core.innerHTML = `<div class="metrics-core-track"><div class="metrics-core-fill"></div></div>`;
+        return core;
+      },
+      update: (core, c, i) => {
+        const p = Math.max(0, Math.min(100, Number(c) || 0));
+        const title = `${t("metrics.core")} ${i}: ${Math.round(p)}%`;
+        if (core.title !== title) core.title = title;
+        const fill = core.querySelector(".metrics-core-fill");
+        const level = usageLevel(p);
+        if (fill.dataset.level !== level) fill.dataset.level = level;
+        const height = `${p}%`;
+        if (fill.style.height !== height) fill.style.height = height;
+      },
+    });
+
+    const ramPct = usagePct(m.memUsedKb, m.mem?.totalKb);
+    setText(q("mem-pct"), `${Math.round(ramPct)}%`);
+    setMetricsBar(q("mem-bar").firstElementChild, ramPct, formatKib(m.memUsedKb), formatKib(m.mem?.totalKb || 0));
+
+    setText(q("net-rate"), `↓ ${formatBytesPerSec(m.netRxBps)} · ↑ ${formatBytesPerSec(m.netTxBps)}`);
+    setMetricsSpark(q("rx-spark"), st.rxHist);
+    setMetricsSpark(q("tx-spark"), st.txHist);
+
+    setText(q("uptime"), `${t("metrics.uptime")}: ${formatDuration(m.uptimeSecs)}`);
+    const disks = Array.isArray(m.disks) ? m.disks : [];
+    q("no-disks").classList.toggle("hidden", disks.length > 0);
+    syncKeyedChildren(q("disks"), disks, {
+      key: (d) => d.mount,
+      create: createMetricsBar,
+      update: (row, d) => setMetricsBar(
+        row, usagePct(d.usedKb, d.sizeKb), d.mount, `${formatKib(d.usedKb)} / ${formatKib(d.sizeKb)}`),
+    });
+
+    renderMetricsProcTable(s);
   } catch (err) {
     // Nunca dejar el panel en blanco en silencio: si algo del payload no encaja,
     // se muestra el error aquí (y en consola) para poder diagnosticarlo.
     console.error("[metrics] error al pintar el panel", err);
-    summary.innerHTML = `<div class="metrics-empty">${escHtml(t("metrics.render_error", { err: String(err) }))}</div>`;
+    setMetricsSummaryNotice(summary, t("metrics.render_error", { err: String(err) }));
   }
+}
+
+/** Fila vacía de la tabla de procesos; la rellena `updateMetricsProcRow`. */
+function createMetricsProcRow() {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+      <td class="metrics-proc-pid mono"></td>
+      <td class="metrics-proc-user"></td>
+      <td class="metrics-proc-cmd"></td>
+      <td class="metrics-proc-num mono" data-proc-cell="cpu"></td>
+      <td class="metrics-proc-num mono" data-proc-cell="mem"></td>
+      <td class="metrics-proc-act"></td>`;
+  return tr;
+}
+
+/** Pone al día una fila de proceso; solo toca lo que cambió. */
+function updateMetricsProcRow(tr, p, canKill) {
+  const pid = Number(p.pid) || 0;
+  const user = p.user || "";
+  const command = String(p.command ?? "");
+  const cells = tr.children;
+  setText(cells[0], String(pid));
+  setText(cells[1], user);
+  if (cells[1].title !== user) cells[1].title = user;
+  setText(cells[2], command);
+  if (cells[2].title !== command) cells[2].title = command;
+  setText(cells[3], (Number(p.cpuPct) || 0).toFixed(1));
+  setText(cells[4], (Number(p.memPct) || 0).toFixed(1));
+  const act = cells[5];
+  let kill = act.querySelector(".metrics-proc-kill");
+  if (!canKill) {
+    kill?.remove();
+    return;
+  }
+  if (!kill) {
+    const label = t("metrics.kill");
+    kill = document.createElement("button");
+    kill.type = "button";
+    kill.className = "metrics-proc-kill";
+    kill.title = label;
+    kill.setAttribute("aria-label", label);
+    kill.innerHTML = `<svg class="icon-x-svg" aria-hidden="true"><use href="#ci-x"/></svg>`;
+    act.appendChild(kill);
+  }
+  // El PID de una fila no cambia (es su clave); la orden sí puede (exec).
+  if (kill.dataset.killPid !== String(pid)) kill.dataset.killPid = String(pid);
+  if (kill.dataset.killCmd !== command) kill.dataset.killCmd = command;
 }
 
 /**
  * Filas de la tabla de procesos (filtradas y ordenadas según la vista de la
  * sesión) y estado de las cabeceras. No toca el buscador: se puede llamar en
- * cada pulsación sin perder el foco ni el cursor.
+ * cada pulsación sin perder el foco ni el cursor. Las filas van por PID
+ * (`syncKeyedChildren`): un proceso que sigue en la lista conserva su fila, y
+ * con ella el `:hover`, el foco de su botón y el texto seleccionado.
  */
 function renderMetricsProcTable(s) {
   const panel = metricsPanelEl(s);
@@ -17050,39 +17251,35 @@ function renderMetricsProcTable(s) {
   section.querySelectorAll("th[data-proc-col]").forEach((th) => {
     const key = th.dataset.procCol;
     const aria = procSortAria(view, key);
-    th.setAttribute("aria-sort", aria);
+    setAttr(th, "aria-sort", aria);
     th.classList.toggle("is-sorted", aria !== "none");
-    th.querySelector(".metrics-sort-icon use")?.setAttribute("href", aria === "ascending" ? "#ci-arrow-up" : "#ci-arrow-down");
+    setAttr(th.querySelector(".metrics-sort-icon use"), "href", aria === "ascending" ? "#ci-arrow-up" : "#ci-arrow-down");
   });
   const count = section.querySelector(".metrics-procs-count");
   if (count) {
-    count.textContent = view.filter.trim()
+    setText(count, view.filter.trim()
       ? t("metrics.procs_count", { shown: rows.length, total: all.length })
-      : String(all.length);
+      : String(all.length));
   }
 
   // Terminar procesos solo en el servidor remoto: en la consola local sería
   // una orden nueva del IPC para señalar cualquier proceso del usuario
   // (modules/status-bar.js).
   const canKill = !!statusBarModelFor(s)?.killProcess;
-  const colspan = metricsProcColumns().length + 1;
-  tbody.innerHTML = rows.length
-    ? rows.map((p) => `
-    <tr>
-      <td class="metrics-proc-pid mono">${Number(p.pid) || 0}</td>
-      <td class="metrics-proc-user" title="${escHtml(p.user || "")}">${escHtml(p.user || "")}</td>
-      <td class="metrics-proc-cmd" title="${escHtml(p.command)}">${escHtml(p.command)}</td>
-      <td class="metrics-proc-num mono">${(Number(p.cpuPct) || 0).toFixed(1)}</td>
-      <td class="metrics-proc-num mono">${(Number(p.memPct) || 0).toFixed(1)}</td>
-      <td class="metrics-proc-act">${canKill ? `
-        <button type="button" class="metrics-proc-kill" data-kill-pid="${Number(p.pid) || 0}"
-                data-kill-cmd="${escHtml(p.command)}"
-                title="${escHtml(t("metrics.kill"))}" aria-label="${escHtml(t("metrics.kill"))}">
-          <svg class="icon-x-svg" aria-hidden="true"><use href="#ci-x"/></svg>
-        </button>` : ""}
-      </td>
-    </tr>`).join("")
-    : `<tr><td class="metrics-empty" colspan="${colspan}">${escHtml(all.length ? t("metrics.procs_no_match") : "—")}</td></tr>`;
+  syncKeyedChildren(tbody, rows, {
+    key: (p) => Number(p.pid) || 0,
+    create: createMetricsProcRow,
+    update: (tr, p) => updateMetricsProcRow(tr, p, canKill),
+  });
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.className = "metrics-empty";
+    td.colSpan = metricsProcColumns().length + 1;
+    td.textContent = all.length ? t("metrics.procs_no_match") : "—";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
 }
 
 /**
@@ -17446,6 +17643,8 @@ async function navigateCwdBreadcrumb(sessionId, path) {
 }
 
 function updateStatusBar() {
+  // Se llama tras cada cambio de sesión activa: el panel de bloques la sigue.
+  syncBlocksPanelHome();
   const bar = document.getElementById("status-bar");
   if (!bar) return;
   const s = activeSessionId ? sessions.get(activeSessionId) : null;
@@ -18290,7 +18489,11 @@ function createTerminalTab(sessionId, profile, initialStatus, opts = {}) {
     // Solo lectura desde el primer byte si lo pide el perfil («Abrir en solo
     // lectura») o la preferencia de las conexiones PROD.
     readOnly: opensReadOnly(profile, prefs),
+    // Marcas de tiempo por línea: apagadas no registran nada en el terminal.
+    // La preferencia decide cómo nace la sesión; después manda su conmutador.
+    lineStamps: attachLineStamps(terminal),
   };
+  sessionObj.lineStamps.setEnabled(!!prefs.terminalTimestamps);
   sessions.set(sessionId, sessionObj);
   updateTabReadOnly(sessionId);
   syncReadOnlyTerminal(sessionObj);
@@ -18476,10 +18679,13 @@ function buildConnectionLogPanel(sessionId) {
   const panel = document.createElement("div");
   panel.className = "connection-log-panel hidden";
   panel.dataset.session = sessionId;
+  panel.setAttribute("aria-label", t("terminal.diagnostics_title"));
   panel.innerHTML = `
-    <div class="connection-log-head">
-      <span>${escHtml(t("terminal.diagnostics_title"))}</span>
-      <button type="button" class="connection-log-close" aria-label="${t("toast.close")}"><svg class="icon-x-svg" aria-hidden="true"><use href="#ci-x"/></svg></button>
+    <div class="inspector-head connection-log-head">
+      <span class="inspector-title">${escHtml(t("terminal.diagnostics_title"))}</span>
+      <div class="inspector-actions">
+        <button type="button" class="btn-icon-sm connection-log-close" title="${escHtml(t("toast.close"))}" aria-label="${escHtml(t("toast.close"))}"><svg class="row-icon-svg" aria-hidden="true"><use href="#ci-x"/></svg></button>
+      </div>
     </div>
     <div class="connection-log-list"></div>
   `;
@@ -18487,6 +18693,7 @@ function buildConnectionLogPanel(sessionId) {
     e.stopPropagation();
     setConnectionLogPanelOpen(sessionId, false);
   });
+  attachInspectorDrawer(panel, "connlog");
   return panel;
 }
 
@@ -18562,6 +18769,7 @@ function renderConnectionLog(sessionId) {
 function setConnectionLogPanelOpen(sessionId, open) {
   const s = sessions.get(sessionId);
   if (!s) return;
+  if (open && !s.connectionLogOpen) closeOtherInspectors(sessionId, "connlog");
   s.connectionLogOpen = !!open;
   renderConnectionLog(sessionId);
 }
@@ -18721,7 +18929,7 @@ async function registerSshListeners(sessionId, terminal, dataChannel) {
       .querySelector(`.tab[data-session="${CSS.escape(sessionId)}"]`)
       ?.classList.remove("has-unread-disconnect");
     if (s?.profileId && !s.private && !s._parentSessionId) recordRecentConnection(s.profileId);
-    renderConnectionList();
+    updateConnectionNodeStatus(s?.profileId);
     s?.fitAddon.fit();
     // El PTY recién abierto pudo crearse con un tamaño ya desfasado si el
     // usuario redimensionó durante el connect: reenviar siempre.
@@ -18820,7 +19028,7 @@ async function registerSshListeners(sessionId, terminal, dataChannel) {
     // para no dejarlo huérfano, salvo con transferencias vivas, que cerrarlo
     // cancelaría sin avisar (se cierra a mano cuando terminen).
     if (s?.sftp?.panel && !sessionHasActiveTransfers(s)) closeSftpPanel(sessionId).catch(() => {});
-    renderConnectionList();
+    updateConnectionNodeStatus(s?.profileId);
   }));
 
   ul.push(await listen(eventName("sshTunnelTraffic", sessionId), (/** @type {{ payload: SshTunnelTrafficEvent }} */ e) => {
@@ -19181,7 +19389,7 @@ async function closeSession(sessionId, opts = {}) {
     }
     await s._closeOverride();
     removeTab(sessionId);
-    renderConnectionList();
+    updateConnectionNodeStatus(s.profileId);
     return;
   }
 
@@ -19196,7 +19404,7 @@ async function closeSession(sessionId, opts = {}) {
     if (sessions.has(sessionId)) {
       sessions.delete(sessionId);
       removeTab(sessionId);
-      renderConnectionList();
+      updateConnectionNodeStatus(s.profileId);
     }
     return;
   }
@@ -19215,10 +19423,11 @@ async function closeSession(sessionId, opts = {}) {
   // de sus hijas): fuera de las listas, contador del rail incluido.
   forgetConnectionTunnels(sessionId);
   clearTerminalOutputQueue(s);
+  s.lineStamps?.dispose();
   s.terminal.dispose();
   sessions.delete(sessionId);
   removeTab(sessionId);
-  renderConnectionList();
+  updateConnectionNodeStatus(s.profileId);
 }
 
 /**
@@ -22780,18 +22989,33 @@ function refreshTunnelIndicators() {
   for (const sid of sessions.keys()) syncTabPanelButtons(sid);
   const container = document.getElementById("connection-list");
   if (!container) return;
-  for (const el of container.querySelectorAll(".conn-item[data-id]")) {
-    const nameEl = el.querySelector(".conn-item-name");
-    if (!nameEl) continue;
-    const current = nameEl.querySelector(".conn-tunnel-badge");
-    const html = tunnelBadgeHtml(el.dataset.id);
-    if (!html) {
-      current?.remove();
-      continue;
-    }
-    if (current) current.outerHTML = html;
-    else nameEl.insertAdjacentHTML("beforeend", html);
+  for (const el of container.querySelectorAll(".conn-item[data-id]")) syncRowTunnelBadge(el);
+}
+
+/** HTML con que se pintó cada distintivo, para no repintarlo si no cambió. */
+const _tunnelBadgeSource = new WeakMap();
+
+/**
+ * Deja el distintivo de túneles de una fila como toca: lo pone, lo quita o
+ * actualiza su texto. No toca el nodo si ya dice lo mismo.
+ * @param {Element} el
+ */
+function syncRowTunnelBadge(el) {
+  const nameEl = el.querySelector(".conn-item-name");
+  if (!nameEl) return;
+  const current = nameEl.querySelector(".conn-tunnel-badge");
+  const html = tunnelBadgeHtml(/** @type {HTMLElement} */ (el).dataset.id);
+  if (!html) {
+    current?.remove();
+    return;
   }
+  // Se compara con el HTML con que se pintó, no con `outerHTML`: el navegador
+  // lo serializa a su manera y el tooltip le quita el `title` mientras se ve.
+  if (current && _tunnelBadgeSource.get(current) === html) return;
+  if (current) current.outerHTML = html;
+  else nameEl.insertAdjacentHTML("beforeend", html);
+  const fresh = nameEl.querySelector(".conn-tunnel-badge");
+  if (fresh) _tunnelBadgeSource.set(fresh, html);
 }
 
 function renderGlobalTunnelLists() {
@@ -23257,6 +23481,7 @@ async function openLocalShell() {
       for (const ul of s.unlisteners) { try { ul(); } catch {} }
       await invoke("local_shell_close", { sessionId }).catch(() => {});
       clearTerminalOutputQueue(s);
+      s.lineStamps?.dispose();
       s.terminal.dispose();
       sessions.delete(sessionId);
     };
@@ -26991,7 +27216,7 @@ async function closeSftpPanel(sessionId) {
   if (closesWholeTab) {
     sessions.delete(sessionId);
     removeTab(sessionId);
-    renderConnectionList();
+    updateConnectionNodeStatus(s.profileId);
   }
 }
 
@@ -28301,33 +28526,36 @@ async function importFromSshConfig() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// ASISTENTE DE IMPORTACIÓN (mRemoteNG, …)
+// ASISTENTE DE IMPORTACIÓN (mRemoteNG, Ásbrú, PuTTY, WinSCP, CSV…)
 //
-// Parser + descifrado en frontend (DOMParser + WebCrypto), sin nuevas
-// dependencias Rust. Vuelca a un perfil-contenedor (workspace) nuevo,
-// reconstruyendo el árbol de carpetas del origen. Las contraseñas se
-// descifran de forma opt-in y se guardan en el keyring local.
+// Los orígenes viven en una tabla (`modules/import/sources.js`): qué fichero
+// pide cada uno y con qué módulo puro se lee. Quedan fuera de los módulos
+// mRemoteNG (DOMParser + WebCrypto, aquí abajo) y Ásbrú (lo lee el backend).
+// Todos devuelven el mismo árbol, que se vuelca a un perfil-contenedor
+// (workspace) nuevo reconstruyendo las carpetas del origen. Las contraseñas
+// son opt-in y van al keyring local; nunca a `profiles.json`.
+//
+// El presupuesto del árbol (`MAX_IMPORT_NODES` / `MAX_IMPORT_DEPTH`) está en
+// `modules/import/limits.js`, fuente única para todos los orígenes.
 // ═══════════════════════════════════════════════════════════════
 
 // Mapa Protocol de mRemoteNG → connection_type de Rustty. Lo no listado
 // se omite (se cuenta como "no soportado").
 const MRNG_PROTOCOL_MAP = { SSH2: "ssh", SSH1: "ssh", RDP: "rdp" };
 
-// Presupuesto del árbol importado, espejo de `MAX_NODES` / `MAX_DEPTH` de
-// `asbru.rs`. La cuota de tamaño (`FILE_READ_LIMITS.importer`) acota el texto,
-// pero no el coste de recorrerlo: el walk es recursivo y el asistente pinta un
-// nodo por conexión, así que un XML muy anidado desborda la pila del renderer y
-// uno con cientos de miles de nodos congela la WebView.
-const MAX_IMPORT_NODES = 20000;
-const MAX_IMPORT_DEPTH = 64;
-
 const importWizard = {
   source: "mremoteng",
-  fileName: null,
+  // Ficheros ya leídos del origen: uno, o varios en los orígenes que se
+  // componen de un fichero por conexión (`{ path, name, text, size }`).
+  files: [],
   meta: null,
   tree: null,
+  issues: [], // lo que el origen trae y no se pudo traducir
   step: 1,
   protocols: new Set(), // protocolos soportados marcados
+  // Sube cada vez que cambia lo que se está importando (otro origen, abrir,
+  // cerrar): una lectura que vuelve tarde lo compara y se descarta.
+  ticket: 0,
 };
 
 /**
@@ -28336,16 +28564,17 @@ const importWizard = {
  * normalizado que comparten todas las fuentes del asistente:
  * `{ uid, name, type, protocol, connType, host, port, username, domain,
  *   notes, encPassword, children }`. No descifra nada (la herencia de
- * atributos sí se resuelve por adelantado).
+ * atributos sí se resuelve por adelantado). Falla con un `ImportError` con
+ * código, como los módulos puros.
  */
 function parseMremoteng(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText, "application/xml");
   if (doc.querySelector("parsererror")) {
-    throw new Error(t("import_wizard.err_xml"));
+    throw new ImportError("xml");
   }
   const root = doc.documentElement;
   if (!root || !/Connections$/.test(root.localName || root.nodeName)) {
-    throw new Error(t("import_wizard.err_not_mremoteng"));
+    throw new ImportError("not_mremoteng");
   }
   const meta = {
     source: "mremoteng",
@@ -28366,13 +28595,13 @@ function parseMremoteng(xmlText) {
   let counter = 0;
   const walk = (el, parent, depth) => {
     if (depth > MAX_IMPORT_DEPTH) {
-      throw new Error(t("import_wizard.err_too_deep", { max: MAX_IMPORT_DEPTH }));
+      throw new ImportError("too_deep", MAX_IMPORT_DEPTH);
     }
     const out = [];
     for (const child of Array.from(el.children)) {
       if ((child.tagName || child.nodeName) !== "Node") continue;
       if (counter >= MAX_IMPORT_NODES) {
-        throw new Error(t("import_wizard.err_too_many", { max: MAX_IMPORT_NODES }));
+        throw new ImportError("too_many", MAX_IMPORT_NODES);
       }
       const node = {
         uid: `iw-${counter++}`,
@@ -28474,29 +28703,216 @@ function mrngEffectivePassword(input) {
   return input && input.length ? input : "mR3m";
 }
 
-/** Aplana el árbol normalizado a la lista de nodos Connection con su ruta de carpeta. */
-function flattenConnections(tree) {
-  const out = [];
-  const walk = (nodes, pathParts) => {
-    for (const n of nodes) {
-      if (n.type === "Container") {
-        walk(n.children, [...pathParts, n.name]);
-      } else {
-        out.push({ node: n, folder: pathParts.join("/") });
-      }
-    }
-  };
-  walk(tree, []);
-  return out;
+/**
+ * Lectores de los dos orígenes que no son un módulo puro (`parse: null` en la
+ * tabla). Reciben el fichero elegido y devuelven `{ meta, tree, issues }`, como
+ * los demás.
+ */
+const IMPORT_LEGACY_LOADERS = {
+  async mremoteng(file) {
+    const text = await files.readTextFile(file, FILE_READ_LIMITS.importer);
+    const { meta, tree } = parseMremoteng(text);
+    if (meta.fullFileEncryption) throw new ImportError("full_encryption");
+    // «Conexiones» es el nombre de la raíz por defecto: no dice nada del origen.
+    if (!meta.name || meta.name === "Conexiones") meta.name = "mRemoteNG";
+    return { meta, tree, issues: [] };
+  },
+  // Ásbrú se parsea y descifra en el backend (YAML + Blowfish/MD5), que
+  // responde a los fallos con códigos estables («code» o «code|detalle»).
+  async asbru(file) {
+    const tree = await invoke("parse_asbru", { grant: file.grant });
+    const meta = {
+      source: "asbru",
+      name: "Ásbrú",
+      needsMasterPassword: false,
+      hasPasswords: true,
+      protocolMap: { SSH: "ssh", RDP: "rdp" },
+    };
+    return { meta, tree, issues: [] };
+  },
+};
+
+/** Nombre de un fichero sin su carpeta. */
+function importFileLeaf(path) {
+  return String(path).split(/[/\\]/).pop() || String(path);
 }
 
-/** Conjunto de protocolos presentes que mapean a un tipo de Rustty soportado. */
-function supportedProtocols(tree) {
-  const set = new Set();
-  for (const { node } of flattenConnections(tree)) {
-    if (node.connType) set.add(node.protocol);
+/**
+ * Lee el fichero elegido y lo pasa por el módulo puro del origen. Se lee en
+ * bruto (base64) y no como texto porque estos ficheros vienen en UTF-16 (los
+ * `.reg`) o en Windows-1252, y `read_text_file` solo acepta UTF-8.
+ *
+ * En un origen de varios ficheros el nuevo se suma a los ya leídos (elegir
+ * otra vez el mismo lo sustituye) y la cuota de tamaño es del conjunto. Devuelve
+ * también la lista resultante, que el llamador solo adopta si todo va bien.
+ */
+async function importWizardReadPure(source, file) {
+  const previous = source.multiple ? importWizard.files.filter((f) => f.path !== file.path) : [];
+  const room = FILE_READ_LIMITS.importer - previous.reduce((sum, f) => sum + f.size, 0);
+  if (room < 1) throw new ImportError("too_big");
+  const bytes = base64ToBytes(await files.readFileBase64(file, room));
+  const list = [
+    ...previous,
+    { path: file.path, name: importFileLeaf(file.path), text: decodeImportBytes(bytes), size: bytes.length },
+  ];
+  return { result: source.parse(list), list };
+}
+
+/**
+ * Texto de un fallo del asistente: el traducido si tiene código (`ImportError`
+ * de los módulos o «código|detalle» del backend) y, si no, el del sistema.
+ */
+function importErrorText(err, source) {
+  if (isFileGrantError(err)) return t("toast.file_grant_invalid");
+  const known = importErrorMessage(err, source.label);
+  return known ? t(known.key, known.params) : ipcErrorText(err);
+}
+
+/** Lista de nombres para una línea: los que quepan y «y N más». */
+function importNamesText(names, more) {
+  const listed = names.join(", ");
+  return more > 0 ? t("import_wizard.names_more", { names: listed, count: more }) : listed;
+}
+
+/** Pone en un elemento el texto de una clave y lo deja traducible al cambiar de idioma. */
+function setImportWizardText(id, key) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.dataset.i18n = key;
+  el.textContent = t(key);
+}
+
+/** Rellena el desplegable de orígenes desde la tabla, agrupado. */
+function renderImportWizardSources() {
+  const select = document.getElementById("iw-source");
+  if (!select) return;
+  const current = importSource(select.value || importWizard.source).id;
+  select.textContent = "";
+  for (const group of IMPORT_SOURCE_GROUPS) {
+    const box = document.createElement("optgroup");
+    box.label = t(`import_wizard.group_${group}`);
+    for (const source of IMPORT_SOURCES) {
+      if (source.group !== group) continue;
+      const option = document.createElement("option");
+      option.value = source.id;
+      // Nombre del programa y de su fichero: no se traducen.
+      option.setAttribute("translate", "no");
+      option.textContent = sourceOptionLabel(source);
+      box.appendChild(option);
+    }
+    select.appendChild(box);
   }
-  return set;
+  select.value = current;
+  importWizard.source = current;
+}
+
+/**
+ * Lo que depende del origen elegido en el paso 1: la línea de ayuda (dónde está
+ * el fichero o cómo se exporta), el botón de la plantilla CSV y, en los
+ * orígenes de varios ficheros, «Añadir otro…» y «Quitar todos».
+ */
+function renderImportWizardSourceUi() {
+  const source = importSource(importWizard.source);
+  setImportWizardText("iw-source-help", `import_wizard.help_${source.id}`);
+  document.getElementById("iw-csv-template")?.classList.toggle("hidden", source.id !== "csv");
+  const several = source.multiple && importWizard.files.length > 0;
+  setImportWizardText("iw-pick-file", several ? "import_wizard.pick_more" : "import_wizard.pick_file");
+  document.getElementById("iw-clear-files")?.classList.toggle("hidden", !several);
+  const workspace = document.getElementById("iw-workspace-name");
+  if (workspace) workspace.placeholder = source.label;
+  // El desplegable propio pone un botón delante del <select>: la ayuda se
+  // asocia también a él, que es quien recibe el foco.
+  document.getElementById("iw-source-combobox")?.setAttribute("aria-describedby", "iw-source-help");
+}
+
+/** Olvida lo leído y deja el paso 1 como recién abierto (conserva el origen). */
+function resetImportWizardResult() {
+  importWizard.ticket++;
+  importWizard.files = [];
+  importWizard.meta = null;
+  importWizard.tree = null;
+  importWizard.issues = [];
+  importWizard.protocols = new Set();
+  document.getElementById("iw-file-name").textContent = "";
+  document.getElementById("iw-parse-error").textContent = "";
+  document.getElementById("iw-parse-summary").classList.add("hidden");
+  const issues = document.getElementById("iw-parse-issues");
+  issues.classList.add("hidden");
+  issues.textContent = "";
+  document.getElementById("iw-next").disabled = true;
+  // Importar contraseñas se decide con cada fichero: no se hereda del anterior.
+  document.getElementById("iw-import-passwords").checked = false;
+  document.getElementById("iw-workspace-name").value = "";
+}
+
+/**
+ * Pinta lo que el origen trae y no se pudo traducir: una línea por motivo, con
+ * las primeras conexiones afectadas, y las contraseñas que no se pueden
+ * recuperar. Todo lo que sale del fichero entra como texto (`textContent`).
+ */
+function renderImportWizardIssues() {
+  const box = document.getElementById("iw-parse-issues");
+  box.textContent = "";
+  const lines = importIssueLines(importWizard.issues);
+  const locked = importWizard.meta?.lockedPasswords || 0;
+  box.classList.toggle("hidden", lines.length === 0 && locked === 0);
+  if (lines.length) {
+    const title = document.createElement("p");
+    title.className = "iw-issues-title";
+    title.textContent = t("import_wizard.issues_title");
+    const list = document.createElement("ul");
+    list.className = "iw-issues-list";
+    for (const line of lines) {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.className = "iw-issue-label";
+      label.textContent = t(line.key, line.params);
+      const count = document.createElement("span");
+      count.className = "iw-issue-count";
+      count.textContent = String(line.total);
+      const names = document.createElement("span");
+      names.className = "iw-issue-names";
+      names.textContent = importNamesText(line.names, line.more);
+      item.append(label, count, names);
+      list.appendChild(item);
+    }
+    box.append(title, list);
+  }
+  if (locked > 0) {
+    const note = document.createElement("p");
+    note.className = "iw-issues-locked";
+    note.textContent = t("import_wizard.locked_passwords", { count: locked });
+    box.appendChild(note);
+  }
+}
+
+/** Adopta el resultado de leer un origen y pinta el resumen del paso 1. */
+function showImportWizardResult(source, { meta, tree, issues }) {
+  importWizard.meta = meta;
+  importWizard.tree = tree;
+  importWizard.issues = issues || [];
+  importWizard.protocols = supportedProtocols(tree);
+
+  const conns = flattenConnections(tree);
+  const supported = conns.filter((c) => c.node.connType).length;
+  const summary = document.getElementById("iw-parse-summary");
+  // Los protocolos vienen del fichero importado: escaparlos, `t()` no lo hace.
+  summary.innerHTML = t("import_wizard.summary", {
+    total: conns.length,
+    supported,
+    folders: countContainers(tree),
+    protocols: escHtml([...importWizard.protocols].join(", ")) || "—",
+  }).replace(/\n/g, "<br>");
+  summary.classList.remove("hidden");
+  renderImportWizardIssues();
+  document.getElementById("iw-import-passwords").checked = false;
+  document.getElementById("iw-next").disabled = supported === 0;
+  document.getElementById("iw-parse-error").textContent =
+    supported === 0 ? t("import_wizard.err_no_supported") : "";
+  // Nombre propuesto para el workspace: el del origen (o el del fichero).
+  document.getElementById("iw-workspace-name").value = meta.name || source.label;
+  // El paso de contraseñas existe o no según lo que traiga el fichero.
+  setImportWizardStep(1);
 }
 
 function setImportWizardStep(step) {
@@ -28511,12 +28927,16 @@ function setImportWizardStep(step) {
     s.classList.toggle("is-active", n === step);
     s.classList.toggle("is-done", n < step);
   });
-  const hasPwStep = !!importWizard.meta?.hasPasswords;
+  const meta = importWizard.meta;
+  const hasPwStep = !!meta?.hasPasswords;
+  // Con un fichero ya leído y sin contraseñas, el paso 3 no existe: fuera del
+  // indicador también, que si no promete un paso al que nunca se llega.
+  overlay.querySelector('.iw-step[data-step="3"]')?.classList.toggle("hidden", !!meta && !hasPwStep);
   const back = document.getElementById("iw-back");
   const next = document.getElementById("iw-next");
   const imp = document.getElementById("iw-import");
   back.classList.toggle("hidden", step === 1);
-  // El último paso es 3 si hay contraseñas cifradas, si no el 2.
+  // El último paso es 3 si hay contraseñas que importar, si no el 2.
   const lastStep = hasPwStep ? 3 : 2;
   next.classList.toggle("hidden", step >= lastStep);
   imp.classList.toggle("hidden", step < lastStep);
@@ -28524,22 +28944,20 @@ function setImportWizardStep(step) {
   // (mRemoteNG protegido); Ásbrú usa una clave fija y no pide nada.
   document
     .getElementById("iw-master-group")
-    ?.classList.toggle("hidden", !importWizard.meta?.needsMasterPassword);
+    ?.classList.toggle("hidden", !meta?.needsMasterPassword);
+  // mRemoteNG y Ásbrú traen las contraseñas cifradas; el resto, legibles.
+  const cifradas = !importSource(importWizard.source).parse;
+  setImportWizardText("iw-pw-intro", cifradas ? "import_wizard.pw_intro" : "import_wizard.pw_intro_plain");
 }
 
 function openImportWizard() {
-  importWizard.fileName = null;
-  importWizard.meta = null;
-  importWizard.tree = null;
-  importWizard.protocols = new Set();
   const overlay = document.getElementById("import-wizard-overlay");
-  document.getElementById("iw-file-name").textContent = "";
-  document.getElementById("iw-parse-error").textContent = "";
-  document.getElementById("iw-parse-summary").classList.add("hidden");
+  renderImportWizardSources();
+  resetImportWizardResult();
+  renderImportWizardSourceUi();
   document.getElementById("iw-pw-result").textContent = "";
   document.getElementById("iw-master-password").value = "";
   document.getElementById("iw-import-passwords").checked = false;
-  document.getElementById("iw-next").disabled = true;
   document.getElementById("iw-progress")?.classList.add("hidden");
   document.getElementById("iw-import").disabled = false;
   document.getElementById("iw-back").disabled = false;
@@ -28549,106 +28967,100 @@ function openImportWizard() {
 
 function closeImportWizard() {
   document.getElementById("import-wizard-overlay")?.classList.add("hidden");
+  // Lo leído puede traer contraseñas: no se queda en memoria con el asistente
+  // cerrado. (Una importación en marcha trabaja con su propia copia.)
+  resetImportWizardResult();
+  document.getElementById("iw-tree").textContent = "";
+  document.getElementById("iw-master-password").value = "";
+}
+
+/** El usuario cambia de origen: lo leído con el anterior ya no vale. */
+function importWizardSourceChanged() {
+  importWizard.source = importSource(document.getElementById("iw-source").value).id;
+  resetImportWizardResult();
+  renderImportWizardSourceUi();
+  setImportWizardStep(1);
+}
+
+/** «Quitar todos»: vacía la lista de un origen de varios ficheros. */
+function importWizardClearFiles() {
+  resetImportWizardResult();
+  renderImportWizardSourceUi();
+  setImportWizardStep(1);
 }
 
 async function importWizardPickFile() {
-  // La fuente seleccionada determina el filtro de fichero y el parser.
-  importWizard.source = document.getElementById("iw-source").value || "mremoteng";
-  const filters = importWizard.source === "asbru"
-    ? [{ name: "Ásbrú Connection Manager", extensions: ["yml", "yaml"] }]
-    : [{ name: "mRemoteNG", extensions: ["xml"] }];
+  // El origen elegido decide el filtro del diálogo y quién lee el fichero.
+  const source = importSource(document.getElementById("iw-source").value);
+  importWizard.source = source.id;
+  const ticket = importWizard.ticket;
   let file;
   try {
     file = await files.pickFileToOpen({
       title: t("import_wizard.pick_file"),
-      filters,
+      filters: sourceFilters(source),
     });
   } catch (err) {
     toast(fileErrorText(err), "error");
     return;
   }
-  if (!file) return;
-  importWizard.fileName = file.path;
-  document.getElementById("iw-parse-error").textContent = "";
+  if (!file || ticket !== importWizard.ticket) return;
+  const errorBox = document.getElementById("iw-parse-error");
+  errorBox.textContent = "";
+  let result, list;
   try {
-    let meta, tree, defaultName;
-    if (importWizard.source === "asbru") {
-      // Ásbrú se parsea y descifra en el backend (YAML + Blowfish/MD5). El
-      // backend devuelve códigos estables («code» o «code|detalle») que se
-      // traducen aquí.
-      try {
-        tree = await invoke("parse_asbru", { grant: file.grant });
-      } catch (e) {
-        const [code, detail] = `${e}`.split("|");
-        const key = {
-          not_asbru: "err_not_asbru",
-          read: "err_read",
-          yaml: "err_yaml",
-          yaml_bomb: "err_yaml_bomb",
-          too_many: "err_too_many",
-          too_deep: "err_too_deep",
-        }[code];
-        throw new Error(
-          key
-            ? t(`import_wizard.${key}`, { detail: detail || "", max: detail || "" })
-            : `${e}`
-        );
-      }
-      meta = {
-        source: "asbru",
-        name: "Ásbrú",
-        needsMasterPassword: false,
-        hasPasswords: true,
-        protocolMap: { SSH: "ssh", RDP: "rdp" },
-      };
-      defaultName = "Ásbrú";
+    if (source.parse) {
+      ({ result, list } = await importWizardReadPure(source, file));
     } else {
-      const text = await files.readTextFile(file, FILE_READ_LIMITS.importer);
-      ({ meta, tree } = parseMremoteng(text));
-      if (meta.fullFileEncryption) {
-        document.getElementById("iw-parse-error").textContent = t("import_wizard.err_full_encryption");
-        document.getElementById("iw-next").disabled = true;
-        return;
-      }
-      defaultName = meta.name && meta.name !== "Conexiones" ? meta.name : "mRemoteNG";
+      result = await IMPORT_LEGACY_LOADERS[source.id](file);
+      list = [{ path: file.path, name: importFileLeaf(file.path), text: "", size: 0 }];
     }
-
-    importWizard.meta = meta;
-    importWizard.tree = tree;
-    importWizard.protocols = supportedProtocols(tree);
-
-    const conns = flattenConnections(tree);
-    const supported = conns.filter((c) => c.node.connType).length;
-    let containers = 0;
-    const countContainers = (nodes) => {
-      for (const n of nodes) {
-        if (n.type === "Container") { containers++; countContainers(n.children); }
-      }
-    };
-    countContainers(tree);
-
-    const fname = importWizard.fileName.split(/[/\\]/).pop();
-    document.getElementById("iw-file-name").textContent = fname;
-    const summary = document.getElementById("iw-parse-summary");
-    // Los protocolos vienen del fichero importado: escaparlos, `t()` no lo hace.
-    summary.innerHTML = t("import_wizard.summary", {
-      total: conns.length,
-      supported,
-      folders: containers,
-      protocols: escHtml([...importWizard.protocols].join(", ")) || "—",
-    }).replace(/\n/g, "<br>");
-    summary.classList.remove("hidden");
-    document.getElementById("iw-next").disabled = supported === 0;
-    if (supported === 0) {
-      document.getElementById("iw-parse-error").textContent = t("import_wizard.err_no_supported");
-    }
-    // Prefijar nombre del workspace con el del origen.
-    document.getElementById("iw-workspace-name").value = defaultName;
   } catch (err) {
-    importWizard.tree = null;
-    document.getElementById("iw-parse-error").textContent =
-      isFileGrantError(err) ? t("toast.file_grant_invalid") : `${err.message || err}`;
-    document.getElementById("iw-next").disabled = true;
+    if (ticket !== importWizard.ticket) return;
+    // En un origen de varios ficheros, el que falla no se suma y lo ya leído
+    // sigue en pie; en los demás no queda nada que importar.
+    if (!(source.multiple && importWizard.files.length > 0)) {
+      resetImportWizardResult();
+      renderImportWizardSourceUi();
+      setImportWizardStep(1);
+    }
+    errorBox.textContent = source.multiple
+      ? `${importFileLeaf(file.path)}: ${importErrorText(err, source)}`
+      : importErrorText(err, source);
+    return;
+  }
+  // Mientras se leía, el usuario cambió de origen o cerró el asistente.
+  if (ticket !== importWizard.ticket) return;
+  // El texto solo hace falta para volver a leer el conjunto cuando se suma otro
+  // fichero; en los orígenes de uno solo no se guarda (puede traer contraseñas).
+  importWizard.files = source.multiple ? list : list.map((f) => ({ ...f, text: "" }));
+  const MAX_FILE_NAMES = 4;
+  const names = list.map((f) => f.name);
+  document.getElementById("iw-file-name").textContent =
+    importNamesText(names.slice(0, MAX_FILE_NAMES), names.length - MAX_FILE_NAMES);
+  showImportWizardResult(source, result);
+  renderImportWizardSourceUi();
+}
+
+/** Guarda la plantilla CSV de ejemplo donde elija el usuario. */
+async function importWizardSaveCsvTemplate() {
+  let file;
+  try {
+    file = await files.pickFileToSave({
+      title: t("import_wizard.csv_template"),
+      defaultPath: "rustty-connections.csv",
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+  } catch (err) {
+    toast(t("toast.dialog_open_error", { err }), "error");
+    return;
+  }
+  if (!file) return; // usuario canceló
+  try {
+    await files.writeTextFile(file, csvTemplate());
+    toast(t("import_wizard.csv_template_saved"), "success");
+  } catch (err) {
+    toast(fileErrorText(err), "error");
   }
 }
 
@@ -28746,8 +29158,13 @@ async function importWizardValidatePassword() {
 
 /** Ejecuta la importación: crea el workspace y vuelca los perfiles seleccionados. */
 async function importWizardRun() {
-  const wsName = (document.getElementById("iw-workspace-name").value || "mRemoteNG").trim();
-  const importPw = document.getElementById("iw-import-passwords").checked;
+  if (!importWizard.tree || !importWizard.meta) return;
+  // Copia de lo que se importa: cerrar el asistente a medias vacía su estado.
+  const meta = importWizard.meta;
+  const source = importSource(importWizard.source);
+  const wsName = document.getElementById("iw-workspace-name").value.trim() || meta.name || source.label;
+  // Solo se importan contraseñas si el fichero trae alguna y el usuario lo pide.
+  const importPw = !!meta.hasPasswords && document.getElementById("iw-import-passwords").checked;
   const masterPw = mrngEffectivePassword(document.getElementById("iw-master-password").value);
 
   // Conexiones seleccionadas (checkbox marcado y soportadas).
@@ -28763,8 +29180,8 @@ async function importWizardRun() {
   }
 
   // mRemoteNG valida la contraseña maestra antes de importar; Ásbrú usa una
-  // clave fija y no necesita esta comprobación.
-  if (importPw && importWizard.meta?.needsMasterPassword) {
+  // clave fija y los demás orígenes traen las contraseñas ya legibles.
+  if (importPw && meta.needsMasterPassword) {
     const ok = await importWizardValidatePassword();
     if (!ok) {
       const cont = await confirmThemed({
@@ -28812,9 +29229,10 @@ async function importWizardRun() {
   const construidos = [];
   for (const { node, folder } of conns) {
     const ctype = node.connType;
+    // Sin puerto en el origen, el propio de cada tipo (22, 3389, 5900, 23, 21).
     const port = Number.isFinite(node.port) && node.port > 0
       ? node.port
-      : (ctype === "rdp" ? 3389 : 22);
+      : defaultPort(ctype);
     const id = crypto.randomUUID();
     if (folder) folderSet.add(folder);
 
@@ -28876,16 +29294,23 @@ async function importWizardRun() {
   // la barra de progreso) y cada una puede fallar por su cuenta sin invalidar la
   // importación de los perfiles, que ya está en disco.
   for (const { node, profile } of construidos) {
-    if (importPw && node.encPassword) {
+    // VNC y Telnet se abren sin credenciales guardadas: su contraseña no se trae.
+    if (importPw && storesPassword(profile.connection_type) && (node.password || node.encPassword)) {
       try {
-        // El descifrado depende de la fuente: mRemoteNG (AES-GCM en WebCrypto)
-        // o Ásbrú (Blowfish/MD5 en el backend).
-        const plain = importWizard.source === "asbru"
-          ? await invoke("asbru_decrypt", { blob: node.encPassword })
-          : await mrngDecryptGcm(node.encPassword, masterPw, importWizard.meta.kdfIterations);
+        // Los orígenes nuevos la traen ya legible (`password`); en mRemoteNG
+        // (AES-GCM en WebCrypto) y Ásbrú (Blowfish/MD5 en el backend) hay que
+        // descifrarla.
+        let plain = node.password;
+        if (!plain) {
+          plain = source.id === "asbru"
+            ? await invoke("asbru_decrypt", { blob: node.encPassword })
+            : await mrngDecryptGcm(node.encPassword, masterPw, meta.kdfIterations);
+        }
         if (plain) {
-          await saveStoredSecret(passwordKey(profile.id), plain, t("toast.secret_password"));
-          withPw++;
+          // Solo al keyring. `saveStoredSecret` avisa y devuelve `false` si el
+          // keyring la rechaza: esa no cuenta como importada.
+          if (await saveStoredSecret(passwordKey(profile.id), plain, t("toast.secret_password"))) withPw++;
+          else pwFailed++;
         }
       } catch {
         pwFailed++;
@@ -29614,6 +30039,12 @@ function bindUIEvents() {
     ?.addEventListener("click", () => closeImportWizard());
   document.getElementById("iw-pick-file")
     ?.addEventListener("click", () => importWizardPickFile());
+  document.getElementById("iw-source")
+    ?.addEventListener("change", () => importWizardSourceChanged());
+  document.getElementById("iw-clear-files")
+    ?.addEventListener("click", () => importWizardClearFiles());
+  document.getElementById("iw-csv-template")
+    ?.addEventListener("click", () => importWizardSaveCsvTemplate());
   document.getElementById("iw-back")?.addEventListener("click", () => {
     if (importWizard.step > 1) setImportWizardStep(importWizard.step - 1);
   });
@@ -30940,6 +31371,11 @@ function buildPaletteSources() {
   // copiar y la entrada solo estorbaría).
   if (activeSessionId && sessions.get(activeSessionId)?.terminal) {
     add("action:show-blocks-panel", { kind: "action", title: t("palette.action_show_blocks"), icon: PALETTE_ICONS.action, run: () => toggleBlocksPanel(true) });
+    add("action:export-transcript", { kind: "action", title: t("transcript.palette_export"), icon: PALETTE_ICONS.note, run: () => exportSessionTranscript(activeSessionId) });
+  }
+  // Marcas de tiempo por línea: conmutador de la sesión activa.
+  if (canSessionHaveTimestamps(activeSessionId ? sessions.get(activeSessionId) : null)) {
+    add("action:toggle-timestamps", { kind: "action", title: t("transcript.palette_timestamps"), icon: PALETTE_ICONS.action, run: () => toggleActiveSessionTimestamps() });
   }
   if (activeSessionId && sessions.get(activeSessionId)?.commandBlocks?.blocks?.length) {
     add("action:copy-block-markdown", { kind: "action", title: t("palette.action_copy_block_markdown"), icon: PALETTE_ICONS.note, run: () => copyActiveBlockMarkdown() });
@@ -31616,17 +32052,186 @@ function renderBlocksPanel() {
 }
 
 function toggleBlocksPanel(force) {
-  const panel = document.getElementById("blocks-panel");
+  const panel = blocksPanelNode || document.getElementById("blocks-panel");
   if (!panel) return;
   const show = force !== undefined ? !!force : panel.classList.contains("hidden");
+  if (show && panel.classList.contains("hidden") && activeSessionId) {
+    closeOtherInspectors(activeSessionId, "blocks");
+  }
   panel.classList.toggle("hidden", !show);
   if (show) {
+    syncBlocksPanelHome();
     renderBlocksPanel();
     document.getElementById("blocks-panel-filter")?.focus();
+  } else {
+    // Cerrado vuelve a casa: si se quedara dentro de un pane, se iría con él
+    // al cerrar esa sesión.
+    homeBlocksPanel(document.getElementById("terminals-container"));
   }
 }
 
+/** El panel de bloques (uno para toda la app; se guarda por si queda fuera del documento). */
+let blocksPanelNode = null;
+
+/** Mueve el panel de bloques a `host` si no está ya ahí. Devuelve si lo movió. */
+function homeBlocksPanel(host) {
+  const panel = blocksPanelNode;
+  if (!panel || !host || panel.parentElement === host) return false;
+  host.appendChild(panel);
+  return true;
+}
+
+/**
+ * El panel de bloques enseña los de la sesión activa, así que vive en SU pane,
+ * en el mismo sitio que la nota y el diagnóstico (antes iba pegado al borde
+ * del área de terminales y, con la vista dividida, tapaba el pane de la
+ * derecha aunque hablara del de la izquierda). Se llama tras cada cambio de
+ * sesión activa; si el pane que lo alojaba ya no existe, lo recupera.
+ */
+function syncBlocksPanelHome() {
+  const panel = blocksPanelNode;
+  if (!panel) return;
+  const container = document.getElementById("terminals-container");
+  if (panel.classList.contains("hidden")) {
+    if (!panel.isConnected) homeBlocksPanel(container);
+    return;
+  }
+  const s = activeSessionId ? sessions.get(activeSessionId) : null;
+  const host = s?.terminal && s.pane?.isConnected ? s.pane : container;
+  if (homeBlocksPanel(host)) renderBlocksPanel();
+}
+
+// ── Inspectores del terminal: cajón común de bloques, nota y diagnóstico ──
+
+const INSPECTOR_WIDTH_KEY = "rustty-inspector-width";
+
+/** Ancho vigente del cajón de inspectores, en píxeles CSS. */
+function currentInspectorWidth() {
+  const container = document.getElementById("terminals-container");
+  const raw = container ? getComputedStyle(container).getPropertyValue("--inspector-width") : "";
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? n : INSPECTOR_WIDTH_DEFAULT;
+}
+
+/** Fija el ancho del cajón (lo comparten los tres inspectores, en todas las sesiones). */
+function setInspectorWidth(px) {
+  document.getElementById("terminals-container")?.style.setProperty("--inspector-width", `${px}px`);
+}
+
+/** Guarda el ancho elegido en este equipo (estado local de la interfaz, no viaja con la sync). */
+function saveInspectorWidth(px) {
+  try { localStorage.setItem(INSPECTOR_WIDTH_KEY, String(px)); } catch { /* almacenamiento lleno o bloqueado */ }
+}
+
+/** Ancho útil del pane que aloja un inspector, en píxeles CSS del cajón (sin el zoom). */
+function inspectorHostWidth(panel) {
+  const host = panel.parentElement;
+  return host ? host.getBoundingClientRect().width / uiZoomFactor() : undefined;
+}
+
+/**
+ * Convierte un panel en inspector: clase común (posición, aspecto y ancho
+ * compartidos) y tirador en su borde izquierdo para cambiarle el ancho con el
+ * ratón o con las flechas. Doble clic en el tirador vuelve al ancho de serie.
+ * @param {HTMLElement} panel
+ * @param {"blocks"|"runbook"|"connlog"} kind
+ */
+function attachInspectorDrawer(panel, kind) {
+  panel.classList.add("inspector-drawer");
+  panel.dataset.inspector = kind;
+  panel.setAttribute("role", "complementary");
+  if (panel.querySelector(":scope > .inspector-resize-handle")) return;
+  const handle = document.createElement("div");
+  handle.className = "inspector-resize-handle";
+  handle.tabIndex = 0;
+  handle.setAttribute("role", "separator");
+  handle.setAttribute("aria-orientation", "vertical");
+  handle.dataset.i18nAriaLabel = "inspector.resize";
+  handle.setAttribute("aria-label", t("inspector.resize"));
+  handle.dataset.i18nTitle = "inspector.resize_hint";
+  handle.title = t("inspector.resize_hint");
+  const syncAria = () => handle.setAttribute("aria-valuenow", String(Math.round(currentInspectorWidth())));
+  handle.addEventListener("focus", syncAria);
+  handle.addEventListener("mousedown", (e) => startInspectorResize(e, panel));
+  handle.addEventListener("dblclick", () => {
+    const width = clampInspectorWidth(INSPECTOR_WIDTH_DEFAULT, inspectorHostWidth(panel));
+    setInspectorWidth(width);
+    saveInspectorWidth(width);
+    syncAria();
+  });
+  handle.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const width = inspectorWidthFromKey(currentInspectorWidth(), e.key, inspectorHostWidth(panel));
+    if (width == null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setInspectorWidth(width);
+    saveInspectorWidth(width);
+    syncAria();
+  });
+  panel.prepend(handle);
+}
+
+/** Arrastre del tirador de un inspector: cambia el ancho común y lo guarda al soltar. */
+function startInspectorResize(e, panel) {
+  if (e.button !== 0) return;
+  const host = panel.parentElement;
+  if (!host) return;
+  e.preventDefault();
+  const zoom = uiZoomFactor();
+  let width = null;
+  document.body.classList.add("inspector-resizing");
+  const onMove = (ev) => {
+    const rect = host.getBoundingClientRect();
+    width = inspectorWidthFromPointer({ paneRight: rect.right, pointerX: ev.clientX, zoom, paneWidth: rect.width });
+    setInspectorWidth(width);
+  };
+  const onUp = () => {
+    document.removeEventListener("mousemove", onMove);
+    document.removeEventListener("mouseup", onUp);
+    document.body.classList.remove("inspector-resizing");
+    if (width != null) saveInspectorWidth(width);
+  };
+  document.addEventListener("mousemove", onMove);
+  document.addEventListener("mouseup", onUp);
+}
+
+/** Inspectores abiertos ahora en una sesión (el de bloques cuenta en la activa). */
+function openInspectorsOf(sessionId) {
+  const s = sessions.get(sessionId);
+  const open = [];
+  if (sessionId === activeSessionId && tabPanelVisible(blocksPanelNode)) open.push("blocks");
+  if (tabPanelVisible(s?.runbookPanel)) open.push("runbook");
+  if (s?.connectionLogOpen) open.push("connlog");
+  return open;
+}
+
+/**
+ * Antes de abrir un inspector en una sesión, cierra los otros: ocupan el
+ * mismo sitio, así que abrir uno es cambiar de inspector, no taparlo.
+ * @param {string} sessionId
+ * @param {"blocks"|"runbook"|"connlog"} opening
+ */
+function closeOtherInspectors(sessionId, opening) {
+  const s = sessions.get(sessionId);
+  for (const kind of inspectorsToClose(openInspectorsOf(sessionId), opening)) {
+    if (kind === "blocks") toggleBlocksPanel(false);
+    else if (kind === "runbook") s?.runbookPanel?.classList.add("hidden");
+    else if (kind === "connlog") setConnectionLogPanelOpen(sessionId, false);
+  }
+}
+
+/** Aplica el ancho guardado del cajón y prepara el panel de bloques como inspector. */
+function initInspectorDrawers() {
+  let stored = null;
+  try { stored = parseStoredInspectorWidth(localStorage.getItem(INSPECTOR_WIDTH_KEY)); } catch { /* sin almacenamiento */ }
+  if (stored != null) setInspectorWidth(stored);
+  blocksPanelNode = document.getElementById("blocks-panel");
+  if (blocksPanelNode) attachInspectorDrawer(blocksPanelNode, "blocks");
+}
+
 function initBlocksPanel() {
+  initInspectorDrawers();
   document.getElementById("blocks-panel-close")?.addEventListener("click", () => toggleBlocksPanel(false));
   document.getElementById("blocks-panel-filter")?.addEventListener("input", (e) => {
     blocksPanelFilter = e.target.value || "";
@@ -32789,11 +33394,14 @@ async function toggleRunbookPanel(sessionId) {
   const s = sessions.get(sessionId);
   if (!s) return;
   if (s.runbookPanel) {
-    s.runbookPanel.classList.toggle("hidden");
-    if (!s.runbookPanel.classList.contains("hidden")) renderRunbookPanel(sessionId);
+    const opening = s.runbookPanel.classList.contains("hidden");
+    if (opening) closeOtherInspectors(sessionId, "runbook");
+    s.runbookPanel.classList.toggle("hidden", !opening);
+    if (opening) renderRunbookPanel(sessionId);
     s.fitAddon?.fit();
     return;
   }
+  closeOtherInspectors(sessionId, "runbook");
   s.runbookPanel = buildRunbookPanel(sessionId);
   s.pane?.appendChild(s.runbookPanel);
   watchTabPanel(sessionId, s.runbookPanel);
@@ -32804,17 +33412,17 @@ async function toggleRunbookPanel(sessionId) {
 function buildRunbookPanel(sessionId) {
   const panel = document.createElement("div");
   panel.className = "runbook-panel";
-  const editSvg = `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3l2.5 2.5-7 7-3 .5.5-3z"/><path d="M9.5 4l2.5 2.5"/></svg>`;
-  const closeSvg = `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
+  panel.setAttribute("aria-label", t("notes.runbook_title"));
   panel.innerHTML = `
-    <div class="runbook-head">
-      <div class="runbook-title">${escHtml(t("notes.runbook_title"))}</div>
-      <div class="runbook-head-actions">
-        <button class="btn-icon runbook-edit" type="button" title="${escHtml(t("notes.open_editor"))}" aria-label="${escHtml(t("notes.open_editor"))}">${editSvg}</button>
-        <button class="btn-icon runbook-close" type="button" title="${escHtml(t("notes.close"))}" aria-label="${escHtml(t("notes.close"))}">${closeSvg}</button>
+    <div class="inspector-head runbook-head">
+      <span class="inspector-title runbook-title">${escHtml(t("notes.runbook_title"))}</span>
+      <div class="inspector-actions runbook-head-actions">
+        <button class="btn-icon-sm runbook-edit" type="button" title="${escHtml(t("notes.open_editor"))}" aria-label="${escHtml(t("notes.open_editor"))}"><svg class="row-icon-svg" aria-hidden="true"><use href="#ci-edit"/></svg></button>
+        <button class="btn-icon-sm runbook-close" type="button" title="${escHtml(t("notes.close"))}" aria-label="${escHtml(t("notes.close"))}"><svg class="row-icon-svg" aria-hidden="true"><use href="#ci-x"/></svg></button>
       </div>
     </div>
     <div class="runbook-body markdown-body" data-text-region></div>`;
+  attachInspectorDrawer(panel, "runbook");
   panel.querySelector(".runbook-close").addEventListener("click", () => {
     panel.classList.add("hidden");
     sessions.get(sessionId)?.fitAddon?.fit();
@@ -34266,6 +34874,18 @@ function showTabContextMenu(x, y, sessionId) {
   const ctxSession = sessions.get(sessionId);
   const canExportHistory = !!ctxSession?.terminal;
   menu.querySelector(".tabctx-export-history")?.classList.toggle("hidden", !canExportHistory);
+  menu.querySelector(".tabctx-export-transcript")?.classList.toggle("hidden", !canExportHistory);
+
+  // «Marcas de tiempo»: casilla de la sesión (las que tienen terminal propio).
+  const tsItem = menu.querySelector(".tabctx-timestamps");
+  if (tsItem) {
+    const canTs = canSessionHaveTimestamps(ctxSession);
+    tsItem.classList.toggle("hidden", !canTs);
+    const on = canTs && sessionHasTimestamps(ctxSession);
+    tsItem.classList.toggle("active", on);
+    tsItem.setAttribute("role", "menuitemcheckbox");
+    tsItem.setAttribute("aria-checked", on ? "true" : "false");
+  }
 
   // "Duplicar con cambios" solo aplica a sesiones SSH con perfil (no consola
   // local, RDP ni FTP).
@@ -34418,6 +35038,16 @@ async function handleTabContextAction(action, data = {}) {
 
   if (action === "export-history") {
     await exportSessionHistory(targetId);
+    return;
+  }
+
+  if (action === "export-transcript") {
+    await exportSessionTranscript(targetId);
+    return;
+  }
+
+  if (action === "toggle-timestamps") {
+    setSessionTimestamps(targetId, !sessionHasTimestamps(sessions.get(targetId)));
     return;
   }
 
@@ -34600,17 +35230,11 @@ async function exportSessionHistory(sessionId) {
   // Eliminar líneas vacías sobrantes al final del buffer.
   while (lines.length && lines[lines.length - 1] === "") lines.pop();
 
-  const profile = profiles.find((p) => p.id === s.profileId);
-  const baseName = profile?.name || (s._closeOverride ? t("tabctx.export_history_local_name") : (s.type ? s.type.toUpperCase() : t("tabctx.export_history_session_name")));
-  const safeName = baseName.replace(/[^\w.-]+/g, "_");
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  const defaultName = `rustty-${safeName}-${stamp}.txt`;
-
   let file;
   try {
     file = await files.pickFileToSave({
       title: t("tabctx.export_history"),
-      defaultPath: defaultName,
+      defaultPath: sessionExportFileName(s),
       filters: [{ name: t("tabctx.export_history_filter"), extensions: ["txt"] }],
     });
   } catch (err) {
@@ -34622,6 +35246,158 @@ async function exportSessionHistory(sessionId) {
   try {
     await files.writeTextFile(file, lines.join("\n") + "\n");
     toast(t("toast.history_exported"), "success");
+  } catch (err) {
+    toast(fileErrorText(err), "error");
+  }
+}
+
+/**
+ * Nombre propuesto al exportar el texto de una sesión:
+ * `rustty-<conexión>-<fecha>[-<sufijo>].txt`.
+ */
+function sessionExportFileName(s, suffix = "") {
+  const profile = profiles.find((p) => p.id === s.profileId);
+  const baseName = profile?.name || (s._closeOverride ? t("tabctx.export_history_local_name") : (s.type ? s.type.toUpperCase() : t("tabctx.export_history_session_name")));
+  const safeName = baseName.replace(/[^\w.-]+/g, "_");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  return `rustty-${safeName}-${stamp}${suffix ? `-${suffix}` : ""}.txt`;
+}
+
+// ─── Marcas de tiempo por línea ─────────────────────────────────────────────
+// Opt-in y por sesión: la hora de cada línea, atenuada en el margen derecho.
+// La política (una marca por intervalo, con tope) y su enganche a xterm viven
+// en `modules/terminal/line-stamps*.js`; aquí solo el conmutador.
+
+/**
+ * ¿Admite la sesión marcas de tiempo? Las de terminal propio (SSH y consola
+ * local). Los panes de tmux en modo control quedan fuera en esta versión.
+ */
+function canSessionHaveTimestamps(s) {
+  return !!s?.lineStamps;
+}
+
+function sessionHasTimestamps(s) {
+  return !!s?.lineStamps?.enabled;
+}
+
+function setSessionTimestamps(sessionId, on) {
+  const s = sessions.get(sessionId);
+  if (!canSessionHaveTimestamps(s)) return;
+  s.lineStamps.setEnabled(!!on);
+  // Al encender no se ve nada hasta que llega una línea: el aviso lo explica.
+  toast(on ? t("transcript.stamps_on") : t("transcript.stamps_off"), "info");
+}
+
+function toggleActiveSessionTimestamps() {
+  const s = activeSessionId ? sessions.get(activeSessionId) : null;
+  if (!canSessionHaveTimestamps(s)) return;
+  setSessionTimestamps(s.id, !sessionHasTimestamps(s));
+}
+
+// ─── Exportar transcripción ─────────────────────────────────────────────────
+
+/**
+ * Exporta el texto de la sesión listo para compartir: con las líneas partidas
+ * por el ancho vueltas a unir, la hora de cada una si la sesión las fecha y
+ * sin los secretos más habituales (`modules/terminal/transcript.js`). Las
+ * opciones se eligen en el diálogo temático, que enseña cuántos datos oculta;
+ * el resultado se guarda en un fichero o se copia al portapapeles.
+ */
+async function exportSessionTranscript(sessionId) {
+  const s = sessions.get(sessionId);
+  if (!s?.terminal) return;
+
+  // Foto del buffer al abrir el diálogo: lo que llegue mientras se eligen las
+  // opciones no entra, y el contador no baila. Se lee el buffer normal (el del
+  // scrollback y las marcas): con vim o less abiertos no se exporta su pantalla.
+  const stamped = sessionHasTimestamps(s);
+  const rows = readBufferRows(s.terminal.buffer.normal, stamped ? (row) => s.lineStamps.timeAt(row) : undefined);
+  const lines = joinWrappedRows(rows).map((line) => line.text);
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  if (!lines.length) {
+    toast(t("transcript.empty"), "info");
+    return;
+  }
+
+  // Las elecciones se anotan al cambiar: la limpieza del diálogo (que quita
+  // las casillas) corre antes de que la promesa se resuelva.
+  const choice = { stamps: stamped, rules: defaultRedactionRules() };
+  const activeRules = () => (REDACTION_RULES.some((rule) => choice.rules[rule.id]) ? choice.rules : null);
+
+  const onShow = () => {
+    const messageEl = document.getElementById("credential-modal-message");
+    if (!messageEl) return undefined;
+    const box = document.createElement("div");
+    box.className = "transcript-options";
+    const ruleRows = REDACTION_RULES.map((rule) => `
+        <label class="checkbox-label"><input type="checkbox" data-transcript-rule="${rule.id}"${choice.rules[rule.id] ? " checked" : ""} />
+          <span>${escHtml(t(`transcript.rule_${rule.id}`))}</span></label>`).join("");
+    box.innerHTML = `
+      <label class="checkbox-label${stamped ? "" : " is-disabled"}"><input type="checkbox" data-transcript-stamps${stamped ? " checked" : " disabled"} />
+        <span>${escHtml(t("transcript.include_stamps"))}</span></label>
+      ${stamped ? "" : `<p class="form-hint">${escHtml(t("transcript.include_stamps_off"))}</p>`}
+      <fieldset class="transcript-rules">
+        <legend>${escHtml(t("transcript.redact"))}</legend>${ruleRows}
+      </fieldset>
+      <p class="transcript-count" role="status"></p>
+      <p class="form-hint">${escHtml(t("transcript.review_hint"))}</p>`;
+    const countEl = box.querySelector(".transcript-count");
+    const paintCount = () => {
+      const rules = activeRules();
+      const n = rules ? totalRedactions(redactTranscript(lines, rules).counts) : 0;
+      countEl.classList.toggle("is-hiding", n > 0);
+      if (!rules) countEl.textContent = t("transcript.count_off");
+      else if (n === 0) countEl.textContent = t("transcript.count_none");
+      else countEl.textContent = n === 1 ? t("transcript.count_one") : t("transcript.count_many", { n });
+    };
+    box.addEventListener("change", (e) => {
+      const input = e.target;
+      const rule = input?.dataset?.transcriptRule;
+      if (rule) {
+        choice.rules[rule] = !!input.checked;
+        paintCount();
+      } else if (input?.hasAttribute?.("data-transcript-stamps")) {
+        choice.stamps = !!input.checked;
+      }
+    });
+    messageEl.after(box);
+    paintCount();
+    return () => box.remove();
+  };
+
+  const result = await promptCredential({
+    title: t("transcript.title"),
+    message: t("transcript.message"),
+    submitLabel: t("transcript.save"),
+    hideInput: true,
+    extraActions: [{ label: t("transcript.copy"), value: "copy" }],
+    onShow,
+  });
+  if (!result) return;
+
+  const text = buildTranscript(rows, { stamps: choice.stamps, redact: activeRules() });
+  if (result.action === "copy") {
+    await writeSystemClipboardText(text);
+    toast(t("transcript.copied"), "success");
+    return;
+  }
+
+  let file;
+  try {
+    file = await files.pickFileToSave({
+      title: t("tabctx.export_transcript"),
+      defaultPath: sessionExportFileName(s, t("transcript.file_suffix")),
+      filters: [{ name: t("tabctx.export_history_filter"), extensions: ["txt"] }],
+    });
+  } catch (err) {
+    toast(t("toast.dialog_open_error", { err }), "error");
+    return;
+  }
+  if (!file) return; // usuario canceló
+
+  try {
+    await files.writeTextFile(file, text);
+    toast(t("transcript.saved"), "success");
   } catch (err) {
     toast(fileErrorText(err), "error");
   }

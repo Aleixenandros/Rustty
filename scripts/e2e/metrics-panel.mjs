@@ -84,6 +84,111 @@ export async function checkMetricsPanel(app, check, { shot } = {}) {
   const cleared = await app.exec('return document.querySelector(".metrics-panel .metrics-proc-filter").value;');
   check("Escape en el buscador lo vacía", cleared === "", JSON.stringify(cleared));
 
+  // Actualización en sitio: entre muestras el panel conserva sus nodos (los
+  // trazos, las barras y las filas de cada proceso); solo cambian sus cifras.
+  const KEPT = ['[data-m="cpu-spark"]', '[data-m="rx-spark"]', '[data-m="mem-bar"] .metrics-bar-row', ".metrics-summary", ".metrics-proc-table tbody"];
+  const FINGERPRINT = `
+    const fp = (panel) => [
+      panel.querySelector('[data-m="cpu-pct"]')?.textContent,
+      panel.querySelector('[data-m="cpu-spark"] path')?.getAttribute("d"),
+      panel.querySelector('[data-m="rx-spark"] path')?.getAttribute("d"),
+      panel.querySelector(".metrics-proc-table tbody")?.textContent,
+    ].join("|");
+  `;
+  const marked = await app.exec(`
+    ${FINGERPRINT}
+    const panel = document.querySelector(".metrics-panel");
+    const found = arguments[0].map((sel) => {
+      const el = panel.querySelector(sel);
+      if (el) el.__e2eKept = sel;
+      return !!el;
+    });
+    for (const tr of panel.querySelectorAll(".metrics-proc-table tbody tr")) {
+      const pid = tr.querySelector(".metrics-proc-pid")?.textContent;
+      if (pid) tr.__e2ePid = pid;
+    }
+    return { found, before: fp(panel) };
+  `, [KEPT]);
+  await sleep(7000);
+  const reuse = await app.exec(`
+    ${FINGERPRINT}
+    const panel = document.querySelector(".metrics-panel");
+    const kept = arguments[0].map((sel) => panel.querySelector(sel)?.__e2eKept === sel);
+    let reused = 0, swapped = 0, fresh = 0, keyed = true;
+    for (const tr of panel.querySelectorAll(".metrics-proc-table tbody tr")) {
+      const pid = tr.querySelector(".metrics-proc-pid")?.textContent;
+      if (!pid) continue;
+      if (tr.dataset.key !== pid) keyed = false;
+      if (tr.__e2ePid === undefined) fresh++;
+      else if (tr.__e2ePid === pid) reused++;
+      else swapped++;
+    }
+    return { kept, reused, swapped, fresh, keyed, changed: fp(panel) !== arguments[1] };
+  `, [KEPT, marked.before]);
+  check("el resumen del monitor tiene sus trazos y barras", marked.found.every(Boolean), JSON.stringify(marked.found));
+  check("entre muestras llegan datos nuevos y el resumen conserva sus nodos (se actualiza en sitio)",
+    reuse.changed && reuse.kept.every(Boolean), JSON.stringify({ changed: reuse.changed, kept: reuse.kept }));
+  check("las filas de procesos se reutilizan por PID, sin recrear la tabla",
+    reuse.keyed && reuse.reused >= 1 && reuse.swapped === 0,
+    JSON.stringify({ reused: reuse.reused, swapped: reuse.swapped, fresh: reuse.fresh, keyed: reuse.keyed }));
+
+  // Reparto según el ancho del PANEL (consulta de contenedor): ancho, el
+  // resumen y los procesos van lado a lado; estrecho, uno debajo del otro.
+  const layout = await app.exec(`
+    const panel = document.querySelector(".metrics-panel");
+    const body = panel.querySelector(".metrics-body");
+    const summary = body.querySelector(".metrics-summary");
+    const procs = body.querySelector(".metrics-section-procs");
+    const measure = () => {
+      const a = summary.getBoundingClientRect();
+      const b = procs.getBoundingClientRect();
+      return {
+        width: Math.round(panel.getBoundingClientRect().width),
+        dir: getComputedStyle(body).flexDirection,
+        beside: b.left >= a.right - 1 && Math.abs(b.top - a.top) <= 2,
+        below: b.top >= a.bottom - 1,
+      };
+    };
+    const natural = measure();
+    const prev = panel.style.maxWidth;
+    panel.style.maxWidth = "900px";
+    const wide = measure();
+    // Con las dos columnas, el buscador y las cabeceras se quedan arriba al
+    // desplazar la lista, sin montarse uno sobre otro.
+    let sticky = null;
+    const scroller = procs.querySelector(".metrics-proc-scroll");
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 40) {
+      const filter = procs.querySelector(".metrics-proc-filter");
+      const filterBefore = filter.getBoundingClientRect().top;
+      scroller.scrollTop = 120;
+      const box = scroller.getBoundingClientRect();
+      const f = filter.getBoundingClientRect();
+      const th = procs.querySelector(".metrics-proc-table thead th").getBoundingClientRect();
+      const row = procs.querySelector(".metrics-proc-table tbody tr").getBoundingClientRect();
+      sticky = {
+        filterFixed: Math.abs(f.top - filterBefore) <= 1,
+        headTop: Math.round(th.top - box.top),
+        clear: th.top >= f.bottom - 1,
+        scrolled: row.top < th.bottom,
+      };
+      scroller.scrollTop = 0;
+    }
+    panel.style.maxWidth = "560px";
+    const narrow = measure();
+    panel.style.maxWidth = prev;
+    return { natural, wide, narrow, sticky, container: getComputedStyle(panel).containerName };
+  `);
+  check("el monitor es un contenedor de consulta y, ancho, pone el resumen junto a los procesos",
+    layout.container === "metrics" && layout.wide.width >= 720 && layout.wide.dir === "row" && layout.wide.beside, JSON.stringify(layout));
+  check("estrecho, vuelve a una columna con los procesos debajo",
+    layout.narrow.width < 720 && layout.narrow.dir === "column" && layout.narrow.below, JSON.stringify(layout.narrow));
+  if (layout.sticky) {
+    check("al desplazar los procesos, el buscador no se mueve y las cabeceras se quedan arriba sin pisarlo",
+      layout.sticky.scrolled && layout.sticky.filterFixed && layout.sticky.clear && Math.abs(layout.sticky.headTop) <= 1,
+      JSON.stringify(layout.sticky));
+  }
+  if (shot) await shot("metrics-panel-wide");
+
   // Orden por PID: creciente y, al repetir, decreciente; aria-sort lo dice.
   await app.jsClick('.metrics-panel [data-proc-sort="pid"]');
   await sleep(200);

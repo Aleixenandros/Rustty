@@ -167,6 +167,58 @@ export async function checkJumpReal(app, check, { sshd, workDir, home, children 
     return badge ? badge.getAttribute("aria-label") : null;
   `, [sid]);
 
+  // La fila del destino en la barra lateral: se marca el nodo para saber si,
+  // al cambiar el estado de sus sesiones, es el mismo o se ha vuelto a pintar.
+  // Y como la lista se repinta con innerHTML, una trampa en esa propiedad
+  // anota quién lo hace: una sincronización que termina justo entonces también
+  // repinta (y es legítimo), pero no es el ciclo de vida de la sesión.
+  //
+  // Con `clickFirst` pulsa antes ese elemento, en el mismo turno: conectar
+  // desde un resultado de búsqueda la limpia nada más empezar (cambia la vista
+  // y eso sí repinta); la fila se marca justo después, antes de que la sesión
+  // pase por ningún estado.
+  const tagRow = (clickFirst = null) => app.exec(`
+    if (arguments[1]) document.querySelector(arguments[1]).click();
+    const list = document.getElementById("connection-list");
+    if (!window.__e2eRepaints) {
+      const proto = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+      window.__e2eRepaints = [];
+      Object.defineProperty(list, "innerHTML", {
+        configurable: true,
+        get() { return proto.get.call(this); },
+        set(value) {
+          const frames = String(new Error("repinta").stack || "").split("\\n").slice(1, 8)
+            .map((line) => line.trim().split("@")[0] || "?");
+          window.__e2eRepaints.push(frames.join(" < "));
+          proto.set.call(this, value);
+        },
+      });
+    }
+    window.__e2eRepaints.length = 0;
+    const item = list.querySelector('.conn-item[data-id="' + arguments[0] + '"]');
+    if (item) item.__e2eRow = true;
+    return !!item;
+  `, [IDS.dest, clickFirst]);
+  const rowState = () => app.exec(`
+    const item = document.querySelector('#connection-list .conn-item[data-id="' + arguments[0] + '"]');
+    if (!item) return null;
+    const repaints = [...(window.__e2eRepaints || [])];
+    return {
+      kept: item.__e2eRow === true,
+      cls: item.className,
+      icon: !!item.querySelector(".conn-item-icon")?.classList.contains("connected"),
+      tunnel: !!item.querySelector(".conn-tunnel-badge"),
+      repaints,
+      // Repintados que no vienen de una sincronización: los que no debe haber.
+      own: repaints.filter((stack) => !/runSync|syncRestore|syncImport/.test(stack)),
+    };
+  `, [IDS.dest]);
+  const untrapRow = () => app.exec(`
+    const list = document.getElementById("connection-list");
+    if (window.__e2eRepaints) { delete list.innerHTML; delete window.__e2eRepaints; }
+    return true;
+  `).catch(() => {});
+
   try {
     // ── 1. Salto activo desde el menú contextual ──
     await openCtx(IDS.jump);
@@ -177,11 +229,21 @@ export async function checkJumpReal(app, check, { sshd, workDir, home, children 
 
     // ── 2. Conectar al destino: sale por el salto ──
     let before = await sessionIds();
+    const rowBefore = await rowState();
     await openCtx(IDS.dest);
-    await app.jsClick('#context-menu [data-ctx="connect"]');
+    const tagged = await tagRow('#context-menu [data-ctx="connect"]');
     const first = await connectAndWait(before);
     check("salto real: el destino conecta a través del salto activo, cada uno con su clave", Boolean(first), String(first));
     if (!first) return;
+    await sleep(300);
+    const rowOpen = await rowState();
+    check("barra lateral: al conectar, la fila queda abierta y conectada",
+      !!rowBefore && !rowBefore.icon && !!rowOpen && rowOpen.icon
+        && /\bactive\b/.test(rowOpen.cls) && /\bstate-connected\b/.test(rowOpen.cls),
+      JSON.stringify({ rowBefore, rowOpen }));
+    check("barra lateral: que la sesión conecte no repinta la lista (mismo nodo; solo una sincronización que acabe entonces puede hacerlo)",
+      tagged && !!rowOpen && rowOpen.own.length === 0 && (rowOpen.kept || rowOpen.repaints.length > 0),
+      JSON.stringify({ tagged, kept: rowOpen?.kept, repaints: rowOpen?.repaints }));
     check("salto real: lo tecleado se ejecuta en el destino", await runOn(first, path.join(workDir, "salto-1.txt")));
     const route = await tabRoute(first);
     check("salto real: la pestaña dice por dónde va", Boolean(route && route.includes("e2e-real-salto")), String(route));
@@ -242,6 +304,9 @@ export async function checkJumpReal(app, check, { sshd, workDir, home, children 
       `);
     }
     check("túnel real: el túnel guardado se abre sobre una sesión viva", tunnelUp);
+    const rowTunnel = await rowState();
+    check("barra lateral: con el túnel abierto, la fila del destino enseña su distintivo",
+      !!rowTunnel && rowTunnel.tunnel && rowTunnel.icon, JSON.stringify(rowTunnel));
     const warned = [];
     for (const sid of live) {
       await app.jsClick(`.tab[data-session="${sid}"] .tab-close`);
@@ -265,6 +330,7 @@ export async function checkJumpReal(app, check, { sshd, workDir, home, children 
     check("túnel real: cancelar el aviso deja la pestaña y el túnel como estaban",
       kept.tunnel && (await sessionIds()).filter((sid) => live.includes(sid)).length === live.length, JSON.stringify(kept));
   } finally {
+    await untrapRow();
     await app.exec(`
       document.getElementById("route-menu")?.classList.add("hidden");
       document.getElementById("sidebar-route-clear")?.click();

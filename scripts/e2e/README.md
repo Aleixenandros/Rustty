@@ -87,7 +87,42 @@ Las capas del área del terminal (`terminal-layers.mjs`) se muestran a la vez
 sobre una consola local —barra de disposición, panel de bloques, búsqueda,
 aviso de reconexión y diagnóstico— en sus cinco combinaciones y se mide que
 sus rectángulos no se solapen ni salgan del área; es una comprobación de la
-hoja de estilos, sin conexiones.
+hoja de estilos, sin conexiones. En el mismo fichero, los inspectores del
+terminal (bloques, nota y diagnóstico) con el flujo real: los bloques se abren
+desde la paleta y la nota desde el menú de la pestaña, se mide que ocupan el
+mismo cajón dentro del pane de la sesión, que abrir uno cierra el otro, y que
+el tirador cambia el ancho común con el teclado y lo recuerda.
+
+El chasis adaptativo (`chassis.mjs`) estrecha el inicio y la barra de estado
+con la ventana intacta —son contenedores de consulta, no dependen del ancho de
+la ventana— y mide que las tarjetas pasan de tres columnas a dos y a una, y que
+la barra cede primero el directorio y después las dimensiones. También apaga y
+enciende «Pulsos en los indicadores» desde Preferencias y comprueba que el punto
+«conectando» deja de latir sin que se toquen las demás animaciones.
+
+El monitor de recursos (`metrics-panel.mjs`) comprueba además que entre
+muestras se conservan los mismos nodos (trazos, barras y una fila por PID) y
+que el panel pone el resumen junto a los procesos cuando es ancho y debajo
+cuando es estrecho.
+
+El asistente de importación (`import-wizard.mjs`) abre el paso 1 y comprueba
+que el desplegable sale de la tabla de orígenes, que cada uno trae su ayuda y
+que la plantilla solo se ofrece con CSV. El diálogo nativo de fichero no se
+puede manejar y el `invoke` de Tauri es de solo lectura (no se deja simular),
+así que el recorrido «elegir fichero → importar» queda fuera: en su lugar, los
+lectores puros se ejecutan dentro del WebView por el mismo camino que usa el
+asistente (base64 → bytes → texto → lector) con un `.reg` de PuTTY en UTF-16,
+un `sitemanager.xml` en Windows-1252 y un CSV, que es donde WebKitGTK puede
+diferir de Node.
+
+Las marcas de tiempo y la transcripción (`transcript.mjs`) van sobre una consola
+local: se encienden desde el menú de la pestaña, se mide que cada línea nueva
+lleva su hora en el margen derecho del terminal sin salirse ni interceptar el
+ratón, y «Exportar transcripción…» se recorre con su diálogo —la hora, las
+reglas y el contador de datos ocultos— recogiendo el resultado con «Copiar»: las
+líneas llevan su hora con milisegundos y una contraseña, un token Bearer y la
+clave de una URL impresos a propósito salen ocultos. Usa el portapapeles del
+sistema y lo restaura al terminar.
 
 El árbol de conexiones (`tree.mjs`) se recorre con eventos de teclado: la
 carpeta enfocada lleva el único tabindex 0 del árbol y su nombre como etiqueta,
@@ -117,6 +152,15 @@ tipo, el aviso al borrar un bastión, el menú de la píldora, la ✕ que lo qui
 la paleta con el selector «Elegir conexión…» manejado por teclado. Deja
 capturas en tema oscuro y claro en `E2E_ARTIFACT_DIR`. Las conexiones de verdad
 por un salto las prueba la integración del backend.
+
+Con `sshd` en la máquina, `jump-real.mjs` conecta de verdad por un salto (dos
+servidores efímeros) y, de paso, comprueba que al conectar la fila de la barra
+lateral cambia de estado sin que la lista se repinte: marca el nodo de la fila
+y pone una trampa en el `innerHTML` de la lista que anota la pila de quien lo
+escriba. Conectar desde un resultado de búsqueda limpia la búsqueda nada más
+empezar (cambia la vista, y eso sí repinta), así que la fila se marca en el
+mismo turno que el clic, justo después; un repintado por una sincronización que
+termine en ese momento no cuenta como fallo.
 
 La edición en lote (`bulk-edit.mjs`) crea tres conexiones SSH, las selecciona
 con clic y Ctrl+clic, abre «Editar 3 conexiones…» desde el menú contextual y

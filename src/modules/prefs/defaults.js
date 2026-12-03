@@ -141,6 +141,10 @@ export const DEFAULT_PREFS = {
   // Requiere fuente con soporte (FiraCode, JetBrains Mono, Cascadia Code, …).
   // Solo se aplica a sesiones nuevas: cambiar el toggle no afecta a las ya abiertas.
   terminalLigatures: false,
+  // Marcas de tiempo por línea (la hora, atenuada, en el margen derecho del
+  // terminal). Opt-in: decide si las sesiones NUEVAS nacen con ellas; cada
+  // sesión tiene además su conmutador en el menú de la pestaña.
+  terminalTimestamps: false,
   cursorStyle:     "block",   // "block" | "bar" | "underline"
   cursorBlink:     true,
   // Aviso de fin de comando largo (OSC 133 C→D). Opt-in: sin marcas OSC 133
@@ -296,6 +300,10 @@ export const DEFAULT_PREFS = {
   // Reduce o elimina animaciones y transiciones de la interfaz aunque el sistema
   // operativo no anuncie `prefers-reduced-motion`.
   reduceMotion:    false,
+  // Pulsos de los indicadores (actividad de una pestaña, reconexión, grabación,
+  // sync, zona de soltar). Apagados, el estado queda fijo sin renunciar al resto
+  // de transiciones, que es lo que hace `reduceMotion`.
+  indicatorPulse:  true,
   // Refuerza el anillo de foco (grosor y contraste) en la navegación por teclado.
   strongFocus:     false,
   // Deja los <select> nativos del sistema en vez del desplegable propio

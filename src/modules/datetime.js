@@ -82,3 +82,28 @@ export function formatDashboardTime(
   }
   return date.toLocaleDateString(locale);
 }
+
+/**
+ * Hora de reloj de un instante (ms Unix) con formato fijo `HH:MM:SS` de 24 h y
+ * ceros a la izquierda; con `millis`, `HH:MM:SS.mmm`. No se localiza a
+ * propósito: sirve para casar la salida del terminal con un log, donde la hora
+ * se escribe siempre así. Devuelve `""` si el instante no es un número finito.
+ *
+ * Usa la hora local del equipo; `utc` existe para que los tests no dependan de
+ * la zona horaria del runner.
+ * @param {number} ms
+ * @param {{ millis?: boolean, utc?: boolean }} [opts]
+ * @returns {string}
+ */
+export function formatClock(ms, { millis = false, utc = false } = {}) {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
+  const d = new Date(ms);
+  const two = (/** @type {number} */ n) => (n < 10 ? `0${n}` : String(n));
+  const h = utc ? d.getUTCHours() : d.getHours();
+  const m = utc ? d.getUTCMinutes() : d.getMinutes();
+  const s = utc ? d.getUTCSeconds() : d.getSeconds();
+  const base = `${two(h)}:${two(m)}:${two(s)}`;
+  if (!millis) return base;
+  const frac = utc ? d.getUTCMilliseconds() : d.getMilliseconds();
+  return `${base}.${String(frac).padStart(3, "0")}`;
+}

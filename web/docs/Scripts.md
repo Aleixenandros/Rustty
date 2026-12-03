@@ -174,5 +174,30 @@ Para auditoría o soporte siguen disponibles dos flujos relacionados:
 
 - **Grabación de sesión a fichero**: activa **Grabar sesión** en las opciones avanzadas de un perfil SSH para volcar la salida del shell a un `.log`.
 - **Exportar historial**: desde el menú contextual de una pestaña, **Exportar historial…** guarda en `.txt` el buffer visible del terminal.
+- **Exportar transcripción**: en el mismo menú (o desde la paleta), **Exportar transcripción…** prepara el texto de la sesión para pasárselo a otra persona o pegarlo en una incidencia. Ver más abajo.
 
 Estos ficheros pueden contener información sensible; revísalos antes de compartirlos.
+
+### Marcas de tiempo por línea
+
+Para saber a qué hora salió cada línea —y casarla con una incidencia—, activa **Marcas de tiempo** en el menú contextual de la pestaña (o desde la paleta). A partir de ese momento cada línea nueva enseña su hora (`HH:MM:SS`), atenuada, en el margen derecho del terminal. Es opcional y va por sesión:
+
+- La hora es la del momento en que la línea quedó escrita entera; la línea de un comando lleva la hora en que pulsaste Intro.
+- En una ráfaga de salida se pone una hora cada cuarto de segundo, no una por línea.
+- Las líneas que ya estaban en pantalla al activarlo no se fechan, y las pantallas completas (vim, htop, less) tampoco.
+- Las etiquetas no forman parte del texto: no se seleccionan ni se copian con él.
+- En **Preferencias → Terminal**, «Marcas de tiempo por línea en las sesiones nuevas» hace que las sesiones nazcan con ellas. Viene desactivado.
+
+Los paneles de tmux en modo control no tienen marcas de tiempo por ahora.
+
+### Exportar transcripción
+
+**Exportar transcripción…** abre un diálogo con tres decisiones:
+
+- **Incluir marcas de tiempo**: antepone a cada línea su hora con milisegundos (`[HH:MM:SS.mmm]`). Solo está disponible si la sesión tiene activadas las marcas de tiempo.
+- **Ocultar datos sensibles**: sustituye por `••••` lo que reconoce, conservando lo que lo rodea (`PASSWORD=••••`). Cada tipo tiene su casilla: contraseñas y secretos en asignaciones y opciones de línea de comandos, cabeceras `Authorization` y tokens `Bearer`, credenciales dentro de una URL, claves de nube conocidas (AWS, GitHub, JWT), bloques de clave privada y, desmarcado de serie, direcciones IPv4 privadas.
+- **Guardar…** o **Copiar**: a un fichero `.txt` o al portapapeles.
+
+El diálogo dice cuántos datos va a ocultar antes de exportar. A diferencia del historial, la transcripción vuelve a unir las líneas que el ancho del terminal partió en varias filas.
+
+> **La ocultación es una ayuda, no una garantía.** Reconoce los formatos más habituales, no todos: una contraseña suelta en mitad de una frase, una cookie o el token de un proveedor que no esté en la lista pasan sin tocar. Revisa siempre el resultado antes de compartirlo.

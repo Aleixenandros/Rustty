@@ -23,6 +23,8 @@ Si no quieres la barra en la consola local, desactívala en **Preferencias → T
 
 El panel se **acopla a la sesión partiendo la pantalla**, sin taparte el terminal. Con su botón de orientación puedes ponerlo **debajo del terminal (horizontal)** o **a un lado (vertical)**, según te venga mejor. Puedes **redimensionarlo** arrastrando su borde, y el tamaño se recuerda.
 
+El contenido se reparte según el ancho que tenga el panel: cuando es ancho (lo normal debajo del terminal), el resumen queda a la izquierda y la tabla de procesos a la derecha, con el buscador y las cabeceras siempre a la vista; cuando es estrecho, todo va en una sola columna. Las cifras y las gráficas se actualizan en su sitio con cada muestra, así que puedes seleccionar texto o dejar el ratón sobre una fila sin que se te mueva.
+
 Muestra:
 
 - **CPU**: porcentaje de uso y su evolución reciente, y una **columna por cada
