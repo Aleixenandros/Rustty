@@ -2009,7 +2009,12 @@
     "oauth_hint": "Connecting your account authorizes cloud access. Data is transferred when you sync.",
     "first_download_title": "Recover your configuration",
     "first_download_message": "The cloud already contains data, and this device has no connections or workspaces of its own yet. Saved connections and settings will be downloaded, including names, theme and paste behavior. This device’s settings will be replaced by those in the cloud. Later changes will sync between devices. To keep newer local settings instead, choose “Combine and sync”.",
-    "first_download_apply": "Recover on this device"
+    "first_download_apply": "Recover on this device",
+    "footer_today": "today, {time}",
+    "footer_yesterday": "yesterday, {time}",
+    "footer_synced_at": "Synced · {when}",
+    "footer_local_only": "Only on this computer",
+    "footer_last_tooltip": "Last sync: {when}"
   },
   "prefs_about": {
     "title": "About Rustty",

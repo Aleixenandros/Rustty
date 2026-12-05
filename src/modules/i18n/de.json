@@ -2009,7 +2009,12 @@
     "oauth_hint": "Das Verbinden des Kontos erlaubt den Cloud-Zugriff. Daten werden erst bei der Synchronisierung übertragen.",
     "first_download_title": "Konfiguration übernehmen",
     "first_download_message": "Die Cloud enthält bereits Daten. Dieses Gerät hat noch keine eigenen Verbindungen oder Arbeitsbereiche. Gespeicherte Verbindungen und Einstellungen werden heruntergeladen, einschließlich Namen, Design und Einfügeverhalten. Die Einstellungen dieses Geräts werden durch die aus der Cloud ersetzt. Spätere Änderungen werden zwischen den Geräten synchronisiert. Um neuere lokale Einstellungen zu behalten, wähle „Zusammenführen und synchronisieren“.",
-    "first_download_apply": "Auf diesem Gerät übernehmen"
+    "first_download_apply": "Auf diesem Gerät übernehmen",
+    "footer_today": "heute, {time}",
+    "footer_yesterday": "gestern, {time}",
+    "footer_synced_at": "Synchronisiert · {when}",
+    "footer_local_only": "Nur auf diesem Computer",
+    "footer_last_tooltip": "Letzte Synchronisierung: {when}"
   },
   "prefs_about": {
     "title": "Über Rustty",

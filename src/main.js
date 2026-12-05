@@ -198,6 +198,7 @@ import { DEFAULT_PREFS, createDefaultPrefs } from "./modules/prefs/defaults.js";
 import { loadPrefs as readSavedPrefs, savePrefs as writeSavedPrefs } from "./modules/prefs/storage.js";
 import { applyPrefsForm } from "./modules/prefs/sync.js";
 import { hasLocalSyncData } from "./modules/prefs/first-sync.js";
+import { syncFooterView } from "./modules/prefs/sync-footer.js";
 import { createPrefsSearch } from "./modules/prefs/search-view.js";
 import { SFTP_SPLIT_DEFAULT, normalizeSftpSplit, sftpSplitColumns, sftpSplitForKey, sftpSplitFromPointer } from "./modules/sftp/split.js";
 import { resolveActiveWorkspaceId, workspaceNameMap, workspacesForExport } from "./modules/workspaces.js";
@@ -708,6 +709,7 @@ function loadPrefs() {
     updateShortcutHints();
     updateActivityRailBadge();
     refreshWorkspaceLabels();
+    updateSidebarSyncStatus();
   });
   applyTranslations();
   registerAllCustomThemes();
@@ -2497,24 +2499,61 @@ function syncLastSyncAt() {
   return values[0].value;
 }
 
+/** Estado y símbolo pintados la última vez, para animar solo los cambios. */
+let _syncFooterShown = { state: "", icon: "" };
+
+/**
+ * Pinta el icono de nube del pie. Al cambiar de icono, el nuevo entra con un
+ * fundido; al pasar de «trabajando» a «al día» o «error», con un destello de
+ * su color (el CSS lo anula con movimiento reducido).
+ * @param {HTMLElement} el
+ * @param {{ state: string, icon: string }} view
+ */
+function paintSyncCloud(el, view) {
+  const prev = _syncFooterShown;
+  el.classList.remove("idle", "busy", "success", "error", "offline");
+  el.classList.add(view.state);
+  if (prev.icon !== view.icon) {
+    el.querySelector("use")?.setAttribute("href", `#${view.icon}`);
+    if (prev.icon) restartSyncCloudAnimation(el, "is-entering");
+  }
+  if (prev.state === "busy" && (view.state === "success" || view.state === "error")) {
+    restartSyncCloudAnimation(el, "is-flashing");
+  }
+  _syncFooterShown = { state: view.state, icon: view.icon };
+}
+
+/** Vuelve a lanzar una animación de clase aunque ya estuviera puesta. */
+function restartSyncCloudAnimation(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth; // reinicia la animación CSS
+  el.classList.add(cls);
+  el.addEventListener("animationend", () => el.classList.remove(cls), { once: true });
+}
+
 function updateSidebarSyncStatus() {
   const dot = document.getElementById("sidebar-sync-dot");
   const label = document.getElementById("sidebar-sync-label");
   const meta = document.getElementById("sidebar-sync-meta");
+  const statusButton = document.getElementById("sidebar-sync-status");
   const runButton = document.getElementById("sidebar-sync-now");
   const enabled = !!_syncConfigCache?.enabled && _syncConfigCache.backend !== "none";
-  const state = enabled ? _syncSidebarState : "idle";
-  const backend = syncBackendLabel(_syncConfigCache?.backend || "none");
-  const lastSyncAt = syncLastSyncAt();
-  const last = lastSyncAt
-    ? new Date(lastSyncAt).toLocaleString()
-    : t("prefs_sync.last_never");
+  const view = syncFooterView({
+    enabled,
+    state: _syncSidebarState,
+    textKey: _syncSidebarTextKey,
+    backendLabel: syncBackendLabel(_syncConfigCache?.backend || "none"),
+    lastSyncAt: syncLastSyncAt(),
+    t,
+    locale: getLanguage(),
+  });
   if (dot && label && meta) {
-    dot.classList.remove("idle", "busy", "success", "error", "offline");
-    dot.classList.add(state);
-    label.textContent = enabled ? t(_syncSidebarTextKey) : t("prefs_sync.status_disabled");
-    meta.textContent = enabled ? `${backend} · ${last}` : backend;
+    paintSyncCloud(dot, view);
+    label.textContent = view.title;
+    if (meta.textContent !== view.detail) meta.textContent = view.detail;
+    meta.classList.toggle("is-error", view.error);
   }
+  if (statusButton) statusButton.title = view.tooltip;
   if (runButton) {
     const busy = _syncInFlight || _syncSidebarState === "busy";
     const actionKey = !enabled ? "prefs_sync.status_disabled"
@@ -4560,6 +4599,7 @@ function savePrefsFromModal() {
       renderRoutePill();
       refreshRouteIndicators();
       refreshWorkspaceLabels();
+      updateSidebarSyncStatus();
     });
   }
   // Los snapshots ya no son relevantes: las prefs guardadas son la verdad.

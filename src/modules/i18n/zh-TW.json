@@ -2009,7 +2009,12 @@
     "oauth_hint": "連結帳號即表示授權存取雲端。資料會在你同步時傳輸。",
     "first_download_title": "復原你的設定",
     "first_download_message": "雲端已有資料，而這台裝置尚無自己的連線或工作區。將會下載已儲存的連線與設定，包括名稱、佈景主題與貼上行為。這台裝置的設定會被雲端的設定取代。之後的變更會在裝置之間同步。若想保留較新的本機設定，請選擇「合併並同步」。",
-    "first_download_apply": "在這台裝置上復原"
+    "first_download_apply": "在這台裝置上復原",
+    "footer_today": "今天 {time}",
+    "footer_yesterday": "昨天 {time}",
+    "footer_synced_at": "已同步 · {when}",
+    "footer_local_only": "僅在這台電腦",
+    "footer_last_tooltip": "上次同步：{when}"
   },
   "prefs_about": {
     "title": "關於 Rustty",

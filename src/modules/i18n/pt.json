@@ -2009,7 +2009,12 @@
     "oauth_hint": "Ligar a conta autoriza o acesso à nuvem. Os dados são transferidos ao sincronizar.",
     "first_download_title": "Recuperar a configuração",
     "first_download_message": "A nuvem já contém dados e este dispositivo ainda não tem ligações nem espaços de trabalho próprios. Serão descarregadas as ligações e as definições guardadas, incluindo os nomes, o tema e a colagem. As definições deste dispositivo serão substituídas pelas da nuvem. Depois, as alterações serão sincronizadas entre dispositivos. Para manter definições locais mais recentes, escolha «Combinar e sincronizar».",
-    "first_download_apply": "Recuperar neste dispositivo"
+    "first_download_apply": "Recuperar neste dispositivo",
+    "footer_today": "hoje, {time}",
+    "footer_yesterday": "ontem, {time}",
+    "footer_synced_at": "Sincronizado · {when}",
+    "footer_local_only": "Apenas neste computador",
+    "footer_last_tooltip": "Última sincronização: {when}"
   },
   "time": {
     "now": "agora",

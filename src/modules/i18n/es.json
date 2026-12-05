@@ -2009,7 +2009,12 @@
     "oauth_hint": "Conectar la cuenta autoriza el acceso a la nube. Los datos se transfieren al sincronizar.",
     "first_download_title": "Recuperar tu configuración",
     "first_download_message": "La nube ya contiene datos y este equipo todavía no tiene conexiones ni espacios de trabajo propios. Se descargarán las conexiones y la configuración guardada, incluidos los nombres, el tema y el pegado. Los ajustes de este equipo se sustituirán por los de la nube. Después, los cambios se sincronizarán entre equipos. Si prefieres conservar ajustes locales más recientes, elige «Combinar y sincronizar».",
-    "first_download_apply": "Recuperar en este equipo"
+    "first_download_apply": "Recuperar en este equipo",
+    "footer_today": "hoy, {time}",
+    "footer_yesterday": "ayer, {time}",
+    "footer_synced_at": "Sincronizado · {when}",
+    "footer_local_only": "Solo en este equipo",
+    "footer_last_tooltip": "Última sincronización: {when}"
   },
   "prefs_about": {
     "title": "Acerca de Rustty",

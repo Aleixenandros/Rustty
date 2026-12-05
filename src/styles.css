@@ -1468,8 +1468,59 @@ body:not(.native-scrollbars) #connection-list::-webkit-scrollbar-thumb:hover {
   background: var(--row-hover-bg);
 }
 
-.sidebar-sync-status .sync-dot {
+/* Estado de la sincronización como en NoteKat: una nube por estado (sprite
+   `#ci-cloud*`) que late con un halo de su color mientras trabaja y, al
+   terminar al día o con error, entra con un destello que se apaga solo. */
+.sync-cloud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--subtext0);
+  transition: color var(--motion-normal) var(--motion-ease);
+}
+.sync-cloud .ctx-icon-svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: 0;
+  stroke-width: 1.3;
+}
+.sync-cloud.busy {
+  color: var(--blue);
+  /* El halo sigue el trazo de la nube: un box-shadow solo pinta fuera de la
+     caja y dejaba el hueco del icono como un disco oscuro. */
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--blue) 70%, transparent));
+  animation: sync-pulse 1s ease-in-out infinite;
+}
+.sync-cloud.success { color: var(--green); }
+.sync-cloud.error   { color: var(--red); }
+.sync-cloud.offline { color: var(--overlay1, var(--subtext0)); }
+.sync-cloud.is-entering .ctx-icon-svg {
+  animation: sync-cloud-enter 220ms var(--motion-ease);
+}
+.sync-cloud.is-flashing {
+  animation: sync-cloud-flash 900ms ease-out;
+}
+@keyframes sync-cloud-enter {
+  from { opacity: 0; transform: scale(0.8); }
+}
+@keyframes sync-cloud-flash {
+  0%   { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
+  22%  { filter: drop-shadow(0 0 4px currentColor); transform: scale(1.14); }
+  100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
+}
+body.no-pulse .sync-cloud.busy { animation: none; }
+body.reduce-motion .sync-cloud,
+body.reduce-motion .sync-cloud .ctx-icon-svg {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sync-cloud,
+  .sync-cloud .ctx-icon-svg {
+    animation: none !important;
+  }
 }
 
 .sidebar-sync-now {
@@ -1501,8 +1552,44 @@ body:not(.native-scrollbars) #connection-list::-webkit-scrollbar-thumb:hover {
   cursor: progress;
 }
 
-.sidebar-sync-now[aria-busy="true"] svg {
-  animation: sync-boot-spin 0.9s linear infinite;
+.sidebar-sync-now .sync-ring {
+  display: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+/* Mientras trabaja, una rueda como la de NoteKat en lugar del icono: el arco
+   crece y mengua mientras gira. */
+.sidebar-sync-now[aria-busy="true"] .sync-now-icon { display: none; }
+.sidebar-sync-now[aria-busy="true"] .sync-ring {
+  display: block;
+  color: var(--blue);
+  animation: sync-ring-rotate 1.4s linear infinite;
+}
+.sidebar-sync-now[aria-busy="true"] .sync-ring circle {
+  stroke-dasharray: 1 38;
+  animation: sync-ring-dash 1.4s ease-in-out infinite;
+}
+@keyframes sync-ring-rotate { to { transform: rotate(360deg); } }
+@keyframes sync-ring-dash {
+  0%   { stroke-dasharray: 1 38;  stroke-dashoffset: 0; }
+  50%  { stroke-dasharray: 26 38; stroke-dashoffset: -8; }
+  100% { stroke-dasharray: 26 38; stroke-dashoffset: -37; }
+}
+body.reduce-motion .sidebar-sync-now .sync-ring,
+body.reduce-motion .sidebar-sync-now .sync-ring circle {
+  animation: none;
+  stroke-dasharray: 26 38;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-sync-now .sync-ring,
+  .sidebar-sync-now .sync-ring circle {
+    animation: none;
+    stroke-dasharray: 26 38;
+  }
 }
 
 .sidebar-sync-copy {
@@ -1516,11 +1603,19 @@ body:not(.native-scrollbars) #connection-list::-webkit-scrollbar-thumb:hover {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#sidebar-sync-meta.is-error {
+  color: var(--red);
 }
 
 #sidebar-sync-meta {
   color: var(--subtext0);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;

@@ -2009,7 +2009,12 @@
     "oauth_hint": "Menyambungkan akun Anda memberi otorisasi akses cloud. Data ditransfer saat Anda menyinkronkan.",
     "first_download_title": "Pulihkan konfigurasi Anda",
     "first_download_message": "Cloud sudah berisi data, dan perangkat ini belum memiliki koneksi atau ruang kerja sendiri. Koneksi dan pengaturan tersimpan akan diunduh, termasuk nama, tema, dan perilaku tempel. Pengaturan perangkat ini akan digantikan oleh yang ada di cloud. Perubahan berikutnya akan disinkronkan antar perangkat. Untuk mempertahankan pengaturan lokal yang lebih baru, pilih “Gabungkan dan sinkronkan”.",
-    "first_download_apply": "Pulihkan di perangkat ini"
+    "first_download_apply": "Pulihkan di perangkat ini",
+    "footer_today": "hari ini, {time}",
+    "footer_yesterday": "kemarin, {time}",
+    "footer_synced_at": "Tersinkron · {when}",
+    "footer_local_only": "Hanya di komputer ini",
+    "footer_last_tooltip": "Sinkronisasi terakhir: {when}"
   },
   "prefs_about": {
     "title": "Tentang Rustty",

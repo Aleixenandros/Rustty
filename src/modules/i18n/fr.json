@@ -2009,7 +2009,12 @@
     "oauth_hint": "Connecter le compte autorise l’accès au cloud. Les données sont transférées lors de la synchronisation.",
     "first_download_title": "Récupérer votre configuration",
     "first_download_message": "Le cloud contient déjà des données et cet appareil n’a pas encore de connexions ni d’espaces de travail propres. Les connexions et les réglages enregistrés seront téléchargés, y compris les noms, le thème et le collage. Les réglages de cet appareil seront remplacés par ceux du cloud. Les modifications suivantes seront synchronisées entre les appareils. Pour conserver des réglages locaux plus récents, choisissez « Combiner et synchroniser ».",
-    "first_download_apply": "Récupérer sur cet appareil"
+    "first_download_apply": "Récupérer sur cet appareil",
+    "footer_today": "aujourd’hui, {time}",
+    "footer_yesterday": "hier, {time}",
+    "footer_synced_at": "Synchronisé · {when}",
+    "footer_local_only": "Uniquement sur cet ordinateur",
+    "footer_last_tooltip": "Dernière synchronisation : {when}"
   },
   "time": {
     "now": "à l'instant",
