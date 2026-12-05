@@ -46,7 +46,12 @@ export async function checkMetricsPanel(app, check, { shot } = {}) {
   // El filtro sale de un proceso que siga ahí en la muestra siguiente: el más
   // activo puede ser el propio `ps` con el que se toma la muestra (o un `sh`
   // de paso), y entonces el filtro se quedaba sin filas y la prueba fallaba.
-  const stable = rows.find((r) => !/^(ps|sh|bash|dash|cat|sleep|top|awk)$/i.test(r.cmd.trim())) || rows[0];
+  // Mejor aún, uno de la propia app (el binario o sus procesos de WebKit), que
+  // vive lo que dura la prueba: un proceso ajeno del equipo (un `jcmd` de otra
+  // sesión, p. ej.) puede salir de la tabla entre dos muestras.
+  const stable = rows.find((r) => /rustty|webkit/i.test(r.cmd))
+    || rows.find((r) => !/^(ps|sh|bash|dash|cat|sleep|top|awk)$/i.test(r.cmd.trim()))
+    || rows[0];
   const needle = stable.cmd.slice(0, 4).toLowerCase();
   await app.exec(`
     const input = document.querySelector(".metrics-panel .metrics-proc-filter");
