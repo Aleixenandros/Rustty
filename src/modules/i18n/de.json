@@ -1747,7 +1747,12 @@
     "sftp_disk_space": "Freien Speicherplatz des Servers im SFTP-Bereich anzeigen",
     "sftp_disk_space_hint": "Fragt beim Öffnen eines Remote-Ordners den Server, wie viel Platz auf diesem Datenträger noch frei ist, und zeigt es in der Kopfzeile des Bereichs an, mit einem Belegungsbalken. Nur bei SFTP-Servern, die das unterstützen (OpenSSH); bei allen anderen sowie bei FTP und FTPS wird nichts angezeigt.",
     "sftp_link_targets": "Anzeigen, wohin symbolische Links zeigen",
-    "sftp_link_targets_hint": "Ruht der Mauszeiger auf einem symbolischen Link auf dem Server, wird dessen Ziel gelesen und in der eingeblendeten Beschreibung angezeigt. Deaktiviert wird das Ziel nur gelesen, wenn du im Rechtsklickmenü „Zum Ziel des Links gehen“ wählst. Nur SFTP."
+    "sftp_link_targets_hint": "Ruht der Mauszeiger auf einem symbolischen Link auf dem Server, wird dessen Ziel gelesen und in der eingeblendeten Beschreibung angezeigt. Deaktiviert wird das Ziel nur gelesen, wenn du im Rechtsklickmenü „Zum Ziel des Links gehen“ wählst. Nur SFTP.",
+    "ssh_terminal_drop": "Beim Ablegen von Dateien auf einem SSH-Terminal",
+    "ssh_terminal_drop_ask": "Vor dem Hochladen fragen",
+    "ssh_terminal_drop_upload": "Direkt hochladen",
+    "ssh_terminal_drop_off": "Nichts tun",
+    "ssh_terminal_drop_hint": "Was du aus dem Dateimanager auf dem Terminal einer SSH-Sitzung ablegst, wird per SFTP in den Ordner hochgeladen, in dem sich das Terminal befindet; danach werden die Pfade auf dem Server in die Befehlszeile eingefügt, ohne etwas auszuführen. Der Ordner ist bekannt, wenn die Shell ihn meldet (OSC 7; die Schaltfläche CWD im Dateibereich aktiviert das in bash und zsh). Ist er unbekannt, wird immer gefragt und der Home-Ordner vorgeschlagen. Ist der Dateibereich geschlossen, wird er geöffnet. Wirkt nicht in schreibgeschützten Sitzungen und nicht mit tmux im Steuerungsmodus."
   },
   "prefs_language": {
     "title": "Sprache",
@@ -2791,5 +2796,21 @@
     "chip_excluded": "Ausgenommen",
     "chip_exclude_title": "Diese Sitzung von der Übertragung ausnehmen",
     "chip_include_title": "Diese Sitzung wieder in die Übertragung aufnehmen"
+  },
+  "ssh_drop": {
+    "confirm_title": "Auf den Server hochladen",
+    "confirm_msg": "{n} Element(e) werden nach {dir} auf {host} hochgeladen; danach werden ihre Pfade in das Terminal eingefügt, ohne etwas auszuführen.\n\n{names}",
+    "unknown_cwd_msg": "Der aktuelle Ordner des Terminals ist unbekannt: Die Shell meldet ihn nicht (OSC 7). {n} Element(e) werden in deinen Home-Ordner auf {host} hochgeladen; danach werden ihre Pfade in das Terminal eingefügt, ohne etwas auszuführen.\n\n{names}",
+    "upload": "Hochladen",
+    "upload_home": "In den Home-Ordner hochladen",
+    "upload_panel": "Nach {dir} hochladen",
+    "remember": "Nicht mehr fragen, wenn der Ordner des Terminals bekannt ist",
+    "more": "und {n} weitere",
+    "tmux_unsupported": "Dateien auf dem Terminal ablegen ist mit tmux im Steuerungsmodus nicht verfügbar: Es wurde nichts hochgeladen.",
+    "sftp_busy": "Der Dateibereich dieser Sitzung verbindet sich noch. Lege die Dateien gleich noch einmal ab.",
+    "no_home": "Der Home-Ordner des Servers konnte nicht ermittelt werden: {err}",
+    "done": "{n} Element(e) nach {dir} hochgeladen; die Pfade stehen im Terminal.",
+    "done_partial": "{n} von {total} Elementen nach {dir} hochgeladen; die Pfade stehen im Terminal.",
+    "done_not_pasted": "{n} Element(e) nach {dir} hochgeladen. Die Pfade wurden nicht eingefügt: Die Sitzung nimmt keine Eingaben mehr an."
   }
 }

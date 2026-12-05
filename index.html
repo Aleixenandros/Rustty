@@ -3409,6 +3409,15 @@
                   <option value="rename" data-i18n="prefs_transfer.sftp_conflict_rename">Renombrar automáticamente</option>
                 </select>
               </div>
+              <div class="settings-row settings-row-inline">
+                <label for="pref-ssh-terminal-drop" data-i18n="prefs_transfer.ssh_terminal_drop">Al soltar ficheros sobre un terminal SSH</label>
+                <select id="pref-ssh-terminal-drop">
+                  <option value="ask" data-i18n="prefs_transfer.ssh_terminal_drop_ask">Preguntar antes de subir</option>
+                  <option value="upload" data-i18n="prefs_transfer.ssh_terminal_drop_upload">Subir directamente</option>
+                  <option value="off" data-i18n="prefs_transfer.ssh_terminal_drop_off">No hacer nada</option>
+                </select>
+              </div>
+              <p class="settings-hint" data-i18n="prefs_transfer.ssh_terminal_drop_hint">Lo que sueltes desde el explorador de archivos sobre el terminal de una sesión SSH se sube por SFTP a la carpeta en la que está el terminal y, al terminar, sus rutas en el servidor se pegan en la línea de órdenes, sin ejecutar nada. La carpeta se conoce si el shell la anuncia (OSC 7; el botón CWD del panel de archivos lo activa en bash y zsh). Si no se conoce, se pregunta siempre y se propone la carpeta de inicio. Si el panel de archivos está cerrado, se abre. No actúa en sesiones de solo lectura ni con tmux en modo control.</p>
               <div class="settings-row">
                 <label class="checkbox-label">
                   <input type="checkbox" id="pref-sftp-verify-size" />

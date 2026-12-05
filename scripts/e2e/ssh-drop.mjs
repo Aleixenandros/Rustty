@@ -1,0 +1,225 @@
+// Soltar ficheros del SO sobre el terminal de una sesión SSH, contra un `sshd`
+// real: el terminal anuncia su carpeta (OSC 7), se sueltan un fichero con
+// espacio en el nombre y una carpeta, se confirma el diálogo, la subida va por
+// SFTP a esa carpeta y las rutas remotas se pegan en el prompt. Como el `sshd`
+// de prueba sirve el disco real, lo «remoto» son carpetas del directorio de
+// trabajo, y lo pegado se comprueba ejecutándolo: delante va un `cp -r ` y
+// detrás el destino, así que la copia solo existe si las rutas llegaron bien
+// citadas.
+//
+// El arrastre nativo no se puede hacer desde WebDriver: Tauri lo entrega al
+// webview como eventos `tauri://drag-*` con las rutas y la posición física, y
+// aquí se emiten esos mismos eventos por el IPC (`plugin:event|emit`).
+
+import fs from "node:fs";
+import path from "node:path";
+import { startSshd } from "./sshd.mjs";
+import { sleep } from "./webdriver.mjs";
+
+const PROFILE_NAME = "e2e-ssh-drop";
+
+/**
+ * @param {any} app Sesión WebDriver (`webdriver.mjs`).
+ * @param {(name: string, ok: boolean, detail?: string) => void} check
+ * @param {{ sshd: string, workDir: string, home: string, children: any[],
+ *   importProfile: (profile: object) => void }} ctx
+ */
+export async function checkSshTerminalDrop(app, check, { sshd, workDir, home, children, importProfile }) {
+  const sshdLog = path.join(workDir, "sshd-drop.log");
+  const server = await startSshd(sshd, path.join(workDir, "sshd-drop"), { logFile: sshdLog });
+  children.push({ kill: server.stop });
+  fs.mkdirSync(path.join(home, ".ssh"), { recursive: true });
+  fs.appendFileSync(path.join(home, ".ssh/known_hosts"), `${server.knownHostsLine}\n`);
+  importProfile({
+    name: PROFILE_NAME,
+    host: "127.0.0.1",
+    port: server.port,
+    username: server.user,
+    auth_type: "public_key",
+    key_path: server.clientKey,
+    connection_type: "ssh",
+  });
+
+  // Lo que se suelta (un fichero con espacio y comilla, y una carpeta) y la
+  // carpeta «remota» en la que está el terminal.
+  const localDir = path.join(workDir, "drop-local");
+  const remoteDir = path.join(workDir, "drop-remoto");
+  const copyDir = path.join(workDir, "drop-copia");
+  for (const dir of [path.join(localDir, "carpeta"), remoteDir, copyDir]) fs.mkdirSync(dir, { recursive: true });
+  const fileName = "informe final's.txt";
+  fs.writeFileSync(path.join(localDir, fileName), "hola\n");
+  fs.writeFileSync(path.join(localDir, "carpeta", "dentro.txt"), "dentro\n");
+
+  await app.exec("setTimeout(() => location.reload(), 50); return true;");
+  await sleep(2000);
+  await app.waitForApp();
+  await sleep(800);
+  await app.exec(`
+    const input = document.getElementById("sidebar-search");
+    input.value = arguments[0];
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  `, [PROFILE_NAME]);
+  let listed = false;
+  for (let i = 0; i < 40 && !listed; i++) {
+    listed = await app.exec(`
+      return [...document.querySelectorAll('#connection-list .conn-item[data-id]')]
+        .some((el) => el.textContent.includes(arguments[0]));
+    `, [PROFILE_NAME]);
+    if (!listed) await sleep(250);
+  }
+  if (!listed) {
+    const profiles = await app.invoke("get_profiles");
+    const names = profiles.ok ? profiles.value.map((p) => p.name).join(", ") : profiles.reason;
+    check("el perfil SSH importado sale en la barra lateral", false, `perfiles: ${names}`);
+    return;
+  }
+  const before = await app.exec("return [...document.querySelectorAll('.tab[data-session]')].map((t) => t.dataset.session);");
+  await app.exec(`
+    const item = [...document.querySelectorAll('#connection-list .conn-item[data-id]')]
+      .find((el) => el.textContent.includes(arguments[0]));
+    item.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    return true;
+  `, [PROFILE_NAME]);
+  let sid = null;
+  let state = null;
+  for (let i = 0; i < 120 && !sid; i++) {
+    state = await app.exec(`
+      const tab = [...document.querySelectorAll('.tab[data-session]')].find((t) => !arguments[0].includes(t.dataset.session));
+      const overlay = document.getElementById("credential-modal-overlay");
+      return {
+        sid: tab ? tab.dataset.session : null,
+        dot: tab ? tab.querySelector(".tab-dot")?.className || "" : "",
+        prompt: overlay && !overlay.classList.contains("hidden")
+          ? document.getElementById("credential-modal-message").textContent : "",
+      };
+    `, [before]);
+    if (state.prompt) {
+      // Passphrase de la clave de prueba: no tiene; se contesta vacía.
+      await app.exec(`
+        document.getElementById("credential-modal-remember").checked = false;
+        document.getElementById("credential-modal-input").value = "";
+        document.getElementById("btn-credential-submit").click();
+        return true;
+      `);
+    } else if (state.sid && /connected/.test(state.dot)) {
+      sid = state.sid;
+    }
+    if (!sid) await sleep(250);
+  }
+  // Si no conecta, lo que dijo el servidor (autenticación, PTY…) va al detalle.
+  const serverLog = () => (fs.existsSync(sshdLog)
+    ? fs.readFileSync(sshdLog, "utf8").split("\n")
+      .filter((l) => /fatal|error|fail|denied|refus|accepted|invalid|bad/i.test(l))
+      .slice(-10).join(" | ")
+    : "");
+  check(
+    "abre una sesión SSH contra el sshd real para soltarle ficheros",
+    Boolean(sid),
+    sid ? "" : `${JSON.stringify(state)} · sshd: ${serverLog()}`,
+  );
+  if (!sid) return;
+  await sleep(1500);
+
+  const send = (text) => app.exec(
+    "window.__TAURI_INTERNALS__.invoke('ssh_send_input', { sessionId: arguments[0], data: Array.from(new TextEncoder().encode(arguments[1])) }); return true;",
+    [sid, text],
+  );
+  // El shell anuncia su carpeta en cada prompt, como el gancho de Rustty.
+  await send(` PROMPT_COMMAND='printf "\\033]7;file://e2e%s\\033\\\\" "$PWD"'; cd '${remoteDir}'\n`);
+  let cwd = "";
+  for (let i = 0; i < 40 && cwd !== remoteDir; i++) {
+    await sleep(250);
+    cwd = await app.exec("return document.getElementById('status-cwd')?.title || '';");
+  }
+  check("el terminal SSH conoce su carpeta por OSC 7", cwd === remoteDir, cwd);
+
+  const emit = (event, payload) => app.invoke("plugin:event|emit", { event, payload });
+  const position = await app.exec(`
+    const area = document.querySelector('.terminal-pane[data-session="' + arguments[0] + '"] .term-area');
+    const r = area.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    return { x: Math.round((r.left + r.width / 2) * dpr), y: Math.round((r.top + r.height / 2) * dpr) };
+  `, [sid]);
+  const paths = [path.join(localDir, fileName), path.join(localDir, "carpeta")];
+  await emit("tauri://drag-enter", { paths, position });
+  await emit("tauri://drag-over", { position });
+  await sleep(300);
+  const highlighted = await app.exec(
+    "return !!document.querySelector('.terminal-pane[data-session=\"' + arguments[0] + '\"] .term-area.term-os-dragover');",
+    [sid],
+  );
+  check("pasar ficheros por encima del terminal SSH lo resalta", highlighted);
+
+  // Lo pegado irá detrás de esto; el destino, después.
+  await send("cp -r ");
+  await sleep(300);
+  await emit("tauri://drag-drop", { paths, position });
+  let dialog = "";
+  for (let i = 0; i < 40 && !dialog; i++) {
+    await sleep(150);
+    dialog = await app.exec(`
+      const overlay = document.getElementById("credential-modal-overlay");
+      return overlay && !overlay.classList.contains("hidden")
+        ? document.getElementById("credential-modal-message").textContent : "";
+    `);
+  }
+  const noHighlight = await app.exec("return !document.querySelector('.term-os-dragover');");
+  check("al soltar se quita el resaltado", noHighlight);
+  check(
+    "soltar pregunta antes de subir y enseña la carpeta del terminal",
+    dialog.includes(remoteDir) && dialog.includes(fileName),
+    dialog,
+  );
+  if (!dialog) return;
+  await app.exec(`
+    document.getElementById("credential-modal-remember").checked = false;
+    document.getElementById("btn-credential-submit").click();
+    return true;
+  `);
+
+  const uploadedFile = path.join(remoteDir, fileName);
+  const uploadedNested = path.join(remoteDir, "carpeta", "dentro.txt");
+  for (let i = 0; i < 80 && !(fs.existsSync(uploadedFile) && fs.existsSync(uploadedNested)); i++) await sleep(250);
+  check(
+    "lo soltado se sube por SFTP a la carpeta del terminal (fichero y carpeta)",
+    fs.existsSync(uploadedFile) && fs.existsSync(uploadedNested),
+  );
+  const panelOpen = await app.exec(
+    "const p = document.querySelector('.terminal-pane[data-session=\"' + arguments[0] + '\"] .sftp-panel'); return !!p && !p.classList.contains('hidden');",
+    [sid],
+  );
+  check("sin panel de archivos abierto, se abre para la cola de la subida", panelOpen);
+
+  // El pegado llega al terminar la tanda; se completa la orden y se ejecuta.
+  await sleep(1500);
+  await send(`'${copyDir}/'\n`);
+  const copiedFile = path.join(copyDir, fileName);
+  const copiedNested = path.join(copyDir, "carpeta", "dentro.txt");
+  for (let i = 0; i < 40 && !(fs.existsSync(copiedFile) && fs.existsSync(copiedNested)); i++) await sleep(250);
+  check(
+    "las rutas remotas se pegan en el prompt, citadas y sin ejecutarse solas",
+    fs.existsSync(copiedFile) && fs.existsSync(copiedNested),
+    fs.existsSync(copyDir) ? fs.readdirSync(copyDir).join(", ") : "sin carpeta",
+  );
+
+  // Con la preferencia en «No hacer nada», ni se resalta ni se sube.
+  await app.jsClick("#rail-btn-settings");
+  await app.waitFor("#modal-prefs-overlay:not(.hidden)");
+  await sleep(500);
+  await app.exec(`
+    const sel = document.getElementById("pref-ssh-terminal-drop");
+    sel.value = "off";
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    document.getElementById("btn-prefs-save").click();
+    return true;
+  `);
+  await sleep(800);
+  const stored = await app.exec("return JSON.parse(localStorage.getItem('rustty-prefs') || '{}').sshTerminalDrop || null;");
+  check("la preferencia se guarda desde Preferencias", stored === "off", String(stored));
+  await emit("tauri://drag-over", { position });
+  await sleep(300);
+  const offHighlight = await app.exec("return !!document.querySelector('.term-os-dragover');");
+  await emit("tauri://drag-leave", null);
+  check("con la preferencia apagada el terminal SSH no se resalta", !offHighlight);
+}

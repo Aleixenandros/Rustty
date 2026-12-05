@@ -211,6 +211,15 @@ Para iterar sobre el panel de archivos sin esperar al resto, `E2E_ONLY=sftp`
 arranca la app y salta directamente a la sección SFTP (transferencias, espacio
 libre y el listado largo de `sftp-scroll.mjs`): poco más de un minuto.
 
+La sección de soltar ficheros sobre el terminal (`ssh-drop.mjs`, con `sshd`)
+abre una sesión SSH de verdad, hace que el shell anuncie su carpeta (OSC 7) y
+emite los eventos `tauri://drag-*` que Tauri entrega al soltar desde el
+explorador (el arrastre nativo no se puede hacer desde WebDriver): comprueba el
+resaltado, el diálogo con la carpeta, la subida por SFTP de un fichero y una
+carpeta, y que las rutas remotas pegadas en el prompt completan un `cp -r` que
+se ejecuta después; con la preferencia en «No hacer nada», no se resalta.
+`E2E_ONLY=ssh-drop` salta directamente a ella.
+
 El workflow **E2E Rustty** se lanza desde GitHub Actions → Run workflow. Ejecuta
 la misma prueba bajo Xvfb/Openbox con SFTP obligatorio y publica logs y capturas
 durante siete días, también cuando falla. Solo tiene permisos de lectura del

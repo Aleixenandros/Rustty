@@ -5,6 +5,7 @@ export const SYNCED_PREF_KEYS = [
   "theme", "terminalTheme", "copyOnSelect", "rightClickPaste",
   "fontFamily", "fontSize", "lineHeight", "letterSpacing",
   "cursorStyle", "cursorBlink", "scrollback", "bell", "lang",
+  "sshTerminalDrop",
   "userFolders", "userFoldersByWorkspace",
   "workspaces", "favorites", "searchAllWorkspaces", "searchScope",
   "folderColors", "workspaceColors", "highlightRules",

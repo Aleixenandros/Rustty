@@ -230,6 +230,10 @@ import { base64ToBytes, decodeImportBytes } from "./modules/import/decode.js";
 import { importErrorMessage, importIssueLines } from "./modules/import/messages.js";
 import { csvTemplate } from "./modules/import/csv.js";
 import { buildDropInsertText, hasControlChars, initialDirCommand } from "./modules/shell-quote.js";
+import {
+  buildRemoteDropInsertText, createJobBatch, isSettledJobStatus, normalizeSshDropMode, planSshDrop,
+  sshDropEligibility, splitDropPaths, summarizeDropJobs,
+} from "./modules/terminal/ssh-drop.js";
 import { generatePassphrase, passphraseStrength } from "./modules/passphrase.js";
 import { rankCommandSuggestions } from "./modules/command-suggest.js";
 import { markdownFormatEdit, MARKDOWN_FORMATS } from "./modules/markdown-format.js";
@@ -2056,6 +2060,8 @@ function openSettingsModal() {
   if (diskSpaceEl) diskSpaceEl.checked = prefs.sftpDiskSpace !== false;
   const linkTargetsEl = /** @type {HTMLInputElement|null} */ (document.getElementById("pref-sftp-link-targets"));
   if (linkTargetsEl) linkTargetsEl.checked = prefs.sftpLinkTargets !== false;
+  const sshDropEl = /** @type {HTMLSelectElement|null} */ (document.getElementById("pref-ssh-terminal-drop"));
+  if (sshDropEl) sshDropEl.value = normalizeSshDropMode(prefs.sshTerminalDrop);
   populateFontFamilySelect(prefs.fontFamily || "");
   document.getElementById("pref-font-size").value           = prefs.fontSize;
   document.getElementById("pref-line-height").value         = prefs.lineHeight;
@@ -4436,6 +4442,7 @@ function readPrefsFromModal() {
     sftpRemoteSide:  document.getElementById("pref-sftp-remote-side")?.value === "right" ? "right" : "left",
     sftpDiskSpace:   document.getElementById("pref-sftp-disk-space")?.checked ?? true,
     sftpLinkTargets: document.getElementById("pref-sftp-link-targets")?.checked ?? true,
+    sshTerminalDrop: normalizeSshDropMode(document.getElementById("pref-ssh-terminal-drop")?.value),
     fontFamily:      (document.getElementById("pref-font-family")?.value || "").trim(),
     fontSize:        parseInt(document.getElementById("pref-font-size").value, 10) || DEFAULT_PREFS.fontSize,
     lineHeight:      (() => {
@@ -26519,16 +26526,17 @@ function setupSftpDropTargets(panel, sessionId) {
 // del sistema operativo, así que NO llegan por los eventos `drop` de HTML5
 // (esos solo sirven para el arrastre interno local↔remoto). En su lugar el
 // webview emite `onDragDropEvent` con las rutas y la posición física del
-// cursor. Según lo que haya bajo esa posición hacemos una de dos cosas:
+// cursor. Según lo que haya bajo esa posición hacemos una de tres cosas:
 //   - panel SFTP remoto conectado → subir las rutas a su directorio remoto;
-//   - consola local → insertar las rutas (quoteadas) en el prompt, sin ejecutar.
-// Las sesiones SSH no se tocan aquí: su flujo (subir + pegar ruta remota) queda
-// como tarea aparte.
+//   - consola local → insertar las rutas (quoteadas) en el prompt, sin ejecutar;
+//   - terminal de una sesión SSH → subirlas por SFTP a la carpeta del terminal
+//     y, al terminar, pegar sus rutas remotas en el prompt, sin ejecutar
+//     (preferencia `sshTerminalDrop`; lógica pura en `terminal/ssh-drop.js`).
 
 function osDropClearHighlight() {
   document.querySelectorAll(".sftp-files.os-dragover")
     .forEach((el) => el.classList.remove("os-dragover"));
-  document.querySelectorAll(".terminal-pane.term-os-dragover")
+  document.querySelectorAll(".term-os-dragover")
     .forEach((el) => el.classList.remove("term-os-dragover"));
 }
 
@@ -26586,10 +26594,8 @@ function remoteSftpFilesAtPosition(position) {
   return { files, sessionId };
 }
 
-/** Sube rutas locales (de un drop del SO) al directorio remoto de la sesión. */
-async function uploadOsPathsToRemote(sessionId, paths) {
-  const s = sessions.get(sessionId);
-  if (!s?.sftp?.sftpSessionId) return;
+/** Filas de transferencia (las del panel local) para rutas soltadas desde el SO. */
+async function rowsFromOsPaths(paths) {
   const rows = [];
   for (const path of paths) {
     // Detectamos directorios probando a listarlos: si `local_list_dir` tiene
@@ -26603,7 +26609,177 @@ async function uploadOsPathsToRemote(sessionId, paths) {
     }
     rows.push({ path, name: localNameFromPath(path), isDir, isSymlink: false });
   }
+  return rows;
+}
+
+/** Sube rutas locales (de un drop del SO) al directorio remoto de la sesión. */
+async function uploadOsPathsToRemote(sessionId, paths) {
+  const s = sessions.get(sessionId);
+  if (!s?.sftp?.sftpSessionId) return;
+  const rows = await rowsFromOsPaths(paths);
   if (rows.length) transferRows(sessionId, "upload", rows);
+}
+
+/** Lo que `sshDropEligibility` necesita saber de una sesión. */
+function sshDropDescriptor(s) {
+  return {
+    type: s?.type,
+    local: isLocalShellSession(s),
+    // Pane de tmux en modo control o su raíz: nunca bytes crudos ni panel
+    // de archivos propio. Una raíz degradada a shell normal también se deja.
+    tmux: isTmuxPaneSession(s) || !!s?._tmuxControl,
+    status: s?.status,
+  };
+}
+
+/**
+ * Terminal de una sesión SSH (no la consola local) bajo una posición física,
+ * o null. Solo cuenta el área del terminal: el panel de archivos, el de túneles
+ * o la nota viven en la misma pestaña y no son destino.
+ */
+function sshTerminalAtPosition(position) {
+  if (!position) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const el = document.elementFromPoint(position.x / dpr, position.y / dpr);
+  const area = el?.closest(".term-area");
+  const sessionId = area?.closest(".terminal-pane")?.dataset.session;
+  if (!sessionId) return null;
+  const s = sessions.get(sessionId);
+  const verdict = s ? sshDropEligibility(sshDropDescriptor(s)) : "unsupported";
+  if (verdict === "local" || verdict === "unsupported") return null;
+  return { area, sessionId, session: s };
+}
+
+/** ¿Se resalta este terminal SSH al pasar ficheros por encima? */
+function sshDropHighlightable(s) {
+  return normalizeSshDropMode(prefs.sshTerminalDrop) !== "off"
+    && sshDropEligibility(sshDropDescriptor(s)) === "ok"
+    && !isSessionReadOnly(s);
+}
+
+/** Nombres de lo soltado para el diálogo: los primeros y «y N más». */
+function sshDropNamesPreview(paths, max = 5) {
+  const names = paths.slice(0, max).map((path) => `· ${localNameFromPath(path)}`);
+  if (paths.length > max) names.push(t("ssh_drop.more", { n: paths.length - max }));
+  return names.join("\n");
+}
+
+/**
+ * Pregunta antes de subir. Con la carpeta del terminal conocida, la enseña y
+ * ofrece no volver a preguntar; sin ella, propone la carpeta de inicio y, si
+ * el panel de archivos está abierto, la que enseña. Devuelve `null` si se
+ * cancela, o `{ dir, remember }` (`dir` null = carpeta de inicio).
+ */
+async function confirmSshDrop(s, paths, plan) {
+  const profile = profiles.find((p) => p.id === s.profileId);
+  const host = profile?.name || profile?.host || "";
+  const names = sshDropNamesPreview(paths);
+  if (plan.cwdKnown) {
+    const choice = await chooseThemed({
+      title: t("ssh_drop.confirm_title"),
+      message: t("ssh_drop.confirm_msg", { n: paths.length, dir: plan.dir, host, names }),
+      submitLabel: t("ssh_drop.upload"),
+      rememberLabel: t("ssh_drop.remember"),
+    });
+    if (!choice) return null;
+    return { dir: plan.dir, remember: choice.remember };
+  }
+  const panelDir = s.sftp?.sftpSessionId ? s.sftp.cwd : "";
+  const choice = await chooseThemed({
+    title: t("ssh_drop.confirm_title"),
+    message: t("ssh_drop.unknown_cwd_msg", { n: paths.length, host, names }),
+    submitLabel: t("ssh_drop.upload_home"),
+    actions: panelDir ? [{ value: "panel", label: t("ssh_drop.upload_panel", { dir: panelDir }) }] : [],
+  });
+  if (!choice) return null;
+  return { dir: choice.action === "panel" ? panelDir : null, remember: false };
+}
+
+/**
+ * Soltar ficheros del SO sobre el terminal de una sesión SSH: los sube por
+ * SFTP (la cola de siempre: conflictos, límite de velocidad, centro de
+ * actividad) a la carpeta del terminal y, al terminar, pega sus rutas remotas
+ * en el prompt. Sin panel de archivos lo abre, como su botón de la pestaña: la
+ * cola de transferencias vive en él y ahí se ve el progreso.
+ */
+async function dropOsPathsOnSshTerminal(sessionId, paths) {
+  const s = sessions.get(sessionId);
+  if (!s) return;
+  const plan = planSshDrop({ mode: prefs.sshTerminalDrop, remoteCwd: s.remoteCwd });
+  if (plan.action === "off") return;
+  const verdict = sshDropEligibility(sshDropDescriptor(s));
+  if (verdict === "tmux") { toast(t("ssh_drop.tmux_unsupported"), "warning", 6000); return; }
+  if (verdict === "disconnected") { toast(t("toast.session_must_connect"), "warning"); return; }
+  if (verdict !== "ok") return;
+  // Subir y pegar son escribir en el servidor: en solo lectura, nada.
+  if (guardReadOnlyInput(s)) return;
+  const { accepted, rejected } = splitDropPaths(paths);
+  if (rejected) toast(t("toast.drop_paths_rejected", { n: rejected }), "warning", 8000);
+  if (!accepted.length) return;
+  // Panel abriéndose o cambiando a sudo: abrir otro lo duplicaría.
+  if (s.sftp && !s.sftp.sftpSessionId) { toast(t("ssh_drop.sftp_busy"), "warning"); return; }
+
+  let targetDir = plan.dir ?? null;
+  if (plan.confirm) {
+    const choice = await confirmSshDrop(s, accepted, plan);
+    if (!choice) return;
+    targetDir = choice.dir;
+    if (choice.remember) {
+      prefs.sshTerminalDrop = "upload";
+      prefs._prefsUpdatedAt = new Date().toISOString();
+      savePrefs();
+    }
+  }
+
+  // Lo de arriba espera al usuario: la sesión puede haberse cerrado o
+  // bloqueado entretanto.
+  const live = sessions.get(sessionId);
+  if (!live || live.status !== "connected" || guardReadOnlyInput(live)) return;
+  if (!live.sftp) {
+    try { await openSftpPanel(sessionId); } catch { return; } // ya avisa él
+  }
+  const sftpSessionId = sessions.get(sessionId)?.sftp?.sftpSessionId;
+  if (!sftpSessionId) return; // credencial cancelada, o panel a medias
+  if (!targetDir) {
+    try {
+      targetDir = await invoke("sftp_home_dir", { sessionId: sftpSessionId });
+    } catch (err) {
+      toast(t("ssh_drop.no_home", { err: sftpErrorText(err) }), "error", 8000);
+      return;
+    }
+  }
+  const rows = await rowsFromOsPaths(accepted);
+  enqueueSftpTransfers(sessionId, "upload", rows, {
+    targetDir,
+    onSettled: (jobs) => finishSshDrop(sessionId, jobs, targetDir),
+  });
+}
+
+/**
+ * Al terminar la tanda: pega en el prompt las rutas remotas de lo que se subió
+ * (con su nombre final, si un conflicto lo renombró), citadas y sin ejecutar.
+ * Los fallos ya los avisa la cola; si no se subió nada, no se pega nada.
+ */
+function finishSshDrop(sessionId, jobs, dir) {
+  const summary = summarizeDropJobs(jobs);
+  const n = summary.uploaded.length;
+  if (!n) return;
+  const s = sessions.get(sessionId);
+  // Una sesión privada no deja rastro en el centro de actividad.
+  const toastOpts = { skipActivity: !!s?.private };
+  const canPaste = !!s && s.status === "connected" && !!s.terminal && !isSessionReadOnly(s)
+    && sshDropEligibility(sshDropDescriptor(s)) === "ok";
+  const text = canPaste
+    ? buildRemoteDropInsertText(summary.uploaded, { bracketed: !!s.terminal.modes?.bracketedPasteMode })
+    : "";
+  if (!text) {
+    toast(t("ssh_drop.done_not_pasted", { n, dir }), "info", 6000, toastOpts);
+    return;
+  }
+  sendTerminalInput(s, text);
+  if (activeSessionId === sessionId) s.terminal.focus();
+  const key = n === summary.total ? "ssh_drop.done" : "ssh_drop.done_partial";
+  toast(t(key, { n, total: summary.total, dir }), "success", 5000, toastOpts);
 }
 
 async function initOsFileDrop() {
@@ -26622,7 +26798,9 @@ async function initOsFileDrop() {
       const sftpTarget = remoteSftpFilesAtPosition(p.position);
       if (sftpTarget) { sftpTarget.files.classList.add("os-dragover"); return; }
       const termTarget = localTerminalAtPosition(p.position);
-      if (termTarget) termTarget.pane.classList.add("term-os-dragover");
+      if (termTarget) { termTarget.pane.classList.add("term-os-dragover"); return; }
+      const sshTarget = sshTerminalAtPosition(p.position);
+      if (sshTarget && sshDropHighlightable(sshTarget.session)) sshTarget.area.classList.add("term-os-dragover");
     } else if (p.type === "leave") {
       osDropClearHighlight();
     } else if (p.type === "drop") {
@@ -26632,7 +26810,9 @@ async function initOsFileDrop() {
       const sftpTarget = remoteSftpFilesAtPosition(p.position);
       if (sftpTarget) { uploadOsPathsToRemote(sftpTarget.sessionId, paths); return; }
       const termTarget = localTerminalAtPosition(p.position);
-      if (termTarget) insertOsPathsIntoLocalTerminal(termTarget.session, paths);
+      if (termTarget) { insertOsPathsIntoLocalTerminal(termTarget.session, paths); return; }
+      const sshTarget = sshTerminalAtPosition(p.position);
+      if (sshTarget) dropOsPathsOnSshTerminal(sshTarget.sessionId, paths);
     }
   });
 }
@@ -26980,17 +27160,29 @@ function transferRows(sessionId, direction, rows) {
   enqueueSftpTransfers(sessionId, direction, rows);
 }
 
-function enqueueSftpTransfers(sessionId, direction, rows) {
+/**
+ * Encola transferencias en el panel SFTP de la sesión. `targetDir` fija otra
+ * carpeta de destino que la abierta en el panel (soltar ficheros sobre el
+ * terminal sube a la del terminal) y `onSettled` recibe los trabajos de la
+ * tanda, una sola vez, cuando todos han terminado —bien, mal, omitidos o
+ * cancelados—. Devuelve los trabajos encolados.
+ * @param {string} sessionId
+ * @param {"upload"|"download"} direction
+ * @param {any[]} rows
+ * @param {{ targetDir?: string|null, onSettled?: ((jobs: any[]) => void)|null }} [opts]
+ */
+function enqueueSftpTransfers(sessionId, direction, rows, { targetDir: targetDirOverride = null, onSettled = null } = {}) {
   const s = sessions.get(sessionId);
-  if (!s?.sftp?.sftpSessionId) return;
+  if (!s?.sftp?.sftpSessionId) return [];
   const cleanRows = rows.filter((r) => !r.isSymlink);
-  if (cleanRows.length === 0) return;
+  if (cleanRows.length === 0) return [];
 
   const conflictState = createTransferConflictState();
   // El destino es la carpeta abierta al encolar, no la que haya cuando le toque
   // el turno: la cola es secuencial y el panel sigue navegable. Una carpeta por
   // tanda, como ya suponen los nombres reservados de `conflictState`.
-  const targetDir = direction === "upload" ? s.sftp.cwd : s.sftp.localCwd;
+  const targetDir = targetDirOverride || (direction === "upload" ? s.sftp.cwd : s.sftp.localCwd);
+  const jobs = [];
   for (const row of cleanRows) {
     const transferId = crypto.randomUUID();
     // El sentido lo pinta el icono de `data-direction` (sprite), no un emoji.
@@ -27008,10 +27200,21 @@ function enqueueSftpTransfers(sessionId, direction, rows) {
       transferEl,
       status: "queued",
     };
+    jobs.push(job);
     s.sftp.transferQueue.push(job);
     s.sftp.transfers.set(transferId, job);
   }
+  if (onSettled) {
+    const batch = createJobBatch(jobs, onSettled);
+    for (const job of jobs) job.batch = batch;
+  }
   processSftpQueue(sessionId);
+  return jobs;
+}
+
+/** Avisa a la tanda del trabajo (si la tiene) de que ya terminó. */
+function settleSftpJob(job) {
+  if (job?.batch && isSettledJobStatus(job.status)) job.batch.settle(job.id);
 }
 
 async function processSftpQueue(sessionId) {
@@ -27033,6 +27236,7 @@ async function processSftpQueue(sessionId) {
         job,
       );
       job.status = result || "done";
+      settleSftpJob(job);
       if (result === "cancel") {
         cancelQueuedTransfersForState(sessionId, job.conflictState);
         break;
@@ -27052,6 +27256,7 @@ function cancelQueuedTransfersForState(sessionId, conflictState) {
     if (job.conflictState === conflictState) {
       job.status = "canceled";
       markTransferCanceled(job.transferEl);
+      settleSftpJob(job);
     } else {
       remaining.push(job);
     }
@@ -27066,6 +27271,7 @@ function cancelQueuedSftpTransfer(sessionId, transferId) {
   job.status = "canceled";
   s.sftp.transferQueue = s.sftp.transferQueue.filter((item) => item.id !== transferId);
   markTransferCanceled(job.transferEl);
+  settleSftpJob(job);
 }
 
 function retrySftpTransfer(sessionId, transferId) {
@@ -27399,7 +27605,11 @@ async function transferOne(sessionId, direction, srcPath, name, isDir, conflictS
     }
     const doneKey = direction === "upload" ? "sftp.uploaded_to" : "sftp.saved_to";
     markTransferSuccess(transferEl, t(doneKey, { path: finalTargetPath }));
-    if (job) job.status = "done";
+    if (job) {
+      job.status = "done";
+      // Con su nombre final (renombrada por un conflicto): lo pega el drop SSH.
+      job.finalPath = finalTargetPath;
+    }
     appendSftpActivity(panel, {
       status: resultStatus,
       label: `${transferDirectionLabel(direction)} ${label}`,
@@ -27827,6 +28037,13 @@ async function closeSftpPanel(sessionId) {
   }
   for (const ul of s.sftp.unlisteners || []) {
     try { ul(); } catch {}
+  }
+  // Lo que quedaba en cola ya no se copiará: sus tandas (drop sobre el
+  // terminal) terminan con ello en vez de esperar para siempre.
+  for (const job of s.sftp.transfers?.values?.() || []) {
+    if (job.status !== "queued") continue;
+    job.status = "canceled";
+    settleSftpJob(job);
   }
   s.sftp.panel.remove();
   s.sftp = null;

@@ -1747,7 +1747,12 @@
     "sftp_disk_space": "Tampilkan ruang kosong server di panel SFTP",
     "sftp_disk_space_hint": "Saat masuk ke folder jarak jauh, menanyakan kepada server berapa ruang yang tersisa di disk tersebut dan menampilkannya di kepala panel, dengan bilah pemakaian. Hanya untuk server SFTP yang mendukungnya (OpenSSH); pada server lain, serta FTP dan FTPS, tidak ada yang ditampilkan.",
     "sftp_link_targets": "Tampilkan tujuan tautan simbolik",
-    "sftp_link_targets_hint": "Saat penunjuk berhenti di atas tautan simbolik di server, tujuannya dibaca dan ditampilkan pada keterangan yang muncul. Jika dinonaktifkan, tujuan hanya dibaca saat Anda memilih “Buka tujuan tautan” di menu klik kanan. Hanya SFTP."
+    "sftp_link_targets_hint": "Saat penunjuk berhenti di atas tautan simbolik di server, tujuannya dibaca dan ditampilkan pada keterangan yang muncul. Jika dinonaktifkan, tujuan hanya dibaca saat Anda memilih “Buka tujuan tautan” di menu klik kanan. Hanya SFTP.",
+    "ssh_terminal_drop": "Saat melepas berkas di terminal SSH",
+    "ssh_terminal_drop_ask": "Tanyakan sebelum mengunggah",
+    "ssh_terminal_drop_upload": "Langsung unggah",
+    "ssh_terminal_drop_off": "Tidak melakukan apa pun",
+    "ssh_terminal_drop_hint": "Apa pun yang Anda lepas dari pengelola berkas ke terminal sesi SSH diunggah lewat SFTP ke folder tempat terminal berada dan, setelah selesai, jalurnya di server ditempel ke baris perintah tanpa menjalankan apa pun. Folder diketahui jika shell melaporkannya (OSC 7; tombol CWD di panel berkas mengaktifkannya di bash dan zsh). Jika tidak diketahui, Anda selalu ditanya dan folder beranda disarankan. Jika panel berkas tertutup, panel itu dibuka. Tidak berlaku di sesi hanya-baca maupun dengan tmux dalam mode kontrol."
   },
   "prefs_language": {
     "title": "Bahasa",
@@ -2791,5 +2796,21 @@
     "chip_excluded": "Dikecualikan",
     "chip_exclude_title": "Kecualikan sesi ini dari siaran",
     "chip_include_title": "Sertakan lagi sesi ini dalam siaran"
+  },
+  "ssh_drop": {
+    "confirm_title": "Unggah ke server",
+    "confirm_msg": "{n} item akan diunggah ke {dir} di {host} dan, setelah selesai, jalurnya akan ditempel ke terminal tanpa menjalankan apa pun.\n\n{names}",
+    "unknown_cwd_msg": "Folder terminal saat ini tidak diketahui: shell tidak melaporkannya (OSC 7). {n} item akan diunggah ke folder beranda Anda di {host} dan, setelah selesai, jalurnya akan ditempel ke terminal tanpa menjalankan apa pun.\n\n{names}",
+    "upload": "Unggah",
+    "upload_home": "Unggah ke folder beranda",
+    "upload_panel": "Unggah ke {dir}",
+    "remember": "Jangan tanya lagi jika folder terminal diketahui",
+    "more": "dan {n} lainnya",
+    "tmux_unsupported": "Melepas berkas di terminal tidak tersedia untuk tmux dalam mode kontrol: tidak ada yang diunggah.",
+    "sftp_busy": "Panel berkas sesi ini masih menyambung. Lepas lagi berkasnya sebentar lagi.",
+    "no_home": "Tidak dapat mengetahui folder beranda server: {err}",
+    "done": "{n} item diunggah ke {dir}; jalurnya ada di terminal.",
+    "done_partial": "{n} dari {total} item diunggah ke {dir}; jalurnya ada di terminal.",
+    "done_not_pasted": "{n} item diunggah ke {dir}. Jalurnya tidak ditempel: sesi tidak lagi menerima masukan."
   }
 }

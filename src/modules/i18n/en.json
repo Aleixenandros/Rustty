@@ -1747,7 +1747,12 @@
     "sftp_disk_space": "Show the server's free space in the SFTP panel",
     "sftp_disk_space_hint": "On entering a remote folder, asks the server how much space is left on that disk and shows it in the panel header, with a usage bar. Only with SFTP servers that support it (OpenSSH); with the rest, and with FTP and FTPS, nothing is shown.",
     "sftp_link_targets": "Show where symbolic links point",
-    "sftp_link_targets_hint": "Resting the pointer on a symbolic link on the server reads its target and shows it in the description that appears. When off, the target is only read when you choose “Go to link target” in the right-click menu. SFTP only."
+    "sftp_link_targets_hint": "Resting the pointer on a symbolic link on the server reads its target and shows it in the description that appears. When off, the target is only read when you choose “Go to link target” in the right-click menu. SFTP only.",
+    "ssh_terminal_drop": "When dropping files on an SSH terminal",
+    "ssh_terminal_drop_ask": "Ask before uploading",
+    "ssh_terminal_drop_upload": "Upload right away",
+    "ssh_terminal_drop_off": "Do nothing",
+    "ssh_terminal_drop_hint": "Whatever you drop from the file manager onto the terminal of an SSH session is uploaded over SFTP to the folder the terminal is in and, when it finishes, its paths on the server are pasted into the command line without running anything. The folder is known if the shell reports it (OSC 7; the CWD button in the file panel turns it on in bash and zsh). If it is not known, you are always asked and the home folder is suggested. If the file panel is closed, it opens. It does nothing in read-only sessions or with tmux in control mode."
   },
   "prefs_language": {
     "title": "Language",
@@ -2791,5 +2796,21 @@
     "chip_excluded": "Excluded",
     "chip_exclude_title": "Exclude this session from the broadcast",
     "chip_include_title": "Include this session in the broadcast again"
+  },
+  "ssh_drop": {
+    "confirm_title": "Upload to the server",
+    "confirm_msg": "{n} item(s) will be uploaded to {dir} on {host} and, when done, their paths will be pasted into the terminal without running anything.\n\n{names}",
+    "unknown_cwd_msg": "The terminal's current folder is unknown: the shell does not report it (OSC 7). {n} item(s) will be uploaded to your home folder on {host} and, when done, their paths will be pasted into the terminal without running anything.\n\n{names}",
+    "upload": "Upload",
+    "upload_home": "Upload to the home folder",
+    "upload_panel": "Upload to {dir}",
+    "remember": "Don't ask again when the terminal's folder is known",
+    "more": "and {n} more",
+    "tmux_unsupported": "Dropping files on the terminal is not available with tmux in control mode: nothing was uploaded.",
+    "sftp_busy": "This session's file panel is still connecting. Drop the files again in a moment.",
+    "no_home": "Couldn't find the server's home folder: {err}",
+    "done": "{n} item(s) uploaded to {dir}; their paths are in the terminal.",
+    "done_partial": "{n} of {total} items uploaded to {dir}; their paths are in the terminal.",
+    "done_not_pasted": "{n} item(s) uploaded to {dir}. Their paths were not pasted: the session no longer accepts input."
   }
 }

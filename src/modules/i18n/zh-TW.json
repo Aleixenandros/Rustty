@@ -1747,7 +1747,12 @@
     "sftp_disk_space": "在 SFTP 面板顯示伺服器的可用空間",
     "sftp_disk_space_hint": "進入遠端資料夾時，向伺服器查詢該磁碟的剩餘空間，並連同使用量條顯示在面板標題列。僅適用於支援此功能的 SFTP 伺服器（OpenSSH）；其他伺服器以及 FTP 與 FTPS 不會顯示任何內容。",
     "sftp_link_targets": "顯示符號連結的指向目標",
-    "sftp_link_targets_hint": "將滑鼠停在伺服器上的符號連結時，會讀取其目標並顯示在說明中。關閉時，只有在右鍵選單選擇「前往連結目標」時才會讀取目標。僅限 SFTP。"
+    "sftp_link_targets_hint": "將滑鼠停在伺服器上的符號連結時，會讀取其目標並顯示在說明中。關閉時，只有在右鍵選單選擇「前往連結目標」時才會讀取目標。僅限 SFTP。",
+    "ssh_terminal_drop": "將檔案拖放到 SSH 終端機時",
+    "ssh_terminal_drop_ask": "上傳前詢問",
+    "ssh_terminal_drop_upload": "直接上傳",
+    "ssh_terminal_drop_off": "不執行任何動作",
+    "ssh_terminal_drop_hint": "從檔案管理員拖放到 SSH 工作階段終端機上的檔案或資料夾，會透過 SFTP 上傳到終端機目前所在的資料夾；完成後，其在伺服器上的路徑會貼到命令列，不會執行任何指令。若 shell 回報目前資料夾（OSC 7；檔案面板的 CWD 按鈕可在 bash 與 zsh 中啟用），就會使用該資料夾；若不知道，一律先詢問並建議使用家目錄。若檔案面板未開啟，會自動開啟。唯讀工作階段與控制模式下的 tmux 不適用。"
   },
   "prefs_language": {
     "title": "語言",
@@ -2791,5 +2796,21 @@
     "chip_excluded": "已排除",
     "chip_exclude_title": "將此工作階段排除在廣播之外",
     "chip_include_title": "將此工作階段重新加入廣播"
+  },
+  "ssh_drop": {
+    "confirm_title": "上傳到伺服器",
+    "confirm_msg": "將把 {n} 個項目上傳到 {host} 的 {dir}，完成後其路徑會貼到終端機，不會執行任何指令。\n\n{names}",
+    "unknown_cwd_msg": "不知道終端機目前所在的資料夾：shell 沒有回報（OSC 7）。將把 {n} 個項目上傳到 {host} 上您的家目錄，完成後其路徑會貼到終端機，不會執行任何指令。\n\n{names}",
+    "upload": "上傳",
+    "upload_home": "上傳到家目錄",
+    "upload_panel": "上傳到 {dir}",
+    "remember": "知道終端機所在資料夾時不再詢問",
+    "more": "以及其他 {n} 個",
+    "tmux_unsupported": "控制模式下的 tmux 不支援將檔案拖放到終端機：沒有上傳任何檔案。",
+    "sftp_busy": "此工作階段的檔案面板仍在連線中，請稍後再拖放一次。",
+    "no_home": "無法取得伺服器的家目錄：{err}",
+    "done": "已將 {n} 個項目上傳到 {dir}；路徑已貼到終端機。",
+    "done_partial": "已將 {total} 個項目中的 {n} 個上傳到 {dir}；路徑已貼到終端機。",
+    "done_not_pasted": "已將 {n} 個項目上傳到 {dir}。未貼上路徑：此工作階段已不接受輸入。"
   }
 }

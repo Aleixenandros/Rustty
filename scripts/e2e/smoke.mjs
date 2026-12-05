@@ -51,6 +51,10 @@
 //      reales con claves distintas; por la interfaz, el destino conecta a
 //      través del salto activo, una segunda sesión reutiliza la conexión con el
 //      salto, «Sin saltos» no pasa por él y «Probar el salto» lo da por bueno.
+//   9. Soltar ficheros del SO sobre un terminal SSH (`ssh-drop.mjs`, si hay
+//      `sshd`): resaltado, confirmación con la carpeta del terminal (OSC 7),
+//      subida por SFTP y rutas remotas pegadas en el prompt; apagado, nada.
+//      Solo esa sección: `E2E_ONLY=ssh-drop`.
 //
 // Requisitos (solo Linux): `tauri-driver` en el PATH (o en $TAURI_DRIVER),
 // `WebKitWebDriver` (paquete webkit2gtk-driver / webkitgtk), el binario debug
@@ -103,6 +107,7 @@ import { checkPrefsSearch } from "./prefs-search.mjs";
 import { checkSidebarFilter } from "./sidebar-filter.mjs";
 import { checkSftpSplit } from "./sftp-split.mjs";
 import { checkClusters } from "./clusters.mjs";
+import { checkSshTerminalDrop } from "./ssh-drop.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const application = path.join(root, "src-tauri/target/debug/rustty");
@@ -275,6 +280,29 @@ async function prepareSftpServer(home) {
     stdio: "ignore",
   });
   return server;
+}
+
+/** Da de alta un perfil por la CLI (`--import`), con los datos aislados. */
+function importProfileViaCli(home, profile) {
+  const file = path.join(workDir, `perfil-${profile.name}.json`);
+  fs.writeFileSync(file, JSON.stringify(profile));
+  execFileSync(application, ["--import", file, "--workspace", "Default", "--quiet"], {
+    env: { ...process.env, XDG_DATA_HOME: workDir, HOME: home },
+    stdio: "ignore",
+  });
+}
+
+/** Soltar ficheros del SO sobre un terminal SSH real (si hay `sshd`). */
+async function runSshTerminalDrop(app, home) {
+  const sshd = findSshd();
+  if (!sshd) {
+    console.log("  --   sin sshd en esta máquina: se salta soltar ficheros sobre un terminal SSH");
+    return;
+  }
+  await checkSshTerminalDrop(app, check, {
+    sshd, workDir, home, children,
+    importProfile: (profile) => importProfileViaCli(home, profile),
+  });
 }
 
 /** Sección 6: panel SFTP contra el `sshd` real. */
@@ -555,6 +583,10 @@ async function main() {
       else check("hay sshd para la sección de clusters", false);
       return;
     }
+    if (process.env.E2E_ONLY === "ssh-drop") {
+      await runSshTerminalDrop(app, home);
+      return;
+    }
 
     await app.jsClick("#btn-welcome-local");
     await app.waitFor(".xterm-helper-textarea");
@@ -641,6 +673,7 @@ async function main() {
     } else {
       console.log("  --   sin sshd en esta máquina: se salta el salto activo de verdad y los clusters");
     }
+    await runSshTerminalDrop(app, home);
     if (process.env.E2E_SCREENSHOT) await app.screenshot(process.env.E2E_SCREENSHOT);
   } catch (err) {
     if (artifactsDir) await app.screenshot(path.join(artifactsDir, "failure.png")).catch(() => {});

@@ -1747,7 +1747,12 @@
     "sftp_disk_space": "Mostrar el espacio libre del servidor en el panel SFTP",
     "sftp_disk_space_hint": "Al entrar en una carpeta remota pregunta al servidor cuánto espacio queda en ese disco y lo enseña en la cabecera del panel, con una barra de ocupación. Solo con servidores SFTP que lo admiten (OpenSSH); con los demás, y con FTP y FTPS, no aparece nada.",
     "sftp_link_targets": "Mostrar a dónde apuntan los enlaces simbólicos",
-    "sftp_link_targets_hint": "Al detener el puntero sobre un enlace simbólico del servidor, lee su destino y lo enseña en la descripción que aparece. Desactivado, el destino solo se lee al elegir «Ir al destino del enlace» en el menú del clic derecho. Solo SFTP."
+    "sftp_link_targets_hint": "Al detener el puntero sobre un enlace simbólico del servidor, lee su destino y lo enseña en la descripción que aparece. Desactivado, el destino solo se lee al elegir «Ir al destino del enlace» en el menú del clic derecho. Solo SFTP.",
+    "ssh_terminal_drop": "Al soltar ficheros sobre un terminal SSH",
+    "ssh_terminal_drop_ask": "Preguntar antes de subir",
+    "ssh_terminal_drop_upload": "Subir directamente",
+    "ssh_terminal_drop_off": "No hacer nada",
+    "ssh_terminal_drop_hint": "Lo que sueltes desde el explorador de archivos sobre el terminal de una sesión SSH se sube por SFTP a la carpeta en la que está el terminal y, al terminar, sus rutas en el servidor se pegan en la línea de órdenes, sin ejecutar nada. La carpeta se conoce si el shell la anuncia (OSC 7; el botón CWD del panel de archivos lo activa en bash y zsh). Si no se conoce, se pregunta siempre y se propone la carpeta de inicio. Si el panel de archivos está cerrado, se abre. No actúa en sesiones de solo lectura ni con tmux en modo control."
   },
   "prefs_language": {
     "title": "Idioma",
@@ -2791,5 +2796,21 @@
     "chip_excluded": "Excluida",
     "chip_exclude_title": "Excluir esta sesión de la difusión",
     "chip_include_title": "Volver a incluir esta sesión en la difusión"
+  },
+  "ssh_drop": {
+    "confirm_title": "Subir al servidor",
+    "confirm_msg": "Se subirán {n} elemento(s) a {dir} en {host} y, al terminar, sus rutas se pegarán en el terminal, sin ejecutar nada.\n\n{names}",
+    "unknown_cwd_msg": "No se sabe en qué carpeta está el terminal: el shell no la anuncia (OSC 7). Se subirán {n} elemento(s) a tu carpeta de inicio en {host} y, al terminar, sus rutas se pegarán en el terminal, sin ejecutar nada.\n\n{names}",
+    "upload": "Subir",
+    "upload_home": "Subir a la carpeta de inicio",
+    "upload_panel": "Subir a {dir}",
+    "remember": "No volver a preguntar cuando se conozca la carpeta del terminal",
+    "more": "y {n} más",
+    "tmux_unsupported": "Soltar ficheros sobre el terminal no está disponible con tmux en modo control: no se ha subido nada.",
+    "sftp_busy": "El panel de archivos de esta sesión aún se está conectando. Vuelve a soltar los ficheros en un momento.",
+    "no_home": "No se pudo saber la carpeta de inicio del servidor: {err}",
+    "done": "{n} elemento(s) subido(s) a {dir}; sus rutas están en el terminal.",
+    "done_partial": "{n} de {total} elementos subidos a {dir}; sus rutas están en el terminal.",
+    "done_not_pasted": "{n} elemento(s) subido(s) a {dir}. Sus rutas no se han pegado: la sesión ya no admite escritura."
   }
 }

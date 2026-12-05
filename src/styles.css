@@ -9710,9 +9710,12 @@ body:not(.native-scrollbars) .sftp-breadcrumb::-webkit-scrollbar {
   50%      { background: color-mix(in srgb, var(--drag-color) 22%, transparent); }
 }
 
-/* Soltar ficheros del SO sobre una consola local: overlay por encima del xterm
+/* Soltar ficheros del SO sobre una consola local (todo el pane) o sobre el
+   terminal de una sesión SSH (solo su área: el panel de archivos no es destino):
+   overlay por encima del xterm
    (que pinta su propio fondo opaco), estático para no estorbar la lectura. */
-.terminal-pane.term-os-dragover::after {
+.terminal-pane.term-os-dragover::after,
+.term-area.term-os-dragover::after {
   content: "";
   pointer-events: none;
   position: absolute;

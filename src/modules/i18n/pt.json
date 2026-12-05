@@ -1747,7 +1747,12 @@
     "sftp_disk_space": "Mostrar o espaço livre do servidor no painel SFTP",
     "sftp_disk_space_hint": "Ao entrar numa pasta remota, pergunta ao servidor quanto espaço resta nesse disco e mostra-o no cabeçalho do painel, com uma barra de ocupação. Só com servidores SFTP que o suportam (OpenSSH); com os restantes, e com FTP e FTPS, não aparece nada.",
     "sftp_link_targets": "Mostrar para onde apontam as ligações simbólicas",
-    "sftp_link_targets_hint": "Ao deixar o ponteiro sobre uma ligação simbólica do servidor, lê o destino e mostra-o na descrição que aparece. Desativado, o destino só é lido ao escolher «Ir para o destino da ligação» no menu do botão direito. Só SFTP."
+    "sftp_link_targets_hint": "Ao deixar o ponteiro sobre uma ligação simbólica do servidor, lê o destino e mostra-o na descrição que aparece. Desativado, o destino só é lido ao escolher «Ir para o destino da ligação» no menu do botão direito. Só SFTP.",
+    "ssh_terminal_drop": "Ao largar ficheiros sobre um terminal SSH",
+    "ssh_terminal_drop_ask": "Perguntar antes de enviar",
+    "ssh_terminal_drop_upload": "Enviar diretamente",
+    "ssh_terminal_drop_off": "Não fazer nada",
+    "ssh_terminal_drop_hint": "O que largar a partir do gestor de ficheiros sobre o terminal de uma sessão SSH é enviado por SFTP para a pasta onde o terminal está e, ao terminar, os caminhos no servidor são colados na linha de comandos, sem executar nada. A pasta é conhecida se a shell a anunciar (OSC 7; o botão CWD do painel de ficheiros ativa-o em bash e zsh). Se não for conhecida, pergunta-se sempre e propõe-se a pasta pessoal. Se o painel de ficheiros estiver fechado, abre-se. Não atua em sessões só de leitura nem com tmux em modo de controlo."
   },
   "prefs_language": {
     "title": "Idioma",
@@ -2791,5 +2796,21 @@
     "chip_excluded": "Excluída",
     "chip_exclude_title": "Excluir esta sessão da difusão",
     "chip_include_title": "Voltar a incluir esta sessão na difusão"
+  },
+  "ssh_drop": {
+    "confirm_title": "Enviar para o servidor",
+    "confirm_msg": "Serão enviados {n} elemento(s) para {dir} em {host} e, ao terminar, os caminhos serão colados no terminal, sem executar nada.\n\n{names}",
+    "unknown_cwd_msg": "Não se sabe em que pasta está o terminal: a shell não a anuncia (OSC 7). Serão enviados {n} elemento(s) para a sua pasta pessoal em {host} e, ao terminar, os caminhos serão colados no terminal, sem executar nada.\n\n{names}",
+    "upload": "Enviar",
+    "upload_home": "Enviar para a pasta pessoal",
+    "upload_panel": "Enviar para {dir}",
+    "remember": "Não voltar a perguntar quando se conhecer a pasta do terminal",
+    "more": "e mais {n}",
+    "tmux_unsupported": "Largar ficheiros sobre o terminal não está disponível com tmux em modo de controlo: nada foi enviado.",
+    "sftp_busy": "O painel de ficheiros desta sessão ainda está a ligar-se. Volte a largar os ficheiros daqui a pouco.",
+    "no_home": "Não foi possível saber a pasta pessoal do servidor: {err}",
+    "done": "{n} elemento(s) enviado(s) para {dir}; os caminhos estão no terminal.",
+    "done_partial": "{n} de {total} elementos enviados para {dir}; os caminhos estão no terminal.",
+    "done_not_pasted": "{n} elemento(s) enviado(s) para {dir}. Os caminhos não foram colados: a sessão já não aceita escrita."
   }
 }

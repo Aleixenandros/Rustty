@@ -1747,7 +1747,12 @@
     "sftp_disk_space": "Afficher l'espace libre du serveur dans le panneau SFTP",
     "sftp_disk_space_hint": "En entrant dans un dossier distant, demande au serveur combien d'espace il reste sur ce disque et l'affiche dans l'en-tête du panneau, avec une barre d'occupation. Uniquement avec les serveurs SFTP qui le permettent (OpenSSH) ; avec les autres, ainsi qu'en FTP et FTPS, rien n'apparaît.",
     "sftp_link_targets": "Afficher la cible des liens symboliques",
-    "sftp_link_targets_hint": "En laissant le pointeur sur un lien symbolique du serveur, lit sa cible et l'affiche dans la bulle. Désactivé, la cible n'est lue que lorsque vous choisissez « Aller à la cible du lien » dans le menu du clic droit. SFTP uniquement."
+    "sftp_link_targets_hint": "En laissant le pointeur sur un lien symbolique du serveur, lit sa cible et l'affiche dans la bulle. Désactivé, la cible n'est lue que lorsque vous choisissez « Aller à la cible du lien » dans le menu du clic droit. SFTP uniquement.",
+    "ssh_terminal_drop": "En déposant des fichiers sur un terminal SSH",
+    "ssh_terminal_drop_ask": "Demander avant d'envoyer",
+    "ssh_terminal_drop_upload": "Envoyer directement",
+    "ssh_terminal_drop_off": "Ne rien faire",
+    "ssh_terminal_drop_hint": "Ce que vous déposez depuis le gestionnaire de fichiers sur le terminal d'une session SSH est envoyé par SFTP dans le dossier où se trouve le terminal et, une fois terminé, ses chemins sur le serveur sont collés dans la ligne de commande, sans rien exécuter. Le dossier est connu si le shell l'annonce (OSC 7 ; le bouton CWD du panneau de fichiers l'active dans bash et zsh). S'il n'est pas connu, la question est toujours posée et le dossier personnel est proposé. Si le panneau de fichiers est fermé, il s'ouvre. Sans effet dans les sessions en lecture seule ni avec tmux en mode contrôle."
   },
   "prefs_language": {
     "title": "Langue",
@@ -2791,5 +2796,21 @@
     "chip_excluded": "Exclue",
     "chip_exclude_title": "Exclure cette session de la diffusion",
     "chip_include_title": "Réintégrer cette session dans la diffusion"
+  },
+  "ssh_drop": {
+    "confirm_title": "Envoyer sur le serveur",
+    "confirm_msg": "{n} élément(s) seront envoyés dans {dir} sur {host} et, une fois terminé, leurs chemins seront collés dans le terminal, sans rien exécuter.\n\n{names}",
+    "unknown_cwd_msg": "Le dossier courant du terminal est inconnu : le shell ne l'annonce pas (OSC 7). {n} élément(s) seront envoyés dans votre dossier personnel sur {host} et, une fois terminé, leurs chemins seront collés dans le terminal, sans rien exécuter.\n\n{names}",
+    "upload": "Envoyer",
+    "upload_home": "Envoyer dans le dossier personnel",
+    "upload_panel": "Envoyer dans {dir}",
+    "remember": "Ne plus demander quand le dossier du terminal est connu",
+    "more": "et {n} de plus",
+    "tmux_unsupported": "Déposer des fichiers sur le terminal n'est pas disponible avec tmux en mode contrôle : rien n'a été envoyé.",
+    "sftp_busy": "Le panneau de fichiers de cette session est encore en cours de connexion. Déposez à nouveau les fichiers dans un instant.",
+    "no_home": "Impossible de connaître le dossier personnel du serveur : {err}",
+    "done": "{n} élément(s) envoyé(s) dans {dir} ; leurs chemins sont dans le terminal.",
+    "done_partial": "{n} sur {total} éléments envoyés dans {dir} ; leurs chemins sont dans le terminal.",
+    "done_not_pasted": "{n} élément(s) envoyé(s) dans {dir}. Leurs chemins n'ont pas été collés : la session n'accepte plus de saisie."
   }
 }
