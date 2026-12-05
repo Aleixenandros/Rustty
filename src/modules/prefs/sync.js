@@ -8,6 +8,10 @@ export const SYNCED_PREF_KEYS = [
   "userFolders", "userFoldersByWorkspace",
   "workspaces", "favorites", "searchAllWorkspaces", "searchScope",
   "folderColors", "workspaceColors", "highlightRules",
+  // Clusters guardados de conexiones (`modules/clusters.js`). Sin valor por
+  // defecto A PROPÓSITO: hasta que el usuario crea uno es `undefined` y no
+  // viaja, así que un equipo nuevo nunca pisa los clusters de la nube.
+  "connectionClusters",
 ];
 
 /**

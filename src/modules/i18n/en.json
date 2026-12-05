@@ -801,7 +801,8 @@
     "read_only": "read-only",
     "broadcast": "receives the broadcast input",
     "private": "private session",
-    "pinned": "pinned"
+    "pinned": "pinned",
+    "broadcast_excluded": "excluded from the broadcast"
   },
   "tabctx": {
     "duplicate": "Duplicate tab",
@@ -850,7 +851,8 @@
     "close_many_msg_one": "One of the tabs to close has an active connection. Continue and disconnect it?",
     "close_many_msg": "There are {n} active connections among the tabs to close. Continue and disconnect them?",
     "close_many_tunnels_one": "An open tunnel will also be closed.",
-    "close_many_tunnels": "{n} open tunnels will also be closed."
+    "close_many_tunnels": "{n} open tunnels will also be closed.",
+    "broadcast_exclude": "Exclude from broadcast"
   },
   "transcript": {
     "title": "Export transcript",
@@ -2731,5 +2733,63 @@
     "copy_markdown": "Copy as Markdown",
     "select_all": "Select all",
     "format": "Format"
+  },
+  "clusters": {
+    "section_title": "Clusters",
+    "section_label": "Connection clusters",
+    "new": "New cluster…",
+    "row_title": "Open the {n} connections of “{name}” together",
+    "row_empty": "None of the connections of “{name}” exist on this device",
+    "row_more": "More actions for “{name}”",
+    "menu_label": "Cluster actions",
+    "menu_open": "Open",
+    "menu_open_broadcast": "Open with broadcast on",
+    "menu_open_no_broadcast": "Open without broadcast",
+    "menu_edit": "Edit…",
+    "menu_rename": "Rename…",
+    "menu_delete": "Delete",
+    "ctx_create_static": "Create a cluster from the selection…",
+    "ctx_create_one": "Create a cluster with this connection…",
+    "ctx_create_many": "Create a cluster with the {n} selected connections…",
+    "title_new": "New cluster",
+    "title_edit": "Edit cluster",
+    "close": "Close",
+    "name": "Name",
+    "name_ph": "Web servers",
+    "members": "Connections",
+    "filter_ph": "Filter connections…",
+    "selected": "Chosen: {n} of {max} at most",
+    "missing": "Connections in the cluster that don't exist on this device: {n}. They are kept and skipped when opening it.",
+    "layout": "Layout",
+    "layout_grid": "Grid",
+    "layout_columns": "Columns",
+    "layout_rows": "Rows",
+    "broadcast": "Turn on keyboard broadcast when opening it",
+    "broadcast_hint": "What you type in one session is sent to every session of the cluster. You can take a session out of the broadcast from the label on its pane or from its tab menu.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "err_name": "Give the cluster a name.",
+    "err_members": "Choose at least one connection.",
+    "err_too_many": "A cluster can hold at most {max} connections.",
+    "no_matches": "No connection matches the filter.",
+    "no_connections": "There are no saved connections yet.",
+    "rename_title": "Rename cluster",
+    "rename_message": "New name for “{name}”.",
+    "rename_submit": "Rename",
+    "delete_title": "Delete cluster",
+    "delete_confirm": "Delete the cluster “{name}”? Its connections are not deleted.",
+    "delete_submit": "Delete",
+    "toast_created": "Cluster “{name}” created",
+    "toast_deleted": "Cluster “{name}” deleted",
+    "toast_empty": "None of the connections of “{name}” exist on this device.",
+    "toast_none_opened": "No connection of “{name}” was opened.",
+    "toast_partial": "“{name}”: opened {opened} of {total} connections.",
+    "limit_clusters": "You already have the maximum of {max} clusters."
+  },
+  "broadcast": {
+    "chip_on": "Broadcast",
+    "chip_excluded": "Excluded",
+    "chip_exclude_title": "Exclude this session from the broadcast",
+    "chip_include_title": "Include this session in the broadcast again"
   }
 }

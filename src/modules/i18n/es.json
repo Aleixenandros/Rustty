@@ -801,7 +801,8 @@
     "read_only": "solo lectura",
     "broadcast": "recibe la entrada difundida",
     "private": "sesión privada",
-    "pinned": "anclada"
+    "pinned": "anclada",
+    "broadcast_excluded": "excluida de la difusión"
   },
   "tabctx": {
     "duplicate": "Duplicar pestaña",
@@ -850,7 +851,8 @@
     "close_many_msg_one": "Hay una conexión activa entre las pestañas a cerrar. ¿Continuar y desconectarla?",
     "close_many_msg": "Hay {n} conexiones activas entre las pestañas a cerrar. ¿Continuar y desconectarlas?",
     "close_many_tunnels_one": "Además se cerrará un túnel abierto.",
-    "close_many_tunnels": "Además se cerrarán {n} túneles abiertos."
+    "close_many_tunnels": "Además se cerrarán {n} túneles abiertos.",
+    "broadcast_exclude": "Excluir de la difusión"
   },
   "transcript": {
     "title": "Exportar transcripción",
@@ -2731,5 +2733,63 @@
     "copy_markdown": "Copiar como Markdown",
     "select_all": "Seleccionar todo",
     "format": "Formato"
+  },
+  "clusters": {
+    "section_title": "Clusters",
+    "section_label": "Clusters de conexiones",
+    "new": "Nuevo cluster…",
+    "row_title": "Abrir juntas las {n} conexiones de «{name}»",
+    "row_empty": "Ninguna conexión de «{name}» existe en este equipo",
+    "row_more": "Más acciones de «{name}»",
+    "menu_label": "Acciones del cluster",
+    "menu_open": "Abrir",
+    "menu_open_broadcast": "Abrir con la difusión activada",
+    "menu_open_no_broadcast": "Abrir sin difusión",
+    "menu_edit": "Editar…",
+    "menu_rename": "Renombrar…",
+    "menu_delete": "Eliminar",
+    "ctx_create_static": "Crear un cluster con la selección…",
+    "ctx_create_one": "Crear un cluster con esta conexión…",
+    "ctx_create_many": "Crear un cluster con las {n} conexiones seleccionadas…",
+    "title_new": "Nuevo cluster",
+    "title_edit": "Editar cluster",
+    "close": "Cerrar",
+    "name": "Nombre",
+    "name_ph": "Servidores web",
+    "members": "Conexiones",
+    "filter_ph": "Filtrar conexiones…",
+    "selected": "Elegidas: {n} de {max} como máximo",
+    "missing": "Conexiones del cluster que no existen en este equipo: {n}. Se conservan y se ignoran al abrirlo.",
+    "layout": "Disposición",
+    "layout_grid": "Rejilla",
+    "layout_columns": "Columnas",
+    "layout_rows": "Filas",
+    "broadcast": "Activar la difusión del teclado al abrirlo",
+    "broadcast_hint": "Lo que escribas en una sesión se enviará a todas las del cluster. Puedes sacar una sesión de la difusión desde la etiqueta de su panel o desde el menú de su pestaña.",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "err_name": "Ponle un nombre al cluster.",
+    "err_members": "Elige al menos una conexión.",
+    "err_too_many": "Un cluster admite como máximo {max} conexiones.",
+    "no_matches": "Ninguna conexión coincide con el filtro.",
+    "no_connections": "Aún no hay conexiones guardadas.",
+    "rename_title": "Renombrar cluster",
+    "rename_message": "Nuevo nombre para «{name}».",
+    "rename_submit": "Renombrar",
+    "delete_title": "Eliminar cluster",
+    "delete_confirm": "¿Eliminar el cluster «{name}»? Sus conexiones no se borran.",
+    "delete_submit": "Eliminar",
+    "toast_created": "Cluster «{name}» creado",
+    "toast_deleted": "Cluster «{name}» eliminado",
+    "toast_empty": "Ninguna conexión de «{name}» existe en este equipo.",
+    "toast_none_opened": "No se abrió ninguna conexión de «{name}».",
+    "toast_partial": "«{name}»: abiertas {opened} de {total} conexiones.",
+    "limit_clusters": "Ya tienes el máximo de {max} clusters."
+  },
+  "broadcast": {
+    "chip_on": "Difusión",
+    "chip_excluded": "Excluida",
+    "chip_exclude_title": "Excluir esta sesión de la difusión",
+    "chip_include_title": "Volver a incluir esta sesión en la difusión"
   }
 }

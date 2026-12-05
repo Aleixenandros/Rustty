@@ -801,7 +801,8 @@
     "read_only": "schreibgeschützt",
     "broadcast": "empfängt die verteilte Eingabe",
     "private": "private Sitzung",
-    "pinned": "angeheftet"
+    "pinned": "angeheftet",
+    "broadcast_excluded": "von der Übertragung ausgenommen"
   },
   "tabctx": {
     "duplicate": "Tab duplizieren",
@@ -850,7 +851,8 @@
     "close_many_msg_one": "Einer der zu schließenden Tabs hat eine aktive Verbindung. Fortfahren und trennen?",
     "close_many_msg": "Unter den zu schließenden Tabs sind {n} aktive Verbindungen. Fortfahren und trennen?",
     "close_many_tunnels_one": "Außerdem wird ein offener Tunnel geschlossen.",
-    "close_many_tunnels": "Außerdem werden {n} offene Tunnel geschlossen."
+    "close_many_tunnels": "Außerdem werden {n} offene Tunnel geschlossen.",
+    "broadcast_exclude": "Von der Übertragung ausnehmen"
   },
   "transcript": {
     "title": "Transkript exportieren",
@@ -2731,5 +2733,63 @@
     "copy_markdown": "Als Markdown kopieren",
     "select_all": "Alles auswählen",
     "format": "Formatierung"
+  },
+  "clusters": {
+    "section_title": "Cluster",
+    "section_label": "Verbindungs-Cluster",
+    "new": "Neuer Cluster…",
+    "row_title": "Die {n} Verbindungen von „{name}“ gemeinsam öffnen",
+    "row_empty": "Keine Verbindung von „{name}“ existiert auf diesem Gerät",
+    "row_more": "Weitere Aktionen für „{name}“",
+    "menu_label": "Cluster-Aktionen",
+    "menu_open": "Öffnen",
+    "menu_open_broadcast": "Mit aktivierter Übertragung öffnen",
+    "menu_open_no_broadcast": "Ohne Übertragung öffnen",
+    "menu_edit": "Bearbeiten…",
+    "menu_rename": "Umbenennen…",
+    "menu_delete": "Löschen",
+    "ctx_create_static": "Cluster aus der Auswahl erstellen…",
+    "ctx_create_one": "Cluster mit dieser Verbindung erstellen…",
+    "ctx_create_many": "Cluster mit den {n} ausgewählten Verbindungen erstellen…",
+    "title_new": "Neuer Cluster",
+    "title_edit": "Cluster bearbeiten",
+    "close": "Schließen",
+    "name": "Name",
+    "name_ph": "Webserver",
+    "members": "Verbindungen",
+    "filter_ph": "Verbindungen filtern…",
+    "selected": "Gewählt: {n} von höchstens {max}",
+    "missing": "Verbindungen des Clusters, die auf diesem Gerät nicht existieren: {n}. Sie bleiben erhalten und werden beim Öffnen übersprungen.",
+    "layout": "Anordnung",
+    "layout_grid": "Raster",
+    "layout_columns": "Spalten",
+    "layout_rows": "Zeilen",
+    "broadcast": "Tastatur-Übertragung beim Öffnen aktivieren",
+    "broadcast_hint": "Was du in einer Sitzung tippst, wird an alle Sitzungen des Clusters gesendet. Eine Sitzung kannst du über das Etikett ihres Bereichs oder das Menü ihres Tabs aus der Übertragung nehmen.",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "err_name": "Gib dem Cluster einen Namen.",
+    "err_members": "Wähle mindestens eine Verbindung.",
+    "err_too_many": "Ein Cluster fasst höchstens {max} Verbindungen.",
+    "no_matches": "Keine Verbindung passt zum Filter.",
+    "no_connections": "Noch keine gespeicherten Verbindungen.",
+    "rename_title": "Cluster umbenennen",
+    "rename_message": "Neuer Name für „{name}“.",
+    "rename_submit": "Umbenennen",
+    "delete_title": "Cluster löschen",
+    "delete_confirm": "Cluster „{name}“ löschen? Seine Verbindungen werden nicht gelöscht.",
+    "delete_submit": "Löschen",
+    "toast_created": "Cluster „{name}“ erstellt",
+    "toast_deleted": "Cluster „{name}“ gelöscht",
+    "toast_empty": "Keine Verbindung von „{name}“ existiert auf diesem Gerät.",
+    "toast_none_opened": "Keine Verbindung von „{name}“ wurde geöffnet.",
+    "toast_partial": "„{name}“: {opened} von {total} Verbindungen geöffnet.",
+    "limit_clusters": "Du hast bereits das Maximum von {max} Clustern."
+  },
+  "broadcast": {
+    "chip_on": "Übertragung",
+    "chip_excluded": "Ausgenommen",
+    "chip_exclude_title": "Diese Sitzung von der Übertragung ausnehmen",
+    "chip_include_title": "Diese Sitzung wieder in die Übertragung aufnehmen"
   }
 }

@@ -100,6 +100,14 @@ En la sidebar puedes seleccionar varias conexiones con **Ctrl/Cmd+click** y rang
 
 El borrado también opera sobre el lote: si eliminas una conexión que forma parte de una selección múltiple, Rustty borra todas las seleccionadas tras una única confirmación con el recuento.
 
+## Clusters de conexiones
+
+Un **cluster** es un grupo con nombre de conexiones que se abren juntas. Selecciona varias conexiones y elige **«Crear un cluster con las N conexiones seleccionadas…»** en su menú contextual (también sirve con una sola, y luego añades más). En el diálogo das nombre al cluster, marcas sus conexiones, eliges la disposición (rejilla, columnas o filas) y decides si la **difusión del teclado** se activa al abrirlo; viene desactivada.
+
+Los clusters aparecen en una sección propia al pie de la lista de conexiones. Un clic abre todas sus conexiones —reutilizando las que ya estén abiertas— en una vista dividida; el botón **⋯** (o el clic derecho) ofrece abrirlo con la difusión al revés de lo guardado, editarlo, renombrarlo o eliminarlo (sus conexiones no se borran). Las conexiones que no existen en el equipo se ignoran al abrirlo y se conservan en el cluster, por si llegan con la sincronización.
+
+Con la difusión activada, cada panel lleva la etiqueta **Difusión** en su esquina: un clic **excluye** esa sesión (ni recibe lo que se escribe en las demás ni envía lo que se escribe en ella) y otro la vuelve a incluir. Lo mismo hace **«Excluir de la difusión»** en el menú de la pestaña. La exclusión dura lo que la sesión, también si reconecta en su pestaña. Los clusters viajan con la sincronización junto al resto de preferencias.
+
 ## Conexiones favoritas
 
 Cada conexión incluye un botón **estrella** (☆/★) en la sidebar, también accesible desde su menú contextual. Las favoritas se listan completas en la vista **Favoritos** del popover ≡, sin importar a qué workspace pertenezcan, y forman parte del bundle de sincronización junto al resto de preferencias.

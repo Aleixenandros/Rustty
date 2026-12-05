@@ -801,7 +801,8 @@
     "read_only": "hanya baca",
     "broadcast": "menerima input broadcast",
     "private": "sesi privat",
-    "pinned": "disematkan"
+    "pinned": "disematkan",
+    "broadcast_excluded": "dikecualikan dari siaran"
   },
   "tabctx": {
     "duplicate": "Duplikat tab",
@@ -850,7 +851,8 @@
     "close_many_msg_one": "Salah satu tab yang akan ditutup memiliki koneksi aktif. Lanjutkan dan putuskan koneksinya?",
     "close_many_msg": "Ada {n} koneksi aktif di antara tab yang akan ditutup. Lanjutkan dan putuskan koneksinya?",
     "close_many_tunnels_one": "Satu tunnel terbuka juga akan ditutup.",
-    "close_many_tunnels": "{n} tunnel terbuka juga akan ditutup."
+    "close_many_tunnels": "{n} tunnel terbuka juga akan ditutup.",
+    "broadcast_exclude": "Kecualikan dari siaran"
   },
   "transcript": {
     "title": "Ekspor transkrip",
@@ -2731,5 +2733,63 @@
     "copy_markdown": "Salin sebagai Markdown",
     "select_all": "Pilih semua",
     "format": "Format"
+  },
+  "clusters": {
+    "section_title": "Klaster",
+    "section_label": "Klaster koneksi",
+    "new": "Klaster baru…",
+    "row_title": "Buka bersama {n} koneksi dari “{name}”",
+    "row_empty": "Tidak ada koneksi dari “{name}” di perangkat ini",
+    "row_more": "Tindakan lain untuk “{name}”",
+    "menu_label": "Tindakan klaster",
+    "menu_open": "Buka",
+    "menu_open_broadcast": "Buka dengan siaran aktif",
+    "menu_open_no_broadcast": "Buka tanpa siaran",
+    "menu_edit": "Edit…",
+    "menu_rename": "Ganti nama…",
+    "menu_delete": "Hapus",
+    "ctx_create_static": "Buat klaster dari pilihan…",
+    "ctx_create_one": "Buat klaster dengan koneksi ini…",
+    "ctx_create_many": "Buat klaster dengan {n} koneksi terpilih…",
+    "title_new": "Klaster baru",
+    "title_edit": "Edit klaster",
+    "close": "Tutup",
+    "name": "Nama",
+    "name_ph": "Server web",
+    "members": "Koneksi",
+    "filter_ph": "Saring koneksi…",
+    "selected": "Dipilih: {n} dari maksimal {max}",
+    "missing": "Koneksi klaster yang tidak ada di perangkat ini: {n}. Tetap disimpan dan dilewati saat dibuka.",
+    "layout": "Tata letak",
+    "layout_grid": "Kisi",
+    "layout_columns": "Kolom",
+    "layout_rows": "Baris",
+    "broadcast": "Aktifkan siaran keyboard saat dibuka",
+    "broadcast_hint": "Yang Anda ketik di satu sesi dikirim ke semua sesi klaster. Anda bisa mengeluarkan sesi dari siaran lewat label panelnya atau menu tabnya.",
+    "cancel": "Batal",
+    "save": "Simpan",
+    "err_name": "Beri nama klaster.",
+    "err_members": "Pilih setidaknya satu koneksi.",
+    "err_too_many": "Satu klaster memuat paling banyak {max} koneksi.",
+    "no_matches": "Tidak ada koneksi yang cocok dengan saringan.",
+    "no_connections": "Belum ada koneksi tersimpan.",
+    "rename_title": "Ganti nama klaster",
+    "rename_message": "Nama baru untuk “{name}”.",
+    "rename_submit": "Ganti nama",
+    "delete_title": "Hapus klaster",
+    "delete_confirm": "Hapus klaster “{name}”? Koneksinya tidak dihapus.",
+    "delete_submit": "Hapus",
+    "toast_created": "Klaster “{name}” dibuat",
+    "toast_deleted": "Klaster “{name}” dihapus",
+    "toast_empty": "Tidak ada koneksi dari “{name}” di perangkat ini.",
+    "toast_none_opened": "Tidak ada koneksi dari “{name}” yang dibuka.",
+    "toast_partial": "“{name}”: {opened} dari {total} koneksi dibuka.",
+    "limit_clusters": "Anda sudah mencapai maksimal {max} klaster."
+  },
+  "broadcast": {
+    "chip_on": "Siaran",
+    "chip_excluded": "Dikecualikan",
+    "chip_exclude_title": "Kecualikan sesi ini dari siaran",
+    "chip_include_title": "Sertakan lagi sesi ini dalam siaran"
   }
 }

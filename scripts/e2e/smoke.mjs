@@ -102,6 +102,7 @@ import { checkJumpReal } from "./jump-real.mjs";
 import { checkPrefsSearch } from "./prefs-search.mjs";
 import { checkSidebarFilter } from "./sidebar-filter.mjs";
 import { checkSftpSplit } from "./sftp-split.mjs";
+import { checkClusters } from "./clusters.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const application = path.join(root, "src-tauri/target/debug/rustty");
@@ -544,6 +545,16 @@ async function main() {
       else check("hay sshd para la sección del panel SFTP", false);
       return;
     }
+    // Atajo para los clusters de conexiones (tres sshd reales).
+    if (process.env.E2E_ONLY === "clusters") {
+      const sshdOnly = findSshd();
+      // Sin las secciones anteriores no hay perfiles: el del panel SFTP sirve
+      // de plantilla para los del cluster.
+      if (sshdOnly) await prepareSftpServer(home);
+      if (sshdOnly) await checkClusters(app, check, { sshd: sshdOnly, workDir, home, children });
+      else check("hay sshd para la sección de clusters", false);
+      return;
+    }
 
     await app.jsClick("#btn-welcome-local");
     await app.waitFor(".xterm-helper-textarea");
@@ -626,8 +637,9 @@ async function main() {
     const sshdBin = findSshd();
     if (sshdBin) {
       await checkJumpReal(app, check, { sshd: sshdBin, workDir, home, children });
+      await checkClusters(app, check, { sshd: sshdBin, workDir, home, children });
     } else {
-      console.log("  --   sin sshd en esta máquina: se salta el salto activo de verdad");
+      console.log("  --   sin sshd en esta máquina: se salta el salto activo de verdad y los clusters");
     }
     if (process.env.E2E_SCREENSHOT) await app.screenshot(process.env.E2E_SCREENSHOT);
   } catch (err) {

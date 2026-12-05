@@ -484,6 +484,7 @@ a:focus-visible,
 #sftp-context-menu,
 #sftp-transfer-menu,
 #route-menu,
+#cluster-menu,
 #text-context-menu,
 #tab-overflow-popover,
 #toast-container {
@@ -2521,7 +2522,8 @@ body.reduce-motion .tab-progress[data-state="indeterminate"] .tab-progress-fill 
 }
 
 /* …y por debajo de la insignia BROADCAST si la pane replica la entrada. */
-#terminals-container:has(.inspector-drawer:not(.hidden)) .pane-broadcasting .terminal-search {
+#terminals-container:has(.inspector-drawer:not(.hidden)) .pane-broadcasting .terminal-search,
+#terminals-container:has(.inspector-drawer:not(.hidden)) .pane-broadcast-excluded .terminal-search {
   top: 26px;
 }
 
@@ -3430,22 +3432,67 @@ body.reduce-motion.terminal-bell-visual::after {
   position: relative;
 }
 
-.terminal-pane.pane-broadcasting::before {
-  content: "BROADCAST";
+/* Etiqueta de la difusión en la esquina de la pane: es un botón que saca la
+   sesión de la difusión (o la vuelve a meter). Excluida, la pane pierde el
+   contorno y la etiqueta queda apagada y discontinua. */
+.pane-bcast-chip {
   position: absolute;
   top: 0;
   left: 0;
   z-index: var(--z-terminal-badge);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   padding: 2px 7px 2px 6px;
   color: var(--on-peach);
   background: var(--peach);
-  border-bottom-right-radius: var(--radius-sm);
-  pointer-events: none;
+  border: 1px solid var(--peach);
+  border-top: 0;
+  border-left: 0;
+  border-radius: 0 0 var(--radius-sm) 0;
+  cursor: pointer;
   animation: motion-fade-in var(--motion-fast) var(--motion-ease-out);
+}
+
+.pane-bcast-chip-icon {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pane-bcast-chip:hover {
+  background: color-mix(in srgb, var(--peach) 82%, var(--text));
+}
+
+.pane-bcast-chip.is-excluded {
+  color: var(--subtext0);
+  background: var(--surface-sunken);
+  border: 1px dashed var(--overlay1);
+  border-top: 0;
+  border-left: 0;
+}
+
+.pane-bcast-chip.is-excluded .pane-bcast-chip-icon {
+  opacity: 0.55;
+}
+
+.pane-bcast-chip.is-excluded:hover {
+  color: var(--text);
+  background: var(--surface0);
+}
+
+.terminal-pane.pane-broadcast-excluded {
+  outline: 2px dashed var(--overlay0);
+  outline-offset: -2px;
 }
 
 .term-area {
@@ -4589,6 +4636,7 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 #localcmd-edit-overlay,
 #command-palette-overlay,
 #jump-picker-overlay,
+#cluster-edit-overlay,
 #import-wizard-overlay {
   position: fixed;
   inset: 0;
@@ -4606,6 +4654,7 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 #ask-modal,
 #snippet-edit-modal,
 #localcmd-edit-modal,
+#cluster-edit-modal,
 #dup-modal {
   width: 520px;
   max-width: calc((100vw - 40px) / var(--ui-zoom, 1));
@@ -4769,6 +4818,7 @@ body.color-blind-safe .diff-cell.diff-del::before { content: "− "; }
 #ask-modal-form,
 #snippet-edit-form,
 #localcmd-edit-form,
+#cluster-edit-form,
 #dup-modal-form {
   padding: 18px 20px;
   display: flex;
@@ -6800,6 +6850,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 #sftp-context-menu,
 #sftp-transfer-menu,
 #route-menu,
+#cluster-menu,
 #text-context-menu {
   position: fixed;
   z-index: var(--z-menu);
@@ -6821,6 +6872,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 #sftp-context-menu.menu-overflow,
 #sftp-transfer-menu.menu-overflow,
 #route-menu.menu-overflow,
+#cluster-menu.menu-overflow,
 #text-context-menu.menu-overflow {
   /* En unidades del menú, que va escalado por el zoom de la interfaz. */
   max-height: calc((100vh - 12px) / var(--ui-zoom, 1));
@@ -13187,6 +13239,258 @@ body.sidebar-mode-rail .sidebar-route-pill {
   flex: 0 0 auto;
   justify-content: center;
   padding: 3px 7px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CLUSTERS GUARDADOS DE CONEXIONES
+   Sección discreta al pie de la lista de conexiones (solo con alguno
+   guardado), su menú y el diálogo de edición.
+════════════════════════════════════════════════════════════════ */
+
+.sidebar-clusters {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 32%;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+}
+
+.sidebar-clusters-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px 3px 4px;
+}
+
+.sidebar-clusters-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--subtext0);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-clusters-toggle:hover {
+  color: var(--text);
+}
+
+.sidebar-clusters-chevron {
+  flex-shrink: 0;
+  transform: rotate(90deg);
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.sidebar-clusters.is-collapsed .sidebar-clusters-chevron {
+  transform: none;
+}
+
+.sidebar-clusters.is-collapsed .sidebar-clusters-list {
+  display: none;
+}
+
+.sidebar-clusters-count {
+  color: var(--overlay1);
+  font-weight: 400;
+}
+
+.sidebar-clusters-add,
+.cluster-row-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-icon-size-sm);
+  height: var(--control-icon-size-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--subtext0);
+  cursor: pointer;
+}
+
+.sidebar-clusters-add:hover,
+.cluster-row-more:hover,
+.cluster-row-more[aria-expanded="true"] {
+  background: var(--row-hover-bg);
+  color: var(--text);
+}
+
+.sidebar-clusters-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.cluster-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+}
+
+.cluster-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--row-py) 8px var(--row-py) 12px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cluster-row:hover:not(:disabled) {
+  background: var(--row-hover-bg);
+}
+
+.cluster-row:disabled {
+  color: var(--overlay1);
+  cursor: default;
+}
+
+.cluster-row-icon {
+  flex-shrink: 0;
+  color: var(--overlay1);
+}
+
+.cluster-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cluster-row-bcast {
+  flex-shrink: 0;
+  color: var(--peach);
+}
+
+.cluster-row-count {
+  flex-shrink: 0;
+  color: var(--overlay1);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.cluster-item.is-opening .cluster-row-icon {
+  color: var(--blue);
+  animation: cluster-opening 1s var(--motion-ease) infinite alternate;
+}
+
+@keyframes cluster-opening {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cluster-item.is-opening .cluster-row-icon { animation: none; }
+}
+
+body.sidebar-mode-rail .sidebar-clusters-head,
+body.sidebar-mode-rail .cluster-row-name,
+body.sidebar-mode-rail .cluster-row-bcast,
+body.sidebar-mode-rail .cluster-row-count,
+body.sidebar-mode-rail .cluster-row-more {
+  display: none;
+}
+
+body.sidebar-mode-rail .cluster-item {
+  padding-right: 0;
+}
+
+body.sidebar-mode-rail .cluster-row {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#cluster-menu {
+  min-width: 210px;
+  max-width: 320px;
+}
+
+.cluster-members-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cluster-members-selected {
+  color: var(--subtext0);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.cluster-members-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 2px;
+  max-height: calc(34vh / var(--ui-zoom, 1));
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.cluster-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: var(--row-py) 8px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.cluster-member:hover {
+  background: var(--row-hover-bg);
+}
+
+.cluster-member-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cluster-member-name,
+.cluster-member-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cluster-member-sub {
+  color: var(--subtext0);
+  font-size: var(--font-size-xs);
+}
+
+.cluster-members-empty {
+  padding: 10px;
+  color: var(--subtext0);
+  font-size: var(--font-size-sm);
 }
 
 /* Menú de la píldora: elegido marcado con un punto, como un radio. */

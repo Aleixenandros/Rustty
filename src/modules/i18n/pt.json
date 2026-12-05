@@ -801,7 +801,8 @@
     "read_only": "só de leitura",
     "broadcast": "recebe a entrada difundida",
     "private": "sessão privada",
-    "pinned": "fixada"
+    "pinned": "fixada",
+    "broadcast_excluded": "excluída da difusão"
   },
   "tabctx": {
     "duplicate": "Duplicar separador",
@@ -850,7 +851,8 @@
     "close_many_msg_one": "Há uma ligação ativa entre os separadores a fechar. Continuar e desligá-la?",
     "close_many_msg": "Há {n} ligações ativas entre os separadores a fechar. Continuar e desligá-las?",
     "close_many_tunnels_one": "Além disso, será fechado um túnel aberto.",
-    "close_many_tunnels": "Além disso, serão fechados {n} túneis abertos."
+    "close_many_tunnels": "Além disso, serão fechados {n} túneis abertos.",
+    "broadcast_exclude": "Excluir da difusão"
   },
   "transcript": {
     "title": "Exportar transcrição",
@@ -2731,5 +2733,63 @@
     "copy_markdown": "Copiar como Markdown",
     "select_all": "Selecionar tudo",
     "format": "Formatação"
+  },
+  "clusters": {
+    "section_title": "Clusters",
+    "section_label": "Clusters de conexões",
+    "new": "Novo cluster…",
+    "row_title": "Abrir juntas as {n} conexões de «{name}»",
+    "row_empty": "Nenhuma conexão de «{name}» existe neste dispositivo",
+    "row_more": "Mais ações de «{name}»",
+    "menu_label": "Ações do cluster",
+    "menu_open": "Abrir",
+    "menu_open_broadcast": "Abrir com a difusão ativada",
+    "menu_open_no_broadcast": "Abrir sem difusão",
+    "menu_edit": "Editar…",
+    "menu_rename": "Renomear…",
+    "menu_delete": "Eliminar",
+    "ctx_create_static": "Criar um cluster com a seleção…",
+    "ctx_create_one": "Criar um cluster com esta conexão…",
+    "ctx_create_many": "Criar um cluster com as {n} conexões selecionadas…",
+    "title_new": "Novo cluster",
+    "title_edit": "Editar cluster",
+    "close": "Fechar",
+    "name": "Nome",
+    "name_ph": "Servidores web",
+    "members": "Conexões",
+    "filter_ph": "Filtrar conexões…",
+    "selected": "Escolhidas: {n} de {max} no máximo",
+    "missing": "Conexões do cluster que não existem neste dispositivo: {n}. São mantidas e ignoradas ao abri-lo.",
+    "layout": "Disposição",
+    "layout_grid": "Grelha",
+    "layout_columns": "Colunas",
+    "layout_rows": "Linhas",
+    "broadcast": "Ativar a difusão do teclado ao abri-lo",
+    "broadcast_hint": "O que escrever numa sessão é enviado para todas as do cluster. Pode retirar uma sessão da difusão na etiqueta do seu painel ou no menu do seu separador.",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "err_name": "Dê um nome ao cluster.",
+    "err_members": "Escolha pelo menos uma conexão.",
+    "err_too_many": "Um cluster admite no máximo {max} conexões.",
+    "no_matches": "Nenhuma conexão corresponde ao filtro.",
+    "no_connections": "Ainda não há conexões guardadas.",
+    "rename_title": "Renomear cluster",
+    "rename_message": "Novo nome para «{name}».",
+    "rename_submit": "Renomear",
+    "delete_title": "Eliminar cluster",
+    "delete_confirm": "Eliminar o cluster «{name}»? As suas conexões não são apagadas.",
+    "delete_submit": "Eliminar",
+    "toast_created": "Cluster «{name}» criado",
+    "toast_deleted": "Cluster «{name}» eliminado",
+    "toast_empty": "Nenhuma conexão de «{name}» existe neste dispositivo.",
+    "toast_none_opened": "Não foi aberta nenhuma conexão de «{name}».",
+    "toast_partial": "«{name}»: abertas {opened} de {total} conexões.",
+    "limit_clusters": "Já tem o máximo de {max} clusters."
+  },
+  "broadcast": {
+    "chip_on": "Difusão",
+    "chip_excluded": "Excluída",
+    "chip_exclude_title": "Excluir esta sessão da difusão",
+    "chip_include_title": "Voltar a incluir esta sessão na difusão"
   }
 }

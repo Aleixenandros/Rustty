@@ -16,6 +16,7 @@
  * @property {"activity"|"important"|"disconnect"|null} [unread] Aviso sin ver en una pestaña que no es la activa.
  * @property {boolean} [readOnly] Solo lectura.
  * @property {boolean} [broadcast] Recibe la entrada difundida a varias panes.
+ * @property {boolean} [broadcastExcluded] Excluida de la difusión encendida en su vista.
  * @property {boolean} [isPrivate] Sesión privada.
  * @property {boolean} [pinned] Anclada al principio de la barra.
  */
@@ -45,6 +46,7 @@ export function tabStateKeys(input) {
   else if (input.unread === "disconnect" && status !== "tab_state.disconnected") keys.push("tab_state.disconnected");
   if (input.readOnly) keys.push("tab_state.read_only");
   if (input.broadcast) keys.push("tab_state.broadcast");
+  else if (input.broadcastExcluded) keys.push("tab_state.broadcast_excluded");
   if (input.isPrivate) keys.push("tab_state.private");
   if (input.pinned) keys.push("tab_state.pinned");
   return keys;
@@ -71,6 +73,7 @@ export function tabStateFromClasses(tabClasses, dotClasses) {
     unread,
     readOnly: tab.has("is-read-only"),
     broadcast: tab.has("is-broadcasting"),
+    broadcastExcluded: tab.has("is-broadcast-excluded"),
     isPrivate: tab.has("is-private"),
     pinned: tab.has("is-pinned"),
   };

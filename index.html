@@ -197,6 +197,19 @@
             <button class="btn-link" id="btn-first-import" data-i18n="sidebar.empty_import">Importar de otro cliente…</button>
           </div>
         </div>
+        <!-- Clusters guardados: grupos de conexiones que se abren juntas en una
+             vista dividida. Solo aparece cuando hay alguno. -->
+        <section id="sidebar-clusters" class="sidebar-clusters hidden" data-i18n-aria-label="clusters.section_label" aria-label="Clusters de conexiones">
+          <div class="sidebar-clusters-head">
+            <button type="button" id="sidebar-clusters-toggle" class="sidebar-clusters-toggle" aria-expanded="true" aria-controls="sidebar-clusters-list">
+              <svg class="ctx-icon-svg sidebar-clusters-chevron" aria-hidden="true"><use href="#ci-chevron"/></svg>
+              <span data-i18n="clusters.section_title">Clusters</span>
+              <span id="sidebar-clusters-count" class="sidebar-clusters-count" aria-hidden="true"></span>
+            </button>
+            <button type="button" id="sidebar-clusters-add" class="sidebar-clusters-add" data-i18n-title="clusters.new" data-i18n-aria-label="clusters.new" title="Nuevo cluster…" aria-label="Nuevo cluster…"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-plus"/></svg></button>
+          </div>
+          <ul id="sidebar-clusters-list" class="sidebar-clusters-list"></ul>
+        </section>
         <!-- Píldora de ruta: por dónde salen las conexiones nuevas (salto activo). -->
         <div class="sidebar-route hidden" id="sidebar-route">
           <button type="button" id="sidebar-route-pill" class="sidebar-route-pill" aria-haspopup="menu" aria-expanded="false">
@@ -649,6 +662,9 @@
       <button class="ctx-item ctx-conn-only hidden" data-ctx="bulk-edit-selection" id="ctx-bulk-edit-selection">
         <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-sliders"/></svg></span><span id="ctx-bulk-edit-selection-label" data-i18n="bulk_edit.ctx_selection_static">Editar las conexiones seleccionadas…</span>
       </button>
+      <button class="ctx-item ctx-conn-only hidden" data-ctx="create-cluster" id="ctx-create-cluster">
+        <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-grid"/></svg></span><span id="ctx-create-cluster-label" data-i18n="clusters.ctx_create_static">Crear un cluster con la selección…</span>
+      </button>
       <button class="ctx-item ctx-conn-only hidden" data-ctx="duplicate-conn">
         <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-duplicate"/></svg></span><span data-i18n="ctx.duplicate">Duplicar</span>
       </button>
@@ -861,6 +877,10 @@
       </button>
       <button class="ctx-item tabctx-read-only hidden" data-tabctx="toggle-read-only">
         <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-lock"/></svg></span><span data-i18n="tabctx.read_only">Solo lectura</span>
+      </button>
+      <!-- Vista dividida: sacar la sesión de la difusión del teclado (o volver a meterla) -->
+      <button class="ctx-item tabctx-broadcast-exclude hidden" data-tabctx="toggle-broadcast-exclude">
+        <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-broadcast"/></svg></span><span data-i18n="tabctx.broadcast_exclude">Excluir de la difusión</span>
       </button>
       <!-- Solo en el RDP integrado: el submenú lo rellena showTabContextMenu -->
       <div class="ctx-item ctx-has-submenu tabctx-rdp-res hidden" id="tabctx-rdp-res" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-labelledby="tabctx-rdp-res-label">
@@ -2303,6 +2323,53 @@
          Lo rellena `showTextContextMenu`; vive fuera de #app para seguir activo
          con un diálogo abierto (el editor de notas). -->
     <div id="text-context-menu" class="ctx-menu hidden" role="menu" data-i18n-aria-label="text_menu.label" aria-label="Edición de texto"></div>
+    <div id="cluster-menu" class="hidden" role="menu" data-i18n-aria-label="clusters.menu_label" aria-label="Acciones del cluster"></div>
+
+    <!-- Crear o editar un cluster de conexiones -->
+    <div id="cluster-edit-overlay" class="hidden">
+      <div id="cluster-edit-modal" role="dialog" aria-modal="true" aria-labelledby="cluster-edit-title">
+        <div class="modal-header">
+          <h2 id="cluster-edit-title" data-i18n="clusters.title_new">Nuevo cluster</h2>
+          <button type="button" class="btn-icon" id="btn-cluster-edit-close" data-i18n-aria-label="clusters.close" aria-label="Cerrar"><svg class="icon-x-svg" aria-hidden="true"><use href="#ci-x"/></svg></button>
+        </div>
+        <form id="cluster-edit-form" autocomplete="off" novalidate>
+          <div class="form-group">
+            <label for="cluster-edit-name" data-i18n="clusters.name">Nombre</label>
+            <input id="cluster-edit-name" type="text" maxlength="80" spellcheck="false" data-i18n-placeholder="clusters.name_ph" placeholder="Servidores web" />
+          </div>
+          <div class="form-group">
+            <div class="cluster-members-head">
+              <label for="cluster-edit-filter" data-i18n="clusters.members">Conexiones</label>
+              <span id="cluster-edit-selected" class="cluster-members-selected" aria-live="polite"></span>
+            </div>
+            <input id="cluster-edit-filter" type="search" spellcheck="false" data-i18n-placeholder="clusters.filter_ph" placeholder="Filtrar conexiones…" />
+            <ul id="cluster-edit-members" class="cluster-members-list" data-i18n-aria-label="clusters.members" aria-label="Conexiones"></ul>
+            <p id="cluster-edit-missing" class="form-hint hidden"></p>
+          </div>
+          <div class="form-group">
+            <label for="cluster-edit-layout" data-i18n="clusters.layout">Disposición</label>
+            <select id="cluster-edit-layout">
+              <option value="grid" data-i18n="clusters.layout_grid">Rejilla</option>
+              <option value="columns" data-i18n="clusters.layout_columns">Columnas</option>
+              <option value="rows" data-i18n="clusters.layout_rows">Filas</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input id="cluster-edit-broadcast" type="checkbox" aria-describedby="cluster-edit-broadcast-hint" />
+              <span data-i18n="clusters.broadcast">Activar la difusión del teclado al abrirlo</span>
+            </label>
+            <p class="form-hint" id="cluster-edit-broadcast-hint" data-i18n="clusters.broadcast_hint">Lo que escribas en una sesión se enviará a todas las del cluster. Puedes sacar una sesión de la difusión desde la etiqueta de su panel o desde el menú de su pestaña.</p>
+          </div>
+          <p id="cluster-edit-error" class="form-error hidden" role="alert"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" id="btn-cluster-edit-cancel" data-i18n="clusters.cancel">Cancelar</button>
+            <button type="submit" class="btn-primary" id="btn-cluster-edit-save" data-i18n="clusters.save">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <div id="route-menu" class="hidden" role="menu" data-i18n-aria-label="jump.pill_label" aria-label="Ruta de las conexiones nuevas"></div>
 
     <!-- Selector «Elegir conexión…»: salto activo y «Conectar a través de». -->

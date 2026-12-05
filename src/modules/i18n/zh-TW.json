@@ -801,7 +801,8 @@
     "read_only": "唯讀",
     "broadcast": "接收廣播輸入",
     "private": "私密工作階段",
-    "pinned": "已釘選"
+    "pinned": "已釘選",
+    "broadcast_excluded": "已排除在廣播之外"
   },
   "tabctx": {
     "duplicate": "複製分頁",
@@ -850,7 +851,8 @@
     "close_many_msg_one": "要關閉的分頁中有一個連線仍在使用中。要繼續並中斷連線嗎？",
     "close_many_msg": "要關閉的分頁中有 {n} 個使用中的連線。要繼續並中斷連線嗎？",
     "close_many_tunnels_one": "另外還會關閉 1 個開啟的通道。",
-    "close_many_tunnels": "另外還會關閉 {n} 個開啟的通道。"
+    "close_many_tunnels": "另外還會關閉 {n} 個開啟的通道。",
+    "broadcast_exclude": "排除在廣播之外"
   },
   "transcript": {
     "title": "匯出文字記錄",
@@ -2731,5 +2733,63 @@
     "copy_markdown": "複製為 Markdown",
     "select_all": "全選",
     "format": "格式"
+  },
+  "clusters": {
+    "section_title": "叢集",
+    "section_label": "連線叢集",
+    "new": "新增叢集…",
+    "row_title": "一起開啟「{name}」的 {n} 個連線",
+    "row_empty": "「{name}」的連線在此裝置上都不存在",
+    "row_more": "「{name}」的更多動作",
+    "menu_label": "叢集動作",
+    "menu_open": "開啟",
+    "menu_open_broadcast": "開啟並啟用廣播",
+    "menu_open_no_broadcast": "開啟但不廣播",
+    "menu_edit": "編輯…",
+    "menu_rename": "重新命名…",
+    "menu_delete": "刪除",
+    "ctx_create_static": "以選取項目建立叢集…",
+    "ctx_create_one": "以此連線建立叢集…",
+    "ctx_create_many": "以選取的 {n} 個連線建立叢集…",
+    "title_new": "新增叢集",
+    "title_edit": "編輯叢集",
+    "close": "關閉",
+    "name": "名稱",
+    "name_ph": "網頁伺服器",
+    "members": "連線",
+    "filter_ph": "篩選連線…",
+    "selected": "已選：{n}，最多 {max}",
+    "missing": "叢集中有 {n} 個連線不存在於此裝置。它們會保留，開啟時略過。",
+    "layout": "版面配置",
+    "layout_grid": "格狀",
+    "layout_columns": "直欄",
+    "layout_rows": "橫列",
+    "broadcast": "開啟時啟用鍵盤廣播",
+    "broadcast_hint": "在一個工作階段輸入的內容會傳送到叢集的所有工作階段。可從窗格的標籤或分頁選單將工作階段移出廣播。",
+    "cancel": "取消",
+    "save": "儲存",
+    "err_name": "請為叢集命名。",
+    "err_members": "請至少選擇一個連線。",
+    "err_too_many": "一個叢集最多可容納 {max} 個連線。",
+    "no_matches": "沒有符合篩選條件的連線。",
+    "no_connections": "尚無已儲存的連線。",
+    "rename_title": "重新命名叢集",
+    "rename_message": "「{name}」的新名稱。",
+    "rename_submit": "重新命名",
+    "delete_title": "刪除叢集",
+    "delete_confirm": "要刪除叢集「{name}」嗎？其中的連線不會被刪除。",
+    "delete_submit": "刪除",
+    "toast_created": "已建立叢集「{name}」",
+    "toast_deleted": "已刪除叢集「{name}」",
+    "toast_empty": "「{name}」的連線在此裝置上都不存在。",
+    "toast_none_opened": "「{name}」沒有開啟任何連線。",
+    "toast_partial": "「{name}」：已開啟 {total} 個連線中的 {opened} 個。",
+    "limit_clusters": "叢集數量已達上限 {max} 個。"
+  },
+  "broadcast": {
+    "chip_on": "廣播",
+    "chip_excluded": "已排除",
+    "chip_exclude_title": "將此工作階段排除在廣播之外",
+    "chip_include_title": "將此工作階段重新加入廣播"
   }
 }

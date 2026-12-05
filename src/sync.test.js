@@ -491,6 +491,37 @@ describe("preferencias resueltas por clave", () => {
     expect(summary.prefsSkippedNewerLocal).toBe(true);
   });
 
+  it("un equipo sin clusters no los envía: no puede pisar los de la nube", async () => {
+    // Equipo con una edición reciente de otra clave (T7) y sin clusters: la
+    // clave no viaja, así que los clusters creados en otro equipo en T5 ganan.
+    const prefs = { theme: "nord", _prefsUpdatedAt: T7 };
+    const state = await buildSyncState({ profiles: [], prefs, deviceId: "b", selective: { prefs: true }, credsCatalog: [] });
+    expect(state.items["pref:connectionClusters"]).toBeUndefined();
+    // En el bundle queda `undefined`, que el JSON del envío no lleva.
+    expect(JSON.parse(JSON.stringify(state.items["prefs:bundle"].data))).not.toHaveProperty("connectionClusters");
+
+    const clusters = [{ id: "c1", name: "Web", members: ["p1", "p2"], broadcast: true, layout: "grid" }];
+    const merged = {
+      items: {
+        ...keyed("a"),
+        "pref:connectionClusters": { data: { value: clusters }, updated_at: T5, device_id: "a" },
+      },
+    };
+    const summary = await applyMergedState(merged, { profiles: [], prefs, deviceId: "b" });
+    expect(prefs.connectionClusters).toEqual(clusters);
+    expect(summary.prefsChanged).toBe(true);
+  });
+
+  it("crear un cluster lo envía como pref:connectionClusters con su fecha", async () => {
+    const prefs = { theme: "nord", _prefsUpdatedAt: T5 };
+    await buildSyncState({ profiles: [], prefs, deviceId: "a", selective: { prefs: true }, credsCatalog: [] });
+    prefs.connectionClusters = [{ id: "c1", name: "Web", members: ["p1"], broadcast: false, layout: "grid" }];
+    prefs._prefsUpdatedAt = T6;
+    const state = await buildSyncState({ profiles: [], prefs, deviceId: "a", selective: { prefs: true }, credsCatalog: [] });
+    expect(state.items["pref:connectionClusters"]).toMatchObject({ updated_at: T6 });
+    expect(state.items["pref:theme"].updated_at).toBe(T5);
+  });
+
   it("un estado sin items pref: (backup antiguo) aplica el bundle entero", async () => {
     const prefs = { theme: "nord", fontSize: 13 };
     await applyMergedState(

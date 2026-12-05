@@ -235,6 +235,10 @@ import { rankCommandSuggestions } from "./modules/command-suggest.js";
 import { markdownFormatEdit, MARKDOWN_FORMATS } from "./modules/markdown-format.js";
 import { textMenuEntries, textTargetKind } from "./modules/text-menu.js";
 import { detectedWake, staggerDelays } from "./modules/wake.js";
+import {
+  MAX_CLUSTERS, MAX_CLUSTER_MEMBERS, CLUSTER_LAYOUTS, addCluster, availableMemberCount, broadcastTargets,
+  mergeEditedMembers, normalizeClusters, planClusterOpen, removeCluster, updateCluster, validateClusterDraft,
+} from "./modules/clusters.js";
 import { buildDiagnosticsReport, diagnosticsToMarkdown } from "./modules/diagnostics.js";
 import { STEP_TYPES, makeStep, emptyScript, validateScript } from "./modules/scripts/model.js";
 import { resolveTarget } from "./modules/scripts/targets.js";
@@ -4600,6 +4604,8 @@ function savePrefsFromModal() {
       refreshRouteIndicators();
       refreshWorkspaceLabels();
       updateSidebarSyncStatus();
+      renderSidebarClusters();
+      updateBroadcastClasses();
     });
   }
   // Los snapshots ya no son relevantes: las prefs guardadas son la verdad.
@@ -5467,6 +5473,7 @@ function renderConnectionListInner(container) {
   scheduleTrayQuickLauncherUpdate();
   renderWorkspaceSwitcher();
   renderRoutePill();
+  renderSidebarClusters();
 
   const sidebarQuery = _sidebarSearchQuery.trim();
   if (sidebarQuery) {
@@ -8475,6 +8482,7 @@ function showContextMenu(x, y, type, id = null, folderPath = null, extra = {}) {
   }
 
   updateBulkEditMenuEntries(type, id, folderPath, ctxTarget.workspaceId, isRealFolder);
+  updateClusterMenuEntry(type, id);
 
   const { left: finalX, width } = positionFloatingMenu(menu, x, y);
   // Si el menú queda en la mitad derecha, abrir los submenús hacia la izquierda;
@@ -8512,7 +8520,7 @@ function hideContextMenu() {
 // anillo de foco solo se ve si la apertura fue por teclado, por la heurística de
 // `:focus-visible`); las flechas / Inicio / Fin recorren los ítems visibles; y
 // Tab o Escape cierran devolviendo el foco al elemento que abrió el menú.
-const FLOATING_MENU_IDS = ["context-menu", "tab-context-menu", "sftp-context-menu", "sftp-transfer-menu", "route-menu", "text-context-menu"];
+const FLOATING_MENU_IDS = ["context-menu", "tab-context-menu", "sftp-context-menu", "sftp-transfer-menu", "route-menu", "cluster-menu", "text-context-menu"];
 let menuReturnFocus = null;
 /**
  * Cuándo se cerró por última vez un menú visible. Un diálogo que se abre con
@@ -8694,6 +8702,7 @@ function closeFloatingMenus({ restoreFocus = false } = {}) {
   hideSftpContextMenu();
   hideSftpTransferMenu();
   hideRouteMenu();
+  hideClusterMenu();
   hideTextContextMenu();
   if (restoreFocus && wasOpen && menuReturnFocus && document.contains(menuReturnFocus)) {
     menuReturnFocus.focus();
@@ -9066,6 +9075,9 @@ function handleContextMenuAction(action) {
       break;
     case "delete-folder":
       deleteFolderAndMoveConnections(folderPath, targetWs);
+      break;
+    case "create-cluster":
+      openClusterEditorForSelection(id);
       break;
     case "connect":
       connectProfile(id);
@@ -15324,19 +15336,97 @@ function toggleBroadcast() {
   updateBroadcastClasses();
 }
 
+/**
+ * Excluida temporalmente de la difusión: ni recibe lo que se escribe en las
+ * demás panes ni difunde lo que se escribe en ella. Vive en la sesión (no en
+ * la vista ni en disco), así que una reconexión en su pestaña —que conserva
+ * el objeto de sesión y su id— la mantiene fuera.
+ * @param {any} s
+ */
+function isBroadcastExcluded(s) {
+  return !!s?._broadcastExcluded;
+}
+
+/** Sesiones de la vista que reciben lo que se teclea en `sourceId`. */
+function broadcastTargetsFor(sourceId) {
+  return broadcastTargets(viewSelection, sourceId, (sid) => isBroadcastExcluded(sessions.get(sid)));
+}
+
+/** Puede formar parte de la difusión: terminal propio, no RDP, no solo lectura. */
+function isBroadcastEligible(s) {
+  return !!s && !!s.terminal && s.type !== "rdp" && !isSessionReadOnly(s);
+}
+
+/**
+ * @param {string} sessionId
+ * @param {boolean} on
+ */
+function setSessionBroadcastExcluded(sessionId, on) {
+  const s = sessions.get(sessionId);
+  if (!s) return;
+  if (on) s._broadcastExcluded = true;
+  else delete s._broadcastExcluded;
+  updateBroadcastClasses();
+}
+
+/**
+ * Etiqueta de la pane con la difusión encendida: dice si la sesión recibe la
+ * entrada o está excluida y, con un clic, la saca o la vuelve a meter.
+ * @param {HTMLElement} pane
+ * @param {string} sessionId
+ * @param {"on"|"excluded"|null} state
+ */
+function syncPaneBroadcastChip(pane, sessionId, state) {
+  let chip = pane.querySelector(":scope > .pane-bcast-chip");
+  if (!state) {
+    chip?.remove();
+    return;
+  }
+  if (!(chip instanceof HTMLButtonElement)) {
+    chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "pane-bcast-chip";
+    chip.innerHTML = '<svg class="pane-bcast-chip-icon" aria-hidden="true"><use href="#ci-broadcast"/></svg><span class="pane-bcast-chip-label"></span>';
+    // Sin robar el foco al terminal: el clic solo cambia la exclusión.
+    chip.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
+    chip.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const sid = /** @type {HTMLElement} */ (e.currentTarget).dataset.session || "";
+      setSessionBroadcastExcluded(sid, !isBroadcastExcluded(sessions.get(sid)));
+      sessions.get(activeSessionId)?.terminal?.focus();
+    });
+    pane.appendChild(chip);
+  }
+  chip.dataset.session = sessionId;
+  const excluded = state === "excluded";
+  chip.classList.toggle("is-excluded", excluded);
+  chip.setAttribute("aria-pressed", excluded ? "true" : "false");
+  const label = chip.querySelector(".pane-bcast-chip-label");
+  if (label) label.textContent = excluded ? t("broadcast.chip_excluded") : t("broadcast.chip_on");
+  const hint = excluded ? t("broadcast.chip_include_title") : t("broadcast.chip_exclude_title");
+  chip.title = hint;
+  chip.setAttribute("aria-label", hint);
+}
+
 function updateBroadcastClasses() {
   const on = isBroadcastOn() && viewSelection.length > 1;
   document.querySelectorAll(".terminal-pane").forEach((p) => {
     const sid = p.dataset.session;
     const s = sessions.get(sid);
     // Una pane en solo lectura no recibe la réplica: no se marca como si la recibiera.
-    const eligible = !!s && !!s.terminal && s.type !== "rdp" && viewSelection.includes(sid)
-      && !isSessionReadOnly(s);
-    p.classList.toggle("pane-broadcasting", on && eligible);
+    const eligible = on && isBroadcastEligible(s) && viewSelection.includes(sid);
+    const excluded = eligible && isBroadcastExcluded(s);
+    const receives = eligible && !excluded;
+    p.classList.toggle("pane-broadcasting", receives);
+    p.classList.toggle("pane-broadcast-excluded", excluded);
+    if (p instanceof HTMLElement && sid) syncPaneBroadcastChip(p, sid, receives ? "on" : excluded ? "excluded" : null);
     // La pestaña también lo sabe (solo para la descripción accesible).
     const tab = document.querySelector(`.tab[data-session="${CSS.escape(sid)}"]`);
-    if (tab && tab.classList.contains("is-broadcasting") !== (on && eligible)) {
-      tab.classList.toggle("is-broadcasting", on && eligible);
+    if (tab && (tab.classList.contains("is-broadcasting") !== receives
+      || tab.classList.contains("is-broadcast-excluded") !== excluded)) {
+      tab.classList.toggle("is-broadcasting", receives);
+      tab.classList.toggle("is-broadcast-excluded", excluded);
       updateTabStateText(tab);
     }
   });
@@ -16483,8 +16573,9 @@ function handleTerminalInput(sessionObj, data) {
   captureCommandKeystroke(sessionObj, data);
   feedScriptRecorderInput(sessionObj, data);
   if (isBroadcastOn() && viewSelection.includes(sessionObj.id) && viewSelection.length > 1) {
-    // Las réplicas se saltan en silencio las panes en solo lectura.
-    viewSelection.forEach((sid) => {
+    // Las réplicas se saltan en silencio las panes en solo lectura, y las
+    // excluidas de la difusión ni reciben ni difunden.
+    broadcastTargetsFor(sessionObj.id).forEach((sid) => {
       sendTerminalInput(sessions.get(sid), data, { origin: sid === sessionObj.id ? "user" : "broadcast" });
     });
   } else {
@@ -19859,6 +19950,494 @@ function openTrashModal() {
   if (retention) retention.value = String(trashRetentionDays());
   renderTrashModalList();
   overlay.classList.remove("hidden");
+}
+
+// ─── Clusters guardados de conexiones ────────────────────────────────────────
+// Grupos con nombre de perfiles que se abren juntos en una vista dividida, con
+// la difusión del teclado encendida si el cluster lo pide (por defecto, no).
+// El modelo y el plan de apertura viven en `modules/clusters.js`; aquí, la
+// sección de la barra lateral, su menú, el diálogo y la apertura real.
+//
+// Se guardan en `prefs.connectionClusters` y viajan por la sincronización como
+// `pref:connectionClusters`. Leer no escribe nunca (ver el módulo): solo una
+// edición del usuario fecha el bundle.
+
+const CLUSTERS_COLLAPSED_KEY = "rustty-sidebar-clusters-collapsed";
+/** Cluster que tiene abierto el menú. */
+let clusterMenuTargetId = null;
+/** Cluster que se está abriendo (evita una segunda apertura en paralelo). */
+let clusterOpeningId = null;
+/**
+ * Estado del diálogo: cluster que se edita (`null` = nuevo), miembros de
+ * antes y marcados en el orden en que se marcaron.
+ * @type {{ clusterId: string | null, previous: string[], checked: string[] } | null}
+ */
+let clusterEditor = null;
+
+function getClusters() {
+  return normalizeClusters(prefs.connectionClusters);
+}
+
+/** Guarda la lista tras una edición del usuario: fecha, guarda, repinta y sincroniza. */
+function commitClusters(list) {
+  prefs.connectionClusters = list;
+  prefs._prefsUpdatedAt = new Date().toISOString();
+  savePrefs();
+  renderSidebarClusters();
+  scheduleProfileAutoSync();
+}
+
+function clustersCollapsed() {
+  try { return localStorage.getItem(CLUSTERS_COLLAPSED_KEY) === "1"; } catch { return false; }
+}
+
+/** Icono del sprite `#ctx-icons` para una fila (SVG sin texto). */
+function clusterSpriteIcon(className, symbol) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", className);
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#${symbol}`);
+  svg.appendChild(use);
+  return svg;
+}
+
+function renderSidebarClusters() {
+  const section = document.getElementById("sidebar-clusters");
+  const list = document.getElementById("sidebar-clusters-list");
+  if (!section || !list) return;
+  const clusters = getClusters();
+  section.classList.toggle("hidden", clusters.length === 0);
+  const collapsed = clustersCollapsed();
+  section.classList.toggle("is-collapsed", collapsed);
+  document.getElementById("sidebar-clusters-toggle")?.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  const count = document.getElementById("sidebar-clusters-count");
+  if (count) count.textContent = clusters.length ? String(clusters.length) : "";
+  list.replaceChildren();
+  for (const cluster of clusters) {
+    const available = availableMemberCount(cluster, profiles);
+    const li = document.createElement("li");
+    li.className = "cluster-item";
+    li.dataset.clusterId = cluster.id;
+    li.classList.toggle("is-opening", cluster.id === clusterOpeningId);
+
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "cluster-row";
+    row.dataset.clusterAction = "open";
+    row.title = available
+      ? t("clusters.row_title", { name: cluster.name, n: available })
+      : t("clusters.row_empty", { name: cluster.name });
+    row.disabled = available === 0;
+    const name = document.createElement("span");
+    name.className = "cluster-row-name";
+    name.textContent = cluster.name;
+    row.append(clusterSpriteIcon("ctx-icon-svg cluster-row-icon", "ci-grid"), name);
+    if (cluster.broadcast) row.appendChild(clusterSpriteIcon("ctx-icon-svg cluster-row-bcast", "ci-broadcast"));
+    const n = document.createElement("span");
+    n.className = "cluster-row-count";
+    n.textContent = String(available);
+    row.appendChild(n);
+
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "cluster-row-more";
+    more.dataset.clusterAction = "menu";
+    more.setAttribute("aria-haspopup", "menu");
+    more.setAttribute("aria-expanded", "false");
+    more.setAttribute("aria-label", t("clusters.row_more", { name: cluster.name }));
+    more.title = t("clusters.row_more", { name: cluster.name });
+    more.appendChild(clusterSpriteIcon("ctx-icon-svg", "ci-more"));
+
+    li.append(row, more);
+    list.appendChild(li);
+  }
+}
+
+/** Etiqueta de «Crear un cluster…» en el menú de una conexión. */
+function updateClusterMenuEntry(type, id) {
+  const label = document.getElementById("ctx-create-cluster-label");
+  if (!label || type !== "connection" || !id) return;
+  const selected = selectedExistingProfileIds();
+  const n = selected.includes(id) && selected.length > 1 ? selected.length : 1;
+  label.textContent = n > 1 ? t("clusters.ctx_create_many", { n }) : t("clusters.ctx_create_one");
+}
+
+/** «Crear un cluster con la selección…»: la selección múltiple o la conexión pulsada. */
+function openClusterEditorForSelection(targetId) {
+  const selected = selectedExistingProfileIds();
+  const ids = targetId && selected.includes(targetId) && selected.length > 1
+    ? selected
+    : [targetId].filter((id) => id && profiles.some((p) => p.id === id));
+  openClusterEditor({ members: ids });
+}
+
+/**
+ * @param {{ clusterId?: string | null, members?: string[] }} [opts]
+ */
+function openClusterEditor({ clusterId = null, members = [] } = {}) {
+  const overlay = document.getElementById("cluster-edit-overlay");
+  if (!overlay) return;
+  closeFloatingMenus();
+  const cluster = clusterId ? getClusters().find((c) => c.id === clusterId) : null;
+  if (clusterId && !cluster) return;
+  if (!cluster && getClusters().length >= MAX_CLUSTERS) {
+    toast(t("clusters.limit_clusters", { max: MAX_CLUSTERS }), "warning");
+    return;
+  }
+  const previous = cluster ? [...cluster.members] : [];
+  const existing = new Set(profiles.map((p) => p.id));
+  clusterEditor = {
+    clusterId: cluster ? cluster.id : null,
+    previous,
+    checked: [...new Set(cluster ? cluster.members : members)].filter((id) => existing.has(id)),
+  };
+  document.getElementById("cluster-edit-title").textContent = cluster ? t("clusters.title_edit") : t("clusters.title_new");
+  document.getElementById("cluster-edit-name").value = cluster?.name || "";
+  document.getElementById("cluster-edit-filter").value = "";
+  document.getElementById("cluster-edit-layout").value = cluster?.layout || CLUSTER_LAYOUTS[0];
+  document.getElementById("cluster-edit-broadcast").checked = cluster?.broadcast === true;
+  const missing = previous.filter((id) => !existing.has(id)).length;
+  const missingEl = document.getElementById("cluster-edit-missing");
+  if (missingEl) {
+    missingEl.classList.toggle("hidden", missing === 0);
+    missingEl.textContent = missing ? t("clusters.missing", { n: missing }) : "";
+  }
+  showClusterEditorError("");
+  renderClusterEditorMembers();
+  overlay.classList.remove("hidden");
+}
+
+function closeClusterEditor() {
+  document.getElementById("cluster-edit-overlay")?.classList.add("hidden");
+  clusterEditor = null;
+}
+
+function showClusterEditorError(text) {
+  const el = document.getElementById("cluster-edit-error");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("hidden", !text);
+}
+
+function updateClusterEditorCount() {
+  const el = document.getElementById("cluster-edit-selected");
+  if (el && clusterEditor) el.textContent = t("clusters.selected", { n: clusterEditor.checked.length, max: MAX_CLUSTER_MEMBERS });
+}
+
+/** Lista de conexiones del diálogo, filtrada por nombre, host o usuario. */
+function renderClusterEditorMembers() {
+  const list = document.getElementById("cluster-edit-members");
+  if (!list || !clusterEditor) return;
+  const query = (document.getElementById("cluster-edit-filter")?.value || "").trim().toLocaleLowerCase();
+  const checked = new Set(clusterEditor.checked);
+  const sorted = [...profiles].sort((a, b) => jumpProfileName(a).localeCompare(jumpProfileName(b)));
+  const shown = query
+    ? sorted.filter((p) => `${jumpProfileName(p)} ${jumpProfileTarget(p)}`.toLocaleLowerCase().includes(query))
+    : sorted;
+  const multiWs = (prefs.workspaces || []).length > 1;
+  list.replaceChildren();
+  for (const p of shown) {
+    const li = document.createElement("li");
+    const label = document.createElement("label");
+    label.className = "cluster-member";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = p.id;
+    cb.checked = checked.has(p.id);
+    const text = document.createElement("span");
+    text.className = "cluster-member-text";
+    const nameEl = document.createElement("span");
+    nameEl.className = "cluster-member-name";
+    nameEl.textContent = jumpProfileName(p);
+    const sub = document.createElement("span");
+    sub.className = "cluster-member-sub";
+    const wsName = multiWs ? (prefs.workspaces.find((w) => w.id === profileWorkspaceId(p))?.name || "") : "";
+    sub.textContent = [jumpProfileTarget(p), wsName].filter(Boolean).join(" · ");
+    text.append(nameEl, sub);
+    label.append(cb, text);
+    li.appendChild(label);
+    list.appendChild(li);
+  }
+  if (!shown.length) {
+    const li = document.createElement("li");
+    li.className = "cluster-members-empty";
+    li.textContent = profiles.length ? t("clusters.no_matches") : t("clusters.no_connections");
+    list.appendChild(li);
+  }
+  updateClusterEditorCount();
+}
+
+function saveClusterEditor() {
+  if (!clusterEditor) return;
+  const name = document.getElementById("cluster-edit-name")?.value || "";
+  const layout = document.getElementById("cluster-edit-layout")?.value;
+  const broadcast = !!document.getElementById("cluster-edit-broadcast")?.checked;
+  const existingIds = profiles.map((p) => p.id);
+  // El tope se comprueba con todo lo que quedaría (marcados + los que no
+  // existen aquí), antes de acotar: no se poda en silencio.
+  const exists = new Set(existingIds);
+  const wouldKeep = [...clusterEditor.previous.filter((id) => !exists.has(id)), ...clusterEditor.checked];
+  const problem = validateClusterDraft({ name, members: wouldKeep });
+  if (problem) {
+    showClusterEditorError(problem === "name" ? t("clusters.err_name")
+      : problem === "members" ? t("clusters.err_members")
+        : t("clusters.err_too_many", { max: MAX_CLUSTER_MEMBERS }));
+    if (problem === "name") document.getElementById("cluster-edit-name")?.focus();
+    return;
+  }
+  const members = mergeEditedMembers(clusterEditor.previous, clusterEditor.checked, existingIds);
+  const draft = { name, members, layout, broadcast };
+  if (clusterEditor.clusterId) {
+    const { list, changed } = updateCluster(getClusters(), clusterEditor.clusterId, draft);
+    closeClusterEditor();
+    if (changed) commitClusters(list);
+    return;
+  }
+  const { list, cluster } = addCluster(getClusters(), draft, () => `cl-${crypto.randomUUID()}`);
+  closeClusterEditor();
+  if (!cluster) return;
+  // Una sección plegada no escondería el cluster recién creado.
+  try { localStorage.removeItem(CLUSTERS_COLLAPSED_KEY); } catch {}
+  commitClusters(list);
+  toast(t("clusters.toast_created", { name: cluster.name }), "success");
+}
+
+async function renameCluster(clusterId) {
+  const cluster = getClusters().find((c) => c.id === clusterId);
+  if (!cluster) return;
+  const result = await promptCredential({
+    title: t("clusters.rename_title"),
+    message: t("clusters.rename_message", { name: cluster.name }),
+    label: t("clusters.name"),
+    submitLabel: t("clusters.rename_submit"),
+    inputType: "text",
+    initialValue: cluster.name,
+  });
+  if (!result) return;
+  if (!String(result.value || "").trim()) {
+    toast(t("clusters.err_name"), "warning");
+    return;
+  }
+  const { list, changed } = updateCluster(getClusters(), clusterId, { name: result.value });
+  if (changed) commitClusters(list);
+}
+
+async function deleteCluster(clusterId) {
+  const cluster = getClusters().find((c) => c.id === clusterId);
+  if (!cluster) return;
+  const ok = await confirmThemed({
+    title: t("clusters.delete_title"),
+    message: t("clusters.delete_confirm", { name: cluster.name }),
+    submitLabel: t("clusters.delete_submit"),
+    danger: true,
+  });
+  if (!ok) return;
+  const { list, removed } = removeCluster(getClusters(), clusterId);
+  if (!removed) return;
+  commitClusters(list);
+  toast(t("clusters.toast_deleted", { name: removed.name }), "success");
+}
+
+function hideClusterMenu() {
+  noteFloatingMenuHidden("cluster-menu");
+  document.getElementById("cluster-menu")?.classList.add("hidden");
+  document.querySelectorAll('.cluster-row-more[aria-expanded="true"]')
+    .forEach((b) => b.setAttribute("aria-expanded", "false"));
+  clusterMenuTargetId = null;
+}
+
+/**
+ * @param {string} clusterId
+ * @param {number} x
+ * @param {number} y
+ * @param {HTMLElement | null} [opener]
+ */
+function showClusterMenu(clusterId, x, y, opener = null) {
+  const menu = document.getElementById("cluster-menu");
+  const cluster = getClusters().find((c) => c.id === clusterId);
+  if (!menu || !cluster) return;
+  closeFloatingMenus();
+  clusterMenuTargetId = clusterId;
+  menu.replaceChildren();
+  const canOpen = availableMemberCount(cluster, profiles) > 0;
+  const item = (action, label, icon, danger = false) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = danger ? "ctx-item danger" : "ctx-item";
+    btn.setAttribute("role", "menuitem");
+    btn.dataset.clusterMenu = action;
+    if ((action === "open" || action === "open-alt") && !canOpen) btn.disabled = true;
+    const iconEl = document.createElement("span");
+    iconEl.className = "ctx-icon";
+    iconEl.appendChild(clusterSpriteIcon("ctx-icon-svg", icon));
+    const text = document.createElement("span");
+    text.textContent = label;
+    btn.append(iconEl, text);
+    menu.appendChild(btn);
+  };
+  item("open", t("clusters.menu_open"), "ci-play");
+  item("open-alt", cluster.broadcast ? t("clusters.menu_open_no_broadcast") : t("clusters.menu_open_broadcast"), "ci-broadcast");
+  menu.appendChild(menuSeparator());
+  item("edit", t("clusters.menu_edit"), "ci-sliders");
+  item("rename", t("clusters.menu_rename"), "ci-edit");
+  menu.appendChild(menuSeparator());
+  item("delete", t("clusters.menu_delete"), "ci-trash", true);
+  positionFloatingMenu(menu, x, y);
+  opener?.setAttribute("aria-expanded", "true");
+  onFloatingMenuOpened(menu);
+}
+
+/** @param {string} action */
+function handleClusterMenuAction(action) {
+  const id = clusterMenuTargetId;
+  const cluster = id ? getClusters().find((c) => c.id === id) : null;
+  hideClusterMenu();
+  if (!cluster) return;
+  if (action === "open") openCluster(cluster.id);
+  else if (action === "open-alt") openCluster(cluster.id, { broadcast: !cluster.broadcast });
+  else if (action === "edit") openClusterEditor({ clusterId: cluster.id });
+  else if (action === "rename") renameCluster(cluster.id);
+  else if (action === "delete") deleteCluster(cluster.id);
+}
+
+/**
+ * Sesión abierta de un perfil con su identidad principal: la misma que
+ * reutilizaría `connectProfile` en vez de abrir otra.
+ * @param {string} profileId
+ */
+function liveSessionIdForProfile(profileId) {
+  for (const [sid, s] of sessions) {
+    if (s.profileId === profileId && s.status !== "closed" && !s.credentialId) {
+      return tmuxRootRedirect(s) || sid;
+    }
+  }
+  return null;
+}
+
+/**
+ * Abre las conexiones de un cluster (reutiliza las que ya estén abiertas) y
+ * las pone juntas en una vista dividida con la disposición del cluster. La
+ * difusión sigue la opción del cluster salvo que se pida lo contrario.
+ * @param {string} clusterId
+ * @param {{ broadcast?: boolean | null }} [opts]
+ */
+async function openCluster(clusterId, { broadcast = null } = {}) {
+  const cluster = getClusters().find((c) => c.id === clusterId);
+  if (!cluster || clusterOpeningId) return;
+  closeFloatingMenus();
+  const plan = planClusterOpen(cluster, profiles);
+  if (!plan.profileIds.length) {
+    toast(t("clusters.toast_empty", { name: cluster.name }), "warning");
+    return;
+  }
+  clusterOpeningId = cluster.id;
+  renderSidebarClusters();
+  /** @type {string[]} */
+  const opened = [];
+  try {
+    // Una a una: las credenciales, huellas y preguntas `${ask:}` de cada
+    // conexión se piden en orden, no todas encima a la vez.
+    for (const profileId of plan.profileIds) {
+      let sid = liveSessionIdForProfile(profileId);
+      if (!sid) {
+        try {
+          await connectProfile(profileId);
+        } catch (err) {
+          console.error("[clusters] open", profileId, err);
+        }
+        sid = liveSessionIdForProfile(profileId);
+      }
+      if (sid && sessions.has(sid) && !opened.includes(sid)) opened.push(sid);
+    }
+  } finally {
+    clusterOpeningId = null;
+    renderSidebarClusters();
+  }
+  if (!opened.length) {
+    toast(t("clusters.toast_none_opened", { name: cluster.name }), "warning");
+    return;
+  }
+  quickSelect.cancel();
+  viewSelection = opened;
+  activeSessionId = opened[0];
+  if (opened.length > 1) {
+    viewLayouts.set(viewKey(), plan.layout);
+    viewRatios.delete(viewKey());
+    broadcastViews.set(viewKey(), broadcast ?? plan.broadcast);
+  }
+  clearTabActivity(activeSessionId);
+  renderView();
+  updateLayoutBarActive();
+  updateStatusBar();
+  syncSidebarToActiveSession();
+  const total = plan.profileIds.length + plan.missing;
+  if (opened.length < total) {
+    toast(t("clusters.toast_partial", { opened: opened.length, total, name: cluster.name }), "warning");
+  }
+}
+
+function initClusters() {
+  document.getElementById("sidebar-clusters-toggle")?.addEventListener("click", () => {
+    try { localStorage.setItem(CLUSTERS_COLLAPSED_KEY, clustersCollapsed() ? "0" : "1"); } catch {}
+    renderSidebarClusters();
+  });
+  document.getElementById("sidebar-clusters-add")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openClusterEditor();
+  });
+  const list = document.getElementById("sidebar-clusters-list");
+  list?.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest("[data-cluster-action]") : null;
+    const id = btn?.closest(".cluster-item")?.dataset.clusterId;
+    if (!btn || !id) return;
+    e.stopPropagation();
+    if (btn.dataset.clusterAction === "open") {
+      openCluster(id);
+      return;
+    }
+    const menu = document.getElementById("cluster-menu");
+    if (menu && !menu.classList.contains("hidden") && clusterMenuTargetId === id) {
+      hideClusterMenu();
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    showClusterMenu(id, r.left, r.bottom + 2, btn);
+  });
+  list?.addEventListener("contextmenu", (e) => {
+    const id = e.target instanceof Element ? e.target.closest(".cluster-item")?.dataset.clusterId : null;
+    if (!id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showClusterMenu(id, e.clientX, e.clientY);
+  });
+  document.getElementById("cluster-menu")?.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest("[data-cluster-menu]") : null;
+    if (btn && !btn.disabled) handleClusterMenuAction(btn.dataset.clusterMenu);
+  });
+
+  document.getElementById("cluster-edit-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    saveClusterEditor();
+  });
+  document.getElementById("btn-cluster-edit-cancel")?.addEventListener("click", closeClusterEditor);
+  document.getElementById("btn-cluster-edit-close")?.addEventListener("click", closeClusterEditor);
+  const filter = document.getElementById("cluster-edit-filter");
+  filter?.addEventListener("input", renderClusterEditorMembers);
+  // Intro en el filtro no envía el formulario: se está buscando, no guardando.
+  filter?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") e.preventDefault();
+  });
+  document.getElementById("cluster-edit-members")?.addEventListener("change", (e) => {
+    const cb = e.target;
+    if (!(cb instanceof HTMLInputElement) || cb.type !== "checkbox" || !clusterEditor) return;
+    const ids = clusterEditor.checked.filter((id) => id !== cb.value);
+    if (cb.checked) ids.push(cb.value);
+    clusterEditor.checked = ids;
+    updateClusterEditorCount();
+    showClusterEditorError("");
+  });
+  renderSidebarClusters();
 }
 
 // ─── Edición en lote de conexiones ───────────────────────────────────────────
@@ -29394,6 +29973,7 @@ async function importWizardRun() {
 
 function bindUIEvents() {
   bindJumpUi();
+  initClusters();
   // Bloquear el menú contextual nativo del WebView (Atrás, Recargar, Inspeccionar…).
   // Los menús de la app llaman a showContextMenu() y no dependen del default.
   window.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -30636,6 +31216,11 @@ function bindUIEvents() {
     const textMenu = document.getElementById("text-context-menu");
     if (textMenu && !textMenu.classList.contains("hidden") && !textMenu.contains(e.target)) {
       hideTextContextMenu();
+    }
+    const clusterMenu = document.getElementById("cluster-menu");
+    if (clusterMenu && !clusterMenu.classList.contains("hidden") && !clusterMenu.contains(e.target)
+        && !e.target.closest?.(".cluster-row-more")) {
+      hideClusterMenu();
     }
   });
 
@@ -32501,6 +33086,10 @@ function registerDialogs() {
   dialogs.register("cred_edit", { overlay: "cred-edit-overlay", close: closeCredEditModal });
   dialogs.register("import", { overlay: "import-wizard-overlay", close: closeImportWizard });
   dialogs.register("trash", { overlay: "trash-modal-overlay", close: click("trash-close") });
+  dialogs.register("cluster_edit", {
+    overlay: "cluster-edit-overlay", close: closeClusterEditor,
+    initialFocus: () => document.getElementById("cluster-edit-name"),
+  });
   dialogs.register("bulk_edit", {
     overlay: "bulk-edit-overlay", close: closeBulkEditModal,
     initialFocus: () => document.querySelector("#bulk-edit-modal .bulk-on"),
@@ -32956,15 +33545,17 @@ async function pasteSessionPasswordIntoActiveTerminal() {
   // Con broadcast activo en una vista multipane, el comportamiento lo decide la
   // preferencia de Seguridad (nunca se bloquea): difundir a todas, solo en la
   // pane activa, o preguntar en el momento.
-  const broadcastActive =
-    isBroadcastOn() && viewSelection.includes(activeSessionId) && viewSelection.length > 1;
+  const pasteTargets = isBroadcastOn() && viewSelection.includes(activeSessionId) && viewSelection.length > 1
+    ? broadcastTargetsFor(s.id)
+    : [s.id];
+  const broadcastActive = pasteTargets.length > 1;
   let mode = "active";
   if (broadcastActive) {
     mode = normalizePastePasswordBroadcast(prefs.pastePasswordBroadcast);
     if (mode === "ask") {
       const choice = await chooseThemed({
         title: t("prefs_security.broadcast_ask_title"),
-        message: t("prefs_security.broadcast_ask_message", { n: viewSelection.length }),
+        message: t("prefs_security.broadcast_ask_message", { n: pasteTargets.length }),
         submitLabel: t("prefs_security.broadcast_paste_all"),
         actions: [{ value: "active", label: t("prefs_security.broadcast_paste_active") }],
       });
@@ -32989,7 +33580,7 @@ async function pasteSessionPasswordIntoActiveTerminal() {
   // sendTerminalInput no registra en el historial de comandos, así que la
   // contraseña nunca se captura aunque se difunda.
   if (mode === "all") {
-    viewSelection.forEach((sid) => sendTerminalInput(sessions.get(sid), password,
+    pasteTargets.forEach((sid) => sendTerminalInput(sessions.get(sid), password,
       { origin: sid === s.id ? "user" : "broadcast" }));
   } else {
     sendTerminalInput(s, password);
@@ -34969,6 +35560,18 @@ function showTabContextMenu(x, y, sessionId) {
     roItem.setAttribute("aria-checked", on ? "true" : "false");
   }
 
+  // «Excluir de la difusión»: casilla de la sesión dentro de una vista
+  // dividida (se puede dejar preparada con la difusión apagada).
+  const bxItem = menu.querySelector(".tabctx-broadcast-exclude");
+  if (bxItem) {
+    const canBx = inView && viewSize > 1 && isBroadcastEligible(ctxSession);
+    bxItem.classList.toggle("hidden", !canBx);
+    const on = canBx && isBroadcastExcluded(ctxSession);
+    bxItem.classList.toggle("active", on);
+    bxItem.setAttribute("role", "menuitemcheckbox");
+    bxItem.setAttribute("aria-checked", on ? "true" : "false");
+  }
+
   // «Resolución ▸»: solo en el RDP integrado.
   const resItem = document.getElementById("tabctx-rdp-res");
   const resSubmenu = document.getElementById("tabctx-rdp-res-submenu");
@@ -35073,6 +35676,11 @@ async function handleTabContextAction(action, data = {}) {
 
   if (action === "toggle-read-only") {
     setSessionReadOnly(targetId, !isSessionReadOnly(sessions.get(targetId)));
+    return;
+  }
+
+  if (action === "toggle-broadcast-exclude") {
+    setSessionBroadcastExcluded(targetId, !isBroadcastExcluded(sessions.get(targetId)));
     return;
   }
 
