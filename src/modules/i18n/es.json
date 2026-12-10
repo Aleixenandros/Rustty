@@ -1752,7 +1752,12 @@
     "ssh_terminal_drop_ask": "Preguntar antes de subir",
     "ssh_terminal_drop_upload": "Subir directamente",
     "ssh_terminal_drop_off": "No hacer nada",
-    "ssh_terminal_drop_hint": "Lo que sueltes desde el explorador de archivos sobre el terminal de una sesión SSH se sube por SFTP a la carpeta en la que está el terminal y, al terminar, sus rutas en el servidor se pegan en la línea de órdenes, sin ejecutar nada. La carpeta se conoce si el shell la anuncia (OSC 7; el botón CWD del panel de archivos lo activa en bash y zsh). Si no se conoce, se pregunta siempre y se propone la carpeta de inicio. Si el panel de archivos está cerrado, se abre. No actúa en sesiones de solo lectura ni con tmux en modo control."
+    "ssh_terminal_drop_hint": "Lo que sueltes desde el explorador de archivos sobre el terminal de una sesión SSH se sube por SFTP a la carpeta en la que está el terminal y, al terminar, sus rutas en el servidor se pegan en la línea de órdenes, sin ejecutar nada. La carpeta se conoce si el shell la anuncia (OSC 7; el botón CWD del panel de archivos lo activa en bash y zsh). Si no se conoce, se pregunta siempre y se propone la carpeta de inicio. Si el panel de archivos está cerrado, se abre. No actúa en sesiones de solo lectura ni con tmux en modo control.",
+    "sftp_type_ahead": "Al teclear en el listado de archivos",
+    "sftp_type_ahead_jump": "Ir al nombre que empieza así",
+    "sftp_type_ahead_filter": "Filtrar el listado",
+    "sftp_type_ahead_off": "No hacer nada",
+    "sftp_type_ahead_hint": "Con el foco en el listado del panel de archivos, las letras que tecleas seguidas llevan el cursor al primer fichero o carpeta cuyo nombre empieza así; la misma letra otra vez pasa al siguiente. «Filtrar» abre en su lugar la caja de filtro con lo tecleado. Las flechas, Intro (abrir), Retroceso (subir), Ctrl+A y Ctrl+F (filtrar) funcionan siempre."
   },
   "prefs_language": {
     "title": "Idioma",
@@ -2174,7 +2179,18 @@
     "action_show_shortcuts": "Chuleta de atajos",
     "action_clear_prompt_line": "Limpiar línea del prompt",
     "action_pick_active_jump": "Elegir el salto activo",
-    "action_focus_last_toast": "Ir al último aviso"
+    "action_focus_last_toast": "Ir al último aviso",
+    "action_sftp_list_type_ahead": "Ir al nombre que empieza por lo tecleado",
+    "action_sftp_list_move": "Mover el cursor por el listado",
+    "action_sftp_list_extend": "Ampliar la selección",
+    "action_sftp_list_open": "Abrir la carpeta o transferir el fichero",
+    "action_sftp_list_parent": "Subir a la carpeta madre",
+    "action_sftp_list_history": "Atrás / adelante en el historial",
+    "action_sftp_list_select_all": "Seleccionar todo",
+    "action_sftp_list_toggle": "Marcar o desmarcar la fila",
+    "action_sftp_list_filter": "Filtrar el listado por nombre",
+    "action_sftp_list_refresh": "Volver a leer la carpeta",
+    "action_sftp_list_menu": "Menú del clic derecho de la fila"
   },
   "cmd_editor": {
     "title": "Editor de comandos",
@@ -2557,7 +2573,17 @@
     "transfer_remove": "Quitar de la lista",
     "transfer_path_copied": "Ruta copiada",
     "split_label": "Reparto del ancho entre los dos lados",
-    "split_title": "Arrastra para repartir el ancho; doble clic vuelve a la mitad"
+    "split_title": "Arrastra para repartir el ancho; doble clic vuelve a la mitad",
+    "list_label_local": "Archivos locales",
+    "list_label_remote": "Archivos remotos",
+    "count_items_one": "1 elemento",
+    "count_items": "{n} elementos",
+    "count_filtered": "{shown} de {total}",
+    "count_selected_one": "1 seleccionado",
+    "count_selected": "{n} seleccionados",
+    "count_selected_one_size": "1 seleccionado ({size})",
+    "count_selected_size": "{n} seleccionados ({size})",
+    "typeahead_no_match": "sin coincidencias"
   },
   "sftp_nav": {
     "back": "Atrás",
@@ -2570,7 +2596,7 @@
     "touch": "Nuevo archivo"
   },
   "sftp_search": {
-    "placeholder": "Buscar por nombre…",
+    "placeholder": "Filtrar por nombre (admite * y ?)…",
     "recursive": "Recursiva",
     "recursive_title": "Buscar también en subcarpetas",
     "toggle_title": "Buscar archivos",

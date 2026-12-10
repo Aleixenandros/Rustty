@@ -44,6 +44,7 @@ import { escHtml } from "./modules/html.js";
 import {
   visibleRange as sftpVisibleRange,
   filterEntries as filterSftpEntries,
+  nameMatcher as sftpNameMatcher,
   selectionAfterClick as sftpSelectionAfterClick,
   selectionAfterRangeClick as sftpSelectionAfterRangeClick,
   selectionModifiers as sftpSelectionModifiers,
@@ -53,6 +54,18 @@ import {
   FALLBACK_ROW_HEIGHT as SFTP_FALLBACK_ROW_HEIGHT,
 } from "./modules/sftp/list-view.js";
 import { sftpRowOpenAction } from "./modules/sftp/row-open.js";
+import {
+  childNameToward as sftpChildNameToward,
+  foldName as foldSftpName,
+  listKeyAction as sftpListKeyAction,
+  moveCursorIndex as sftpMoveCursorIndex,
+  scrollTopToReveal as sftpScrollTopToReveal,
+  selectionSummary as sftpSelectionSummary,
+  typeAheadActive as sftpTypeAheadActive,
+  typeAheadFind as sftpTypeAheadFind,
+  typeAheadPush as sftpTypeAheadPush,
+  TYPE_AHEAD_TIMEOUT_MS as SFTP_TYPE_AHEAD_TIMEOUT_MS,
+} from "./modules/sftp/keyboard.js";
 import { diskUsage, diskUsageLabels } from "./modules/sftp/disk-space.js";
 import { linkInfo, remoteDirname } from "./modules/sftp/link-target.js";
 import { foldSearchText, groupConnectionSearch, matchSegments } from "./modules/connection-search.js";
@@ -102,8 +115,8 @@ import { createTooltipController } from "./modules/tooltips/controller.js";
 import { normalizeSearchScope, resolveSearchScope, scopeIncludesWorkspace, searchScopeOptions } from "./modules/search-scope.js";
 import { moveWorkspace, moveWorkspaceTo, workspaceMoves } from "./modules/profiles/workspace-order.js";
 import { undoRedoCommand } from "./modules/shortcuts/undo-keys.js";
-import { buildCheatsheet, filterCheatsheet } from "./modules/shortcuts/cheatsheet.js";
-import { formatAccelerator } from "./modules/platform.js";
+import { FIXED_SHORTCUTS, buildCheatsheet, filterCheatsheet } from "./modules/shortcuts/cheatsheet.js";
+import { formatAccelerator, isMacPlatform } from "./modules/platform.js";
 import { QUICK_DEFAULT_USER, buildQuickProfile, findQuickTargetProfile, formatQuickTarget, paletteQuickTarget, parseQuickTarget } from "./modules/quick-connect.js";
 import { normalizeTabWheel, tabScrollEdges, tabWheelAction } from "./modules/tab-wheel.js";
 import { normalizeTabButtons, tabPanelButtons } from "./modules/tab-buttons.js";
@@ -2060,6 +2073,8 @@ function openSettingsModal() {
   if (diskSpaceEl) diskSpaceEl.checked = prefs.sftpDiskSpace !== false;
   const linkTargetsEl = /** @type {HTMLInputElement|null} */ (document.getElementById("pref-sftp-link-targets"));
   if (linkTargetsEl) linkTargetsEl.checked = prefs.sftpLinkTargets !== false;
+  const typeAheadEl = /** @type {HTMLSelectElement|null} */ (document.getElementById("pref-sftp-type-ahead"));
+  if (typeAheadEl) typeAheadEl.value = sftpTypeAheadMode();
   const sshDropEl = /** @type {HTMLSelectElement|null} */ (document.getElementById("pref-ssh-terminal-drop"));
   if (sshDropEl) sshDropEl.value = normalizeSshDropMode(prefs.sshTerminalDrop);
   populateFontFamilySelect(prefs.fontFamily || "");
@@ -4442,6 +4457,10 @@ function readPrefsFromModal() {
     sftpRemoteSide:  document.getElementById("pref-sftp-remote-side")?.value === "right" ? "right" : "left",
     sftpDiskSpace:   document.getElementById("pref-sftp-disk-space")?.checked ?? true,
     sftpLinkTargets: document.getElementById("pref-sftp-link-targets")?.checked ?? true,
+    sftpTypeAhead:   (() => {
+      const v = /** @type {HTMLSelectElement|null} */ (document.getElementById("pref-sftp-type-ahead"))?.value;
+      return v === "filter" || v === "off" ? v : "jump";
+    })(),
     sshTerminalDrop: normalizeSshDropMode(document.getElementById("pref-ssh-terminal-drop")?.value),
     fontFamily:      (document.getElementById("pref-font-family")?.value || "").trim(),
     fontSize:        parseInt(document.getElementById("pref-font-size").value, 10) || DEFAULT_PREFS.fontSize,
@@ -25001,7 +25020,10 @@ function buildSftpPanel(sessionId) {
       <button class="sftp-nav-btn sftp-close-btn" data-sftp-act="close" title="${escHtml(t("sftp.close_panel"))}" aria-label="${escHtml(t("sftp.close_panel"))}"><svg class="icon-x-svg" aria-hidden="true"><use href="#ci-x"/></svg></button>
     </div>
     <div class="sftp-side sftp-side-local" data-side="local">
-      <div class="sftp-side-title">${escHtml(t("toast.side_local"))}</div>
+      <div class="sftp-side-title">
+        <span>${escHtml(t("toast.side_local"))}</span>
+        <span class="sftp-side-count" data-side="local"></span>
+      </div>
       <div class="sftp-toolbar">
         <button class="sftp-nav-btn" data-sftp-nav="back" data-side="local" title="${escHtml(t("sftp_nav.back"))}" aria-label="${escHtml(t("sftp_nav.back"))}" disabled><svg class="icon-x-svg" aria-hidden="true"><use href="#ci-arrow-left"/></svg></button>
         <button class="sftp-nav-btn" data-sftp-nav="forward" data-side="local" title="${escHtml(t("sftp_nav.forward"))}" aria-label="${escHtml(t("sftp_nav.forward"))}" disabled><svg class="icon-x-svg" aria-hidden="true"><use href="#ci-arrow-right"/></svg></button>
@@ -25032,9 +25054,11 @@ function buildSftpPanel(sessionId) {
         <button type="button" class="sftp-sort-btn sftp-sort-modified" data-side="local" data-sftp-sort="modified">${escHtml(t("sftp.col_modified"))}</button>
         <span></span>
       </div>
-      <div class="sftp-files" data-side="local" tabindex="0" role="listbox" aria-multiselectable="true">
+      <div class="sftp-files" data-side="local" tabindex="0" role="listbox" aria-multiselectable="true"
+           aria-label="${escHtml(t("sftp.list_label_local"))}">
         ${sftpSkeletonRowsHtml()}
       </div>
+      <div class="sftp-typeahead hidden" data-side="local" aria-hidden="true"></div>
     </div>
 
     <div class="sftp-divider">
@@ -25048,6 +25072,7 @@ function buildSftpPanel(sessionId) {
     <div class="sftp-side sftp-side-remote" data-side="remote">
       <div class="sftp-side-title">
         <span>${escHtml(t("toast.side_remote"))}</span>
+        <span class="sftp-side-count" data-side="remote"></span>
         <span class="sftp-sudo-badge hidden" data-sftp-sudo-badge title="${escHtml(t("sftp.sudo_badge"))}">sudo</span>
         <span class="sftp-space hidden" data-sftp-space>
           <span class="sftp-space-text"></span>
@@ -25088,9 +25113,11 @@ function buildSftpPanel(sessionId) {
         <button type="button" class="sftp-sort-btn sftp-sort-modified" data-side="remote" data-sftp-sort="modified">${escHtml(t("sftp.col_modified"))}</button>
         <span></span>
       </div>
-      <div class="sftp-files" data-side="remote" tabindex="0" role="listbox" aria-multiselectable="true">
+      <div class="sftp-files" data-side="remote" tabindex="0" role="listbox" aria-multiselectable="true"
+           aria-label="${escHtml(t("sftp.list_label_remote"))}">
         ${sftpSkeletonRowsHtml()}
       </div>
+      <div class="sftp-typeahead hidden" data-side="remote" aria-hidden="true"></div>
     </div>
 
     <div class="sftp-transfers-wrap">
@@ -25118,7 +25145,7 @@ function buildSftpPanel(sessionId) {
 
   // Navegación / acciones por lado
   panel.querySelectorAll("[data-sftp-nav]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (ev) => {
       const nav = btn.dataset.sftpNav;
       const side = btn.dataset.side;
       const s = sessions.get(sessionId);
@@ -25131,15 +25158,21 @@ function buildSftpPanel(sessionId) {
         toggleSftpElevated(sessionId);
         return;
       }
+      // Tras un clic de ratón el foco pasa al listado de ese lado, como en
+      // cualquier explorador: así se puede seguir con el teclado (teclear el
+      // nombre, Intro, Retroceso) sin otro clic. Con el teclado (Intro o
+      // Espacio sobre el botón, `detail` 0) el foco se queda en el botón.
+      if (ev.detail > 0) focusSftpList(sessionId, side);
       if (nav === "back" || nav === "forward") {
         navigateSftpHistory(sessionId, side, nav);
         return;
       }
+      if (nav === "up") {
+        navigateSftpUp(sessionId, side);
+        return;
+      }
       if (side === "local") {
-        if (nav === "up") {
-          const parent = localParentPath(s.sftp.localCwd);
-          if (parent && parent !== s.sftp.localCwd) navigateSftpLocal(sessionId, parent);
-        } else if (nav === "home") {
+        if (nav === "home") {
           invoke("local_home_dir")
             .then((home) => navigateSftpLocal(sessionId, home))
             .catch((e) => toast(t("sftp.op_failed", { err: e }), "error"));
@@ -25147,10 +25180,7 @@ function buildSftpPanel(sessionId) {
           navigateSftpLocal(sessionId, s.sftp.localCwd);
         }
       } else {
-        if (nav === "up") {
-          const parent = parentPath(s.sftp.cwd);
-          if (parent !== s.sftp.cwd) navigateSftpRemote(sessionId, parent);
-        } else if (nav === "home") {
+        if (nav === "home") {
           invoke("sftp_home_dir", { sessionId: s.sftp.sftpSessionId })
             .then((home) => navigateSftpRemote(sessionId, home))
             .catch((e) => toast(t("sftp.op_failed", { err: e }), "error"));
@@ -25233,6 +25263,7 @@ function buildSftpPanel(sessionId) {
         return;
       }
       const path = crumb.dataset.path;
+      if (e.detail > 0) focusSftpList(sessionId, nav.dataset.side);
       if (nav.dataset.side === "local") navigateSftpLocal(sessionId, path);
       else navigateSftpRemote(sessionId, path);
     });
@@ -25305,6 +25336,7 @@ async function navigateSftpRemote(sessionId, rawPath, { record = true } = {}) {
     // se ha ido a otro sitio, este listado es de una carpeta que ya no está
     // delante y pintarlo la haría "volver" sola.
     if (!isCurrentSftpNavigation(s, "remote", nav)) return;
+    const previous = s.sftp.cwd;
     s.sftp.cwd = path;
     recordSftpPath(s, "remote", path, record);
     setSftpPathDisplay(sessionId, "remote", path);
@@ -25312,6 +25344,7 @@ async function navigateSftpRemote(sessionId, rawPath, { record = true } = {}) {
     // Un listado nuevo puede traer los mismos enlaces apuntando a otro sitio.
     sftpLinkCache(s).known.clear();
     renderSftpFiles(sessionId, "remote", entries);
+    focusSftpChildToward(sessionId, "remote", path, previous);
     clearSftpStatus(panel);
     // Con el listado ya pintado: el espacio en disco es un dato aparte que no
     // lo retrasa ni puede hacerlo fallar.
@@ -25578,6 +25611,23 @@ async function goToSftpLinkTarget(sessionId, row) {
   toast(t("sftp.link_broken", { target: info.target }), "warning", 6000);
 }
 
+/** Pone el foco en el listado de un lado, sin mover el scroll. */
+function focusSftpList(sessionId, side) {
+  const s = sessions.get(sessionId);
+  s?.sftp?.panel?.querySelector(`.sftp-files[data-side="${side}"]`)?.focus({ preventScroll: true });
+}
+
+/**
+ * Tras subir a una carpeta madre (botón ↑, Retroceso, una miga, Atrás), deja
+ * el cursor en la carpeta de la que se viene y la trae a la vista, como hace
+ * cualquier explorador: sin esto, en una carpeta larga había que volver a
+ * buscarla a mano.
+ */
+function focusSftpChildToward(sessionId, side, path, previous) {
+  const child = sftpChildNameToward(path, previous);
+  if (child) revealSftpEntry(sessionId, side, child);
+}
+
 async function navigateSftpLocal(sessionId, path, { record = true } = {}) {
   const s = sessions.get(sessionId);
   if (!s?.sftp) return;
@@ -25588,11 +25638,13 @@ async function navigateSftpLocal(sessionId, path, { record = true } = {}) {
   try {
     const entries = await invoke("local_list_dir", { path });
     if (!isCurrentSftpNavigation(s, "local", nav)) return;
+    const previous = s.sftp.localCwd;
     s.sftp.localCwd = path;
     recordSftpPath(s, "local", path, record);
     setSftpPathDisplay(sessionId, "local", path);
     resetSftpSearch(sessionId, "local");
     renderSftpFiles(sessionId, "local", entries);
+    focusSftpChildToward(sessionId, "local", path, previous);
   } catch (err) {
     if (!isCurrentSftpNavigation(s, "local", nav)) return;
     appendSftpActivity(panel, {
@@ -25727,37 +25779,98 @@ function sftpView(s, side) {
       virtual: false, // si el listado se pinta por tramos
       range: null,    // último tramo pintado
       anchor: null,   // última fila pulsada sin Mayús: inicio del tramo de Mayús+clic
+      cursor: null,   // ruta de la fila del cursor de teclado
+      typeAhead: null, // prefijo de «saltar al escribir»: { buffer, at }
+      typeAheadTimer: 0,
+      folded: null,   // nombres de `rows` preparados para comparar (caché)
+      foldedFor: null, // el `rows` al que corresponde `folded`
       rafId: 0,
     };
   }
   return s.sftp.view[side];
 }
 
-/** Marca en el DOM las filas cuya ruta está en la selección del estado. */
-function syncSftpSelectionClasses(filesDiv, selected) {
+/**
+ * Refleja en las filas pintadas la selección y el cursor del estado, y apunta
+ * el `aria-activedescendant` del listado a la fila del cursor: el lector de
+ * pantalla anuncia la fila a la que se mueve el teclado sin que el foco salga
+ * del listado (que es lo que permite virtualizarlo).
+ */
+function syncSftpRowClasses(filesDiv, view) {
+  let activeId = "";
   filesDiv.querySelectorAll(".sftp-row").forEach((row) => {
-    setSftpRowSelected(row, selected.has(row.dataset.path));
+    const path = row.dataset.path;
+    setSftpRowSelected(row, view.selected.has(path));
+    const isCursor = view.cursor != null && path === view.cursor;
+    row.classList.toggle("is-cursor", isCursor);
+    if (isCursor && row.id) activeId = row.id;
   });
+  if (activeId) filesDiv.setAttribute("aria-activedescendant", activeId);
+  else filesDiv.removeAttribute("aria-activedescendant");
 }
 
-/** Sustituye la selección de un lado y refleja el cambio en las filas pintadas. */
-function setSftpSelection(sessionId, side, next) {
+/**
+ * Sustituye la selección de un lado (y, si se da, el cursor) y refleja el
+ * cambio en las filas pintadas y en el recuento de la cabecera.
+ * @param {string} sessionId
+ * @param {"local"|"remote"} side
+ * @param {Set<string>} next
+ * @param {{ cursor?: string|null }} [opts]
+ */
+function setSftpSelection(sessionId, side, next, opts = {}) {
   const s = sessions.get(sessionId);
   if (!s?.sftp) return;
   const view = sftpView(s, side);
   view.selected = next;
+  if (opts.cursor !== undefined) view.cursor = opts.cursor;
   const filesDiv = s.sftp.panel?.querySelector(`.sftp-files[data-side="${side}"]`);
-  if (filesDiv) syncSftpSelectionClasses(filesDiv, next);
+  if (filesDiv) syncSftpRowClasses(filesDiv, view);
+  updateSftpSideCount(sessionId, side);
+}
+
+/** Id de la fila `index` de un lado, para `aria-activedescendant`. */
+function sftpRowDomId(sessionId, side, index) {
+  return `sftp-row-${String(sessionId).replace(/[^\w-]/g, "_")}-${side}-${index}`;
+}
+
+/**
+ * Recuento de la cabecera de cada lado: cuántas entradas hay (cuántas de
+ * cuántas, con el filtro puesto) y cuántas hay seleccionadas, con lo que
+ * pesan los ficheros. Con los resultados de una búsqueda recursiva se calla:
+ * esa vista tiene su propio estado en la barra de búsqueda.
+ */
+function updateSftpSideCount(sessionId, side) {
+  const s = sessions.get(sessionId);
+  const el = s?.sftp?.panel?.querySelector(`.sftp-side-count[data-side="${side}"]`);
+  if (!el) return;
+  const view = sftpView(s, side);
+  if (view.mode === "search") {
+    el.textContent = "";
+    return;
+  }
+  const all = s.sftp.entries?.[side]?.length ?? view.rows.length;
+  const sum = sftpSelectionSummary(view.rows, view.selected);
+  const parts = [
+    sum.total === all
+      ? (all === 1 ? t("sftp.count_items_one") : t("sftp.count_items", { n: all }))
+      : t("sftp.count_filtered", { shown: sum.total, total: all }),
+  ];
+  if (sum.selected) {
+    const size = sum.selectedBytes > 0 ? formatSize(sum.selectedBytes) : "";
+    const key = sum.selected === 1 ? "sftp.count_selected_one" : "sftp.count_selected";
+    parts.push(size ? t(`${key}_size`, { n: sum.selected, size }) : t(key, { n: sum.selected }));
+  }
+  el.textContent = parts.join(" · ");
 }
 
 /** HTML de una fila del listado del directorio actual. */
-function sftpRowHtml(e, selected, pos, total, linkTip = "") {
+function sftpRowHtml(e, selected, pos, total, linkTip = "", cursor = false, id = "") {
   const permsText = formatSftpPermissions(e.permissions);
   const permsOctal = formatSftpPermissionsOctal(e.permissions);
   const permsTip = permsOctal ? `${permsText} · ${permsOctal}` : permsText;
   return `
-    <div class="sftp-row ${e.is_dir ? "is-dir" : "is-file"} ${sftpFileIconClass(e)}${selected ? " selected" : ""}"
-         role="option"
+    <div class="sftp-row ${e.is_dir ? "is-dir" : "is-file"} ${sftpFileIconClass(e)}${selected ? " selected" : ""}${cursor ? " is-cursor" : ""}"
+         role="option"${id ? ` id="${id}"` : ""}
          aria-selected="${selected ? "true" : "false"}"
          aria-posinset="${pos}"
          aria-setsize="${total}"
@@ -25798,8 +25911,14 @@ function renderSftpFiles(sessionId, side, entries) {
   view.mode = "list";
   view.rows = filterSftpEntries(sorted, sftpSearchState(s, side).term);
   view.selected = pruneSftpSelection(view.selected, view.rows.map((e) => e.path));
+  pruneSftpCursor(view);
   filesDiv.scrollTop = 0;
   paintSftpRows(sessionId, side);
+}
+
+/** Olvida el cursor si su fila ya no está en el listado. */
+function pruneSftpCursor(view) {
+  if (view.cursor != null && !view.rows.some((e) => e.path === view.cursor)) view.cursor = null;
 }
 
 /**
@@ -25825,6 +25944,8 @@ function paintSftpRows(sessionId, side, remeasured = false) {
     view.virtual = false;
     view.range = null;
     filesDiv.innerHTML = `<div class="sftp-empty">${escHtml(term ? t("sftp_search.no_results") : t("sftp.empty_folder"))}</div>`;
+    filesDiv.removeAttribute("aria-activedescendant");
+    updateSftpSideCount(sessionId, side);
     return;
   }
 
@@ -25844,7 +25965,10 @@ function paintSftpRows(sessionId, side, remeasured = false) {
   const html = [];
   for (let i = range.start; i < range.end; i++) {
     const linkTip = rows[i].is_symlink ? sftpLinkRowTip(s, side, rows[i].path) : "";
-    html.push(sftpRowHtml(rows[i], view.selected.has(rows[i].path), i + 1, rows.length, linkTip));
+    html.push(sftpRowHtml(
+      rows[i], view.selected.has(rows[i].path), i + 1, rows.length, linkTip,
+      rows[i].path === view.cursor, sftpRowDomId(sessionId, side, i),
+    ));
   }
   // El contenedor de las filas se conserva entre pintados y solo se cambia lo
   // de dentro. Sustituir el contenido del propio div con scroll hacía que
@@ -25888,6 +26012,8 @@ function paintSftpRows(sessionId, side, remeasured = false) {
   }
 
   restoreSftpRowProgress(filesDiv);
+  syncSftpRowClasses(filesDiv, view);
+  updateSftpSideCount(sessionId, side);
 }
 
 /** Repinta si el scroll ha dejado atrás el tramo pintado. */
@@ -25969,43 +26095,40 @@ function ensureSftpRowDelegation(filesDiv, sessionId, side) {
     if (range) {
       setSftpSelection(sessionId, side, sftpSelectionAfterRangeClick(
         view.selected, view.rows.map((e) => e.path), view.anchor, key, toggle,
-      ));
+      ), { cursor: key });
       return;
     }
     view.anchor = key;
-    setSftpSelection(sessionId, side, sftpSelectionAfterClick(view.selected, key, toggle));
+    setSftpSelection(sessionId, side, sftpSelectionAfterClick(view.selected, key, toggle), { cursor: key });
   });
 
-  filesDiv.addEventListener("dblclick", async (ev) => {
+  filesDiv.addEventListener("dblclick", (ev) => {
     const row = ev.target.closest(".sftp-row");
     if (!row) return;
     if (row.classList.contains("sftp-search-result")) {
       openSftpSearchResult(sessionId, side, row);
       return;
     }
-    const { path, name } = row.dataset;
-    const s = sessions.get(sessionId);
-    if (!s?.sftp) return;
-    const navBefore = s.sftp.nav?.[side] || 0;
-    // Un enlace a carpeta llega como «no carpeta» (el listado trae el tipo del
-    // enlace): se sondea su destino listándolo, sin pintar nada.
-    const action = await sftpRowOpenAction(
-      { isDir: row.dataset.isDir === "true", isSymlink: row.dataset.isSymlink === "true" },
-      () => (side === "remote"
-        ? invoke("sftp_list_dir", { sessionId: s.sftp?.sftpSessionId, path })
-        : invoke("local_list_dir", { path })),
-    );
-    // Si mientras se sondeaba el usuario ya se fue a otra carpeta, no se le lleva de vuelta.
-    if (!isCurrentSftpNavigation(s, side, navBefore)) return;
-    if (action === "navigate") {
-      if (side === "remote") navigateSftpRemote(sessionId, path);
-      else navigateSftpLocal(sessionId, path);
-      return;
+    openSftpEntry(sessionId, side, {
+      path: row.dataset.path,
+      name: row.dataset.name,
+      isDir: row.dataset.isDir === "true",
+      isSymlink: row.dataset.isSymlink === "true",
+    });
+  });
+
+  // El teclado del listado: cursor, «saltar al escribir», abrir, subir…
+  filesDiv.addEventListener("keydown", (ev) => handleSftpListKeydown(ev, sessionId, side));
+  // Con el ratón el contorno del cursor sobra: la fila pulsada ya se ve
+  // seleccionada. Vuelve en cuanto se navega con el teclado. Pulsar en el
+  // listado le da el foco de forma explícita (sin fiarse de cómo trate el motor
+  // el `mousedown` sobre una fila arrastrable): así lo siguiente que se teclee
+  // —un nombre, Intro, Supr— va al listado y no se queda en otro sitio.
+  filesDiv.addEventListener("pointerdown", (ev) => {
+    filesDiv.classList.remove("sftp-kbd");
+    if (ev.button === 0 && document.activeElement !== filesDiv && !ev.target.closest?.("button")) {
+      filesDiv.focus({ preventScroll: true });
     }
-    // Fichero o enlace a fichero: se transfiere el contenido del destino. Va
-    // como fichero normal (`isSymlink: false`): la cola descarta los enlaces.
-    const rowData = { path, name, isDir: false, isSymlink: false };
-    transferRows(sessionId, side === "remote" ? "download" : "upload", [rowData]);
   });
 
   filesDiv.addEventListener("contextmenu", (ev) => {
@@ -26015,7 +26138,9 @@ function ensureSftpRowDelegation(filesDiv, sessionId, side) {
     const s = sessions.get(sessionId);
     if (!s?.sftp) return;
     const view = sftpView(s, side);
-    setSftpSelection(sessionId, side, sftpSelectionForRowAction(view.selected, row.dataset.path));
+    setSftpSelection(sessionId, side, sftpSelectionForRowAction(view.selected, row.dataset.path), {
+      cursor: row.dataset.path,
+    });
     showSftpContextMenu(ev.clientX, ev.clientY, sessionId, side);
   });
 
@@ -26041,6 +26166,276 @@ function ensureSftpRowDelegation(filesDiv, sessionId, side) {
     ev.target?.closest?.(".sftp-row")?.classList.remove("dragging");
     clearSftpDragPayload();
   });
+}
+
+/**
+ * Abre una entrada del listado: entra si es una carpeta (o un enlace a una) y,
+ * si es un fichero, lo transfiere al otro lado. Es lo que hacen el doble clic
+ * e Intro.
+ * @param {string} sessionId
+ * @param {"local"|"remote"} side
+ * @param {{ path: string, name: string, isDir: boolean, isSymlink: boolean }} entry
+ */
+async function openSftpEntry(sessionId, side, { path, name, isDir, isSymlink }) {
+  const s = sessions.get(sessionId);
+  if (!s?.sftp) return;
+  const navBefore = s.sftp.nav?.[side] || 0;
+  // Un enlace a carpeta llega como «no carpeta» (el listado trae el tipo del
+  // enlace): se sondea su destino listándolo, sin pintar nada.
+  const action = await sftpRowOpenAction(
+    { isDir, isSymlink },
+    () => (side === "remote"
+      ? invoke("sftp_list_dir", { sessionId: s.sftp?.sftpSessionId, path })
+      : invoke("local_list_dir", { path })),
+  );
+  // Si mientras se sondeaba el usuario ya se fue a otra carpeta, no se le lleva de vuelta.
+  if (!isCurrentSftpNavigation(s, side, navBefore)) return;
+  if (action === "navigate") {
+    if (side === "remote") navigateSftpRemote(sessionId, path);
+    else navigateSftpLocal(sessionId, path);
+    return;
+  }
+  // Fichero o enlace a fichero: se transfiere el contenido del destino. Va
+  // como fichero normal (`isSymlink: false`): la cola descarta los enlaces.
+  const rowData = { path, name, isDir: false, isSymlink: false };
+  transferRows(sessionId, side === "remote" ? "download" : "upload", [rowData]);
+}
+
+/** Sube a la carpeta madre del lado pedido (botón ↑, Retroceso, Alt+↑). */
+function navigateSftpUp(sessionId, side) {
+  const s = sessions.get(sessionId);
+  if (!s?.sftp) return;
+  if (side === "local") {
+    const parent = localParentPath(s.sftp.localCwd);
+    if (parent && parent !== s.sftp.localCwd) navigateSftpLocal(sessionId, parent);
+  } else {
+    const parent = parentPath(s.sftp.cwd);
+    if (parent !== s.sftp.cwd) navigateSftpRemote(sessionId, parent);
+  }
+}
+
+/** Vuelve a leer la carpeta del lado pedido. */
+function refreshSftpSide(sessionId, side) {
+  const s = sessions.get(sessionId);
+  if (!s?.sftp) return;
+  if (side === "local") navigateSftpLocal(sessionId, s.sftp.localCwd, { record: false });
+  else navigateSftpRemote(sessionId, s.sftp.cwd, { record: false });
+}
+
+/** Nombres del listado visible preparados para comparar, con caché por listado. */
+function sftpFoldedNames(view) {
+  if (view.foldedFor !== view.rows || !view.folded) {
+    view.folded = view.rows.map((e) => foldSftpName(e.name));
+    view.foldedFor = view.rows;
+  }
+  return view.folded;
+}
+
+/**
+ * Lleva el cursor a la fila `index` y la trae a la vista. `select` decide qué
+ * pasa con la selección: «only» (solo esa fila, lo normal), «range» (tramo
+ * desde el ancla), «add-range» (tramo sumado a lo que había) o «keep» (no se
+ * toca: Ctrl+flechas).
+ * @param {string} sessionId
+ * @param {"local"|"remote"} side
+ * @param {number} index
+ * @param {"only"|"range"|"add-range"|"keep"} [select]
+ */
+function moveSftpCursor(sessionId, side, index, select = "only") {
+  const s = sessions.get(sessionId);
+  if (!s?.sftp) return;
+  const view = sftpView(s, side);
+  const entry = view.rows[index];
+  if (!entry) return;
+  const key = entry.path;
+  let next = view.selected;
+  if (select === "only") {
+    next = new Set([key]);
+    view.anchor = key;
+  } else if (select === "range" || select === "add-range") {
+    if (view.anchor == null) view.anchor = view.cursor ?? key;
+    next = sftpSelectionAfterRangeClick(
+      view.selected, view.rows.map((e) => e.path), view.anchor, key, select === "add-range",
+    );
+  }
+  revealSftpIndex(sessionId, side, index);
+  setSftpSelection(sessionId, side, next, { cursor: key });
+}
+
+/**
+ * Trae a la vista la fila `index`. Con el listado virtualizado la fila puede
+ * no estar pintada: se calcula el scroll con la altura de fila y se repinta
+ * el tramo antes de seguir, para que la fila exista al marcarla.
+ */
+function revealSftpIndex(sessionId, side, index) {
+  const s = sessions.get(sessionId);
+  const filesDiv = s?.sftp?.panel?.querySelector(`.sftp-files[data-side="${side}"]`);
+  if (!filesDiv) return;
+  const view = sftpView(s, side);
+  if (!view.virtual) {
+    filesDiv.querySelector(`#${CSS.escape(sftpRowDomId(sessionId, side, index))}`)
+      ?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  const next = sftpScrollTopToReveal({
+    index,
+    rowHeight: view.rowHeight || SFTP_FALLBACK_ROW_HEIGHT,
+    scrollTop: filesDiv.scrollTop,
+    viewportHeight: filesDiv.clientHeight,
+    offset: parseFloat(getComputedStyle(filesDiv).paddingTop) || 0,
+  });
+  if (next !== filesDiv.scrollTop) {
+    filesDiv.scrollTop = next;
+    paintSftpRows(sessionId, side);
+  }
+}
+
+/**
+ * Enseña el prefijo de «saltar al escribir» en la esquina del listado y lo
+ * borra al acabar el plazo. `matched: false` lo pinta como sin coincidencias.
+ */
+function showSftpTypeAhead(sessionId, side, buffer, matched) {
+  const s = sessions.get(sessionId);
+  const el = s?.sftp?.panel?.querySelector(`.sftp-typeahead[data-side="${side}"]`);
+  if (!el) return;
+  const view = sftpView(s, side);
+  clearTimeout(view.typeAheadTimer);
+  if (!buffer) {
+    el.classList.add("hidden");
+    return;
+  }
+  el.textContent = matched ? buffer : `${buffer} · ${t("sftp.typeahead_no_match")}`;
+  el.classList.toggle("no-match", !matched);
+  el.classList.remove("hidden");
+  view.typeAheadTimer = setTimeout(() => {
+    el.classList.add("hidden");
+    view.typeAhead = null;
+  }, SFTP_TYPE_AHEAD_TIMEOUT_MS);
+}
+
+/** Qué hacen las letras en el listado: saltar (por defecto), filtrar o nada. */
+function sftpTypeAheadMode() {
+  return ["filter", "off"].includes(prefs.sftpTypeAhead) ? prefs.sftpTypeAhead : "jump";
+}
+
+/**
+ * Teclado del listado de un lado del panel de archivos. Las reglas de qué
+ * tecla hace qué viven en `modules/sftp/keyboard.js`; aquí se aplican.
+ */
+function handleSftpListKeydown(ev, sessionId, side) {
+  const filesDiv = ev.currentTarget;
+  // Los botones de una fila (renombrar, eliminar) llevan su propio teclado.
+  if (ev.target !== filesDiv || ev.defaultPrevented) return;
+  const s = sessions.get(sessionId);
+  if (!s?.sftp) return;
+  const view = sftpView(s, side);
+  // La vista de resultados de una búsqueda recursiva se maneja desde la caja
+  // de búsqueda (flechas e Intro): aquí solo Esc, que la cierra.
+  if (view.mode === "search") {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      toggleSftpSearchBar(sessionId, side, false);
+    }
+    return;
+  }
+  const now = Date.now();
+  const action = sftpListKeyAction(ev, { typing: sftpTypeAheadActive(view.typeAhead, now) });
+  if (!action) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  if (action.type !== "type") filesDiv.classList.add("sftp-kbd");
+  // Cualquier otra tecla (flechas, Intro, Ctrl+A…) da el prefijo por
+  // terminado: si no, un Esc justo después solo borraría ese prefijo.
+  if (action.type !== "type" && action.type !== "escape" && view.typeAhead) {
+    view.typeAhead = null;
+    showSftpTypeAhead(sessionId, side, "", true);
+  }
+  const current = view.cursor == null ? -1 : view.rows.findIndex((e) => e.path === view.cursor);
+
+  switch (action.type) {
+    case "move": {
+      const page = Math.max(1, Math.floor(filesDiv.clientHeight / (view.rowHeight || SFTP_FALLBACK_ROW_HEIGHT)) - 1);
+      const index = sftpMoveCursorIndex(current, view.rows.length, action.to, page);
+      if (index < 0) return;
+      const select = action.extend ? (action.keep ? "add-range" : "range") : (action.keep ? "keep" : "only");
+      moveSftpCursor(sessionId, side, index, select);
+      return;
+    }
+    case "type": {
+      const mode = sftpTypeAheadMode();
+      if (mode === "off") return;
+      if (mode === "filter") {
+        openSftpFilterWith(sessionId, side, action.char);
+        return;
+      }
+      view.typeAhead = sftpTypeAheadPush(view.typeAhead, action.char, now);
+      const found = sftpTypeAheadFind(sftpFoldedNames(view), view.typeAhead.buffer, current);
+      if (found.index >= 0) {
+        filesDiv.classList.add("sftp-kbd");
+        moveSftpCursor(sessionId, side, found.index, "only");
+      }
+      showSftpTypeAhead(sessionId, side, view.typeAhead.buffer, found.index >= 0);
+      return;
+    }
+    case "open": {
+      const entry = view.rows[current];
+      if (!entry) return;
+      openSftpEntry(sessionId, side, {
+        path: entry.path, name: entry.name, isDir: !!entry.is_dir, isSymlink: !!entry.is_symlink,
+      });
+      return;
+    }
+    case "parent":
+      navigateSftpUp(sessionId, side);
+      return;
+    case "history":
+      navigateSftpHistory(sessionId, side, action.dir);
+      return;
+    case "selectAll":
+      setSftpSelection(sessionId, side, new Set(view.rows.map((e) => e.path)));
+      return;
+    case "toggle": {
+      const entry = view.rows[current] || view.rows[0];
+      if (!entry) return;
+      view.anchor = entry.path;
+      setSftpSelection(sessionId, side, sftpSelectionAfterClick(view.selected, entry.path, true), {
+        cursor: entry.path,
+      });
+      return;
+    }
+    case "refresh":
+      refreshSftpSide(sessionId, side);
+      return;
+    case "menu": {
+      // El menú del clic derecho, sobre la fila del cursor (o en la esquina
+      // del listado si no hay): el teclado llega a las mismas acciones que el
+      // ratón. El menú toma el foco y lo devuelve al cerrarse.
+      const entry = view.rows[current];
+      if (entry) {
+        revealSftpIndex(sessionId, side, current);
+        setSftpSelection(sessionId, side, sftpSelectionForRowAction(view.selected, entry.path), {
+          cursor: entry.path,
+        });
+      }
+      const row = entry ? filesDiv.querySelector(`#${CSS.escape(sftpRowDomId(sessionId, side, current))}`) : null;
+      const box = (row || filesDiv).getBoundingClientRect();
+      showSftpContextMenu(box.left + Math.min(box.width / 2, 160), box.top + Math.min(box.height, 28), sessionId, side);
+      return;
+    }
+    case "escape":
+      // Por capas: primero el prefijo a medio teclear, luego el filtro y,
+      // por último, la selección.
+      if (sftpTypeAheadActive(view.typeAhead, now)) {
+        view.typeAhead = null;
+        showSftpTypeAhead(sessionId, side, "", true);
+      } else if (sftpSearchState(s, side).term) {
+        toggleSftpSearchBar(sessionId, side, false);
+      } else if (view.selected.size) {
+        setSftpSelection(sessionId, side, new Set());
+      }
+      return;
+    default:
+  }
 }
 
 /**
@@ -26116,7 +26511,22 @@ function setupSftpSearch(panel, sessionId) {
       // Navegación por resultados recursivos con flechas + Enter.
       const filesDiv = panel.querySelector(`.sftp-files[data-side="${side}"]`);
       const results = filesDiv.querySelectorAll(".sftp-search-result");
-      if (!results.length) return;
+      if (!results.length) {
+        // Con el filtro del directorio actual, ↓ o Intro pasan al listado ya
+        // filtrado, con el cursor en la primera coincidencia: escribir parte
+        // del nombre e Intro basta para llegar a un fichero.
+        if ((e.key === "ArrowDown" || e.key === "Enter") && !e.altKey && !e.ctrlKey && !e.metaKey) {
+          const s = sessions.get(sessionId);
+          if (!s?.sftp || !sftpView(s, side).rows.length) return;
+          e.preventDefault();
+          clearTimeout(debounceId);
+          runSearch();
+          filesDiv.classList.add("sftp-kbd");
+          filesDiv.focus({ preventScroll: true });
+          moveSftpCursor(sessionId, side, 0, "only");
+        }
+        return;
+      }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         const list = Array.from(results);
@@ -26196,8 +26606,26 @@ function toggleSftpSearchBar(sessionId, side, forceOpen) {
     const input = bar.querySelector(".sftp-search-input");
     input?.focus();
   } else {
+    // Si el foco estaba en la caja que se pliega, se iría al vacío: vuelve al
+    // listado, que es de donde se suele venir.
+    const hadFocus = bar.contains(document.activeElement);
     clearSftpSearch(sessionId, side);
+    if (hadFocus) focusSftpList(sessionId, side);
   }
+}
+
+/**
+ * Abre el filtro de un lado con `text` ya escrito (la letra que se tecleó en
+ * el listado con la preferencia «Filtrar»): lo que se siga tecleando va a la
+ * caja.
+ */
+function openSftpFilterWith(sessionId, side, text) {
+  const s = sessions.get(sessionId);
+  const input = s?.sftp?.panel?.querySelector(`.sftp-search-input[data-side="${side}"]`);
+  if (!(input instanceof HTMLInputElement)) return;
+  toggleSftpSearchBar(sessionId, side, true);
+  input.value = text;
+  input.dispatchEvent(new Event("input"));
 }
 
 // Filtra (mostrar/ocultar) las filas ya renderizadas del directorio actual.
@@ -26218,6 +26646,7 @@ function applySftpCurrentDirFilter(sessionId, side) {
   const sorted = sortSftpEntries(s.sftp.entries?.[side] || [], s.sftp.sort?.[side]);
   view.rows = filterSftpEntries(sorted, st.term);
   view.selected = pruneSftpSelection(view.selected, view.rows.map((e) => e.path));
+  pruneSftpCursor(view);
   if (filesDiv) filesDiv.scrollTop = 0;
   paintSftpRows(sessionId, side);
   setSftpSearchStatus(panel, side, view.rows.length === 0 && st.term ? t("sftp_search.no_results") : "");
@@ -26230,8 +26659,9 @@ async function runSftpRecursiveSearch(sessionId, side) {
   const panel = s.sftp.panel;
   const filesDiv = panel.querySelector(`.sftp-files[data-side="${side}"]`);
   const st = sftpSearchState(s, side);
-  const term = st.term.toLocaleLowerCase();
-  if (!term) { clearSftpSearch(sessionId, side); return; }
+  // El mismo criterio que el filtro: sin acentos y con comodines.
+  const matches = sftpNameMatcher(st.term);
+  if (!matches) { clearSftpSearch(sessionId, side); return; }
 
   // Nuevo token: invalida cualquier recorrido previo en curso.
   st.token++;
@@ -26269,7 +26699,7 @@ async function runSftpRecursiveSearch(sessionId, side) {
     }
     if (canceled()) return;
     for (const e of entries || []) {
-      if ((e.name || "").toLocaleLowerCase().includes(term)) {
+      if (matches(e.name || "")) {
         results.push(e);
         if (results.length >= SFTP_SEARCH_MAX_RESULTS) { limitHit = true; break; }
       }
@@ -26352,17 +26782,18 @@ function revealSftpEntry(sessionId, side, name) {
   const view = sftpView(s, side);
   const idx = view.rows.findIndex((e) => e.name === name);
   if (idx < 0) return;
-  setSftpSelection(sessionId, side, new Set([view.rows[idx].path]));
+  const key = view.rows[idx].path;
+  view.anchor = key;
   const filesDiv = s.sftp.panel?.querySelector(`.sftp-files[data-side="${side}"]`);
-  if (!filesDiv) return;
-  if (view.virtual) {
+  if (filesDiv && view.virtual) {
+    // Centrada: llegar a una fila lejana y dejarla pegada al borde obliga a
+    // buscarla con la vista.
     const rowHeight = view.rowHeight || SFTP_FALLBACK_ROW_HEIGHT;
     filesDiv.scrollTop = Math.max(0, idx * rowHeight - filesDiv.clientHeight / 2);
     paintSftpRows(sessionId, side);
   }
-  filesDiv
-    .querySelector(`.sftp-row[data-name="${cssAttrEscape(name)}"]`)
-    ?.scrollIntoView({ block: "nearest" });
+  setSftpSelection(sessionId, side, new Set([key]), { cursor: key });
+  revealSftpIndex(sessionId, side, idx);
 }
 
 // Navega a la carpeta contenedora del resultado y lo deja seleccionado.
@@ -32441,6 +32872,8 @@ function renderShortcutsHelp() {
     label: (id) => t(`prefs_shortcuts.action_${id}`),
     groupLabel: (id) => t(`prefs_shortcuts.group_${id}`),
     format: (combo) => formatAccelerator(combo),
+    fixed: FIXED_SHORTCUTS,
+    modKey: isMacPlatform() ? "Meta" : "Ctrl",
   }), query);
   if (!groups.length) {
     list.innerHTML = `<div class="palette-empty">${escHtml(t("palette.empty"))}</div>`;
@@ -33499,6 +33932,36 @@ function handleSftpDeleteHotkey(e) {
   return true;
 }
 
+/**
+ * El atajo de buscar en el terminal (Ctrl+F de fábrica), con el foco en el
+ * panel de archivos, abre el filtro del lado que tiene el foco: ahí no hay
+ * terminal en el que buscar. Devuelve true si consumió el evento.
+ */
+function handleSftpFindHotkey(e) {
+  const combo = shortcuts.get("find_in_terminal");
+  if (!combo || comboFromEvent(e) !== combo) return false;
+  const active = document.activeElement;
+  const panel = active?.closest?.(".sftp-panel");
+  if (!panel) return false;
+  const sessionId = panel.dataset.session;
+  const side = active.closest("[data-side]")?.dataset.side || "remote";
+  if (!sessionId || (side !== "local" && side !== "remote")) return false;
+  e.preventDefault();
+  e.stopPropagation();
+  const s = sessions.get(sessionId);
+  const input = s?.sftp?.panel?.querySelector(`.sftp-search-input[data-side="${side}"]`);
+  toggleSftpSearchBar(sessionId, side, true);
+  input?.select?.();
+  return true;
+}
+
+/** Si la tecla es del listado del panel de archivos que tiene el foco. */
+function sftpListOwnsKey(e) {
+  const active = document.activeElement;
+  if (!active?.classList?.contains("sftp-files")) return false;
+  return sftpListKeyAction(e, { typing: true }) !== null;
+}
+
 function handleGlobalShortcut(e) {
   if (shortcuts.capture(e)) return;
   // Con un diálogo modal abierto, los atajos no actúan sobre lo que queda
@@ -33507,6 +33970,11 @@ function handleGlobalShortcut(e) {
   const modalOpen = dialogs.hasModal();
   if (!modalOpen && handleRenameHotkey(e)) return;
   if (!modalOpen && handleSftpDeleteHotkey(e)) return;
+  if (!modalOpen && handleSftpFindHotkey(e)) return;
+  // Con el foco en el listado del panel de archivos, sus teclas (flechas,
+  // Alt+↑, letras…) son suyas: un atajo global con la misma combinación
+  // (Alt+↑ salta entre bloques del terminal) no se las quita.
+  if (!modalOpen && sftpListOwnsKey(e)) return;
   // Con un modal abierto solo pasan los atajos seguros; además, el de la
   // chuleta la cierra cuando es ella la que está arriba (sin esto la abría y
   // no la volvía a cerrar).

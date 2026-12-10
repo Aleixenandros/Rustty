@@ -122,6 +122,8 @@ Con una conexión seleccionada, **F2** la renombra al vuelo (lo mismo está disp
 
 En el panel SFTP, **Ctrl+L** convierte las migas de la ruta en un campo de texto editable con autocompletado, como en un explorador de ficheros; `Esc` devuelve las migas. También es contextual y no configurable.
 
+Con el foco en un listado del panel SFTP, teclear el principio de un nombre lleva el cursor a él, y las flechas, `Intro` (abrir), `Retroceso` (subir), `Alt+←`/`Alt+→` (historial), `Ctrl+A`, `Espacio`, `F5` y la tecla Menú funcionan como en un explorador de archivos; el atajo de buscar en el terminal (`Ctrl+F`) abre ahí el filtro del panel. Son teclas fijas: la chuleta (`Ctrl+Shift+H`) las enseña en «Panel de archivos». Detalle en la página de SFTP, «Manejo con el teclado».
+
 Dentro del buscador, `Esc` limpia el texto y restablece la lista; un segundo `Esc` cierra el popover. Cerrar el popover por cualquier otra vía (clic fuera, volver a pulsar la lupa…) también descarta el filtro para que la lista no se quede "enganchada". La combinación es reasignable desde **Preferencias → Atajos** como `clear_sidebar_search`.
 
 ## Captura de nuevos atajos

@@ -36,6 +36,30 @@ export const SHORTCUT_GROUPS = [
 ];
 
 /**
+ * Teclas **fijas** de un contexto: no se configuran —son las de cualquier
+ * explorador de archivos—, pero hay que poder descubrirlas en la chuleta.
+ * `Mod` es Ctrl, o Cmd en un Mac (lo resuelve `modKey`); `sameAs` toma la
+ * combinación vigente de una acción del catálogo (el filtro del panel de
+ * archivos responde al mismo atajo que la búsqueda del terminal).
+ * @type {Readonly<Record<string, readonly {id: string, combo?: string, sameAs?: string}[]>>}
+ */
+export const FIXED_SHORTCUTS = {
+  files: [
+    { id: "sftp_list_type_ahead", combo: "A…Z" },
+    { id: "sftp_list_move", combo: "↑/↓" },
+    { id: "sftp_list_extend", combo: "Shift+↑/↓" },
+    { id: "sftp_list_open", combo: "Enter" },
+    { id: "sftp_list_parent", combo: "Backspace" },
+    { id: "sftp_list_history", combo: "Alt+←/→" },
+    { id: "sftp_list_select_all", combo: "Mod+A" },
+    { id: "sftp_list_toggle", combo: "Space" },
+    { id: "sftp_list_filter", sameAs: "find_in_terminal" },
+    { id: "sftp_list_refresh", combo: "F5" },
+    { id: "sftp_list_menu", combo: "Shift+F10" },
+  ],
+};
+
+/**
  * @typedef {{ id: string, label: string, combo: string, keys: string[] }} CheatsheetItem
  * @typedef {{ id: string, label: string, items: CheatsheetItem[] }} CheatsheetGroup
  */
@@ -49,18 +73,32 @@ export const SHORTCUT_GROUPS = [
  * @param {(id: string) => string} deps.label Nombre visible de la acción.
  * @param {(groupId: string) => string} deps.groupLabel Nombre visible del contexto.
  * @param {(combo: string) => string} [deps.format] Presentación por plataforma.
+ * @param {Readonly<Record<string, readonly {id: string, combo?: string, sameAs?: string}[]>>} [deps.fixed]
+ *   Teclas fijas por contexto, detrás de las configurables (`FIXED_SHORTCUTS`).
+ * @param {string} [deps.modKey] Por qué se cambia `Mod` en las fijas.
  * @returns {CheatsheetGroup[]}
  */
-export function buildCheatsheet({ get, label, groupLabel, format = (combo) => combo }) {
+export function buildCheatsheet({ get, label, groupLabel, format = (combo) => combo, fixed = {}, modKey = "Ctrl" }) {
+  /**
+   * @param {string} id
+   * @param {string|null|undefined} combo
+   * @returns {CheatsheetItem[]}
+   */
+  const item = (id, combo) => {
+    if (!combo) return [];
+    const shown = format(combo);
+    return [{ id, label: label(id), combo: shown, keys: splitCombo(shown) }];
+  };
   return SHORTCUT_GROUPS.map((group) => ({
     id: group.id,
     label: groupLabel(group.id),
-    items: group.actions.flatMap((id) => {
-      const combo = get(id);
-      if (!combo) return [];
-      const shown = format(combo);
-      return [{ id, label: label(id), combo: shown, keys: splitCombo(shown) }];
-    }),
+    items: [
+      ...group.actions.flatMap((id) => item(id, get(id))),
+      ...(fixed[group.id] || []).flatMap((key) => item(
+        key.id,
+        key.sameAs ? get(key.sameAs) : key.combo?.replace(/\bMod\b/g, modKey),
+      )),
+    ],
   })).filter((group) => group.items.length);
 }
 

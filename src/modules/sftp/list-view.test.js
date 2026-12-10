@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   visibleRange,
   filterEntries,
+  nameMatcher,
   selectionAfterClick,
   selectionForRowAction,
   selectionAfterRangeClick,
@@ -98,6 +99,45 @@ describe("filterEntries", () => {
   it("aguanta entradas sin nombre y una lista que no lo es", () => {
     expect(filterEntries([{}, { name: null }, { name: "ok" }], "ok").length).toBe(1);
     expect(filterEntries(/** @type {any} */ (null), "ok")).toEqual([]);
+  });
+
+  it("no distingue acentos, ni en el término ni en el nombre", () => {
+    const list = [{ name: "Canción.mp3" }, { name: "cancion-2.mp3" }, { name: "otra.mp3" }];
+    expect(filterEntries(list, "cancion").map((e) => e.name)).toEqual(["Canción.mp3", "cancion-2.mp3"]);
+    expect(filterEntries(list, "CANCIÓN").map((e) => e.name)).toEqual(["Canción.mp3", "cancion-2.mp3"]);
+  });
+
+  it("con comodines el término es un patrón de nombre completo", () => {
+    const list = [
+      { name: "app.log" }, { name: "app.log.1" }, { name: "error.LOG" },
+      { name: "copia-01.tar" }, { name: "copia-1.tar" }, { name: "log-viejo.txt" },
+    ];
+    expect(filterEntries(list, "*.log").map((e) => e.name)).toEqual(["app.log", "error.LOG"]);
+    expect(filterEntries(list, "log*").map((e) => e.name)).toEqual(["log-viejo.txt"]);
+    expect(filterEntries(list, "copia-??.tar").map((e) => e.name)).toEqual(["copia-01.tar"]);
+    expect(filterEntries(list, "*log*").length).toBe(4);
+  });
+});
+
+describe("nameMatcher", () => {
+  it("un término vacío no filtra", () => {
+    expect(nameMatcher("")).toBeNull();
+    expect(nameMatcher("   ")).toBeNull();
+  });
+
+  it("los caracteres especiales de una expresión regular se toman al pie de la letra", () => {
+    const m = /** @type {(n: unknown) => boolean} */ (nameMatcher("a+b(1)[x]*"));
+    expect(m("a+b(1)[x].txt")).toBe(true);
+    expect(m("aab1x.txt")).toBe(false);
+    const dot = /** @type {(n: unknown) => boolean} */ (nameMatcher("?.c"));
+    expect(dot("a.c")).toBe(true);
+    expect(dot("abc")).toBe(false);
+  });
+
+  it("un nombre con saltos de línea no se escapa del patrón", () => {
+    const m = /** @type {(n: unknown) => boolean} */ (nameMatcher("*.txt"));
+    expect(m("raro\nnombre.txt")).toBe(true);
+    expect(m(null)).toBe(false);
   });
 });
 

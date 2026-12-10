@@ -1752,7 +1752,12 @@
     "ssh_terminal_drop_ask": "Demander avant d'envoyer",
     "ssh_terminal_drop_upload": "Envoyer directement",
     "ssh_terminal_drop_off": "Ne rien faire",
-    "ssh_terminal_drop_hint": "Ce que vous déposez depuis le gestionnaire de fichiers sur le terminal d'une session SSH est envoyé par SFTP dans le dossier où se trouve le terminal et, une fois terminé, ses chemins sur le serveur sont collés dans la ligne de commande, sans rien exécuter. Le dossier est connu si le shell l'annonce (OSC 7 ; le bouton CWD du panneau de fichiers l'active dans bash et zsh). S'il n'est pas connu, la question est toujours posée et le dossier personnel est proposé. Si le panneau de fichiers est fermé, il s'ouvre. Sans effet dans les sessions en lecture seule ni avec tmux en mode contrôle."
+    "ssh_terminal_drop_hint": "Ce que vous déposez depuis le gestionnaire de fichiers sur le terminal d'une session SSH est envoyé par SFTP dans le dossier où se trouve le terminal et, une fois terminé, ses chemins sur le serveur sont collés dans la ligne de commande, sans rien exécuter. Le dossier est connu si le shell l'annonce (OSC 7 ; le bouton CWD du panneau de fichiers l'active dans bash et zsh). S'il n'est pas connu, la question est toujours posée et le dossier personnel est proposé. Si le panneau de fichiers est fermé, il s'ouvre. Sans effet dans les sessions en lecture seule ni avec tmux en mode contrôle.",
+    "sftp_type_ahead": "En tapant dans la liste de fichiers",
+    "sftp_type_ahead_jump": "Aller au nom qui commence ainsi",
+    "sftp_type_ahead_filter": "Filtrer la liste",
+    "sftp_type_ahead_off": "Ne rien faire",
+    "sftp_type_ahead_hint": "Lorsque la liste du panneau de fichiers a le focus, les lettres tapées à la suite placent le curseur sur le premier fichier ou dossier dont le nom commence ainsi ; la même lettre à nouveau passe au suivant. « Filtrer » ouvre plutôt la zone de filtre avec ce qui a été tapé. Les flèches, Entrée (ouvrir), Retour arrière (remonter), Ctrl+A et Ctrl+F (filtrer) fonctionnent toujours."
   },
   "prefs_language": {
     "title": "Langue",
@@ -2180,7 +2185,18 @@
     "action_show_shortcuts": "Aide-mémoire des raccourcis",
     "action_clear_prompt_line": "Effacer la ligne de saisie",
     "action_pick_active_jump": "Choisir le rebond actif",
-    "action_focus_last_toast": "Aller au dernier avis"
+    "action_focus_last_toast": "Aller au dernier avis",
+    "action_sftp_list_type_ahead": "Aller au nom qui commence par ce qui est tapé",
+    "action_sftp_list_move": "Déplacer le curseur dans la liste",
+    "action_sftp_list_extend": "Étendre la sélection",
+    "action_sftp_list_open": "Ouvrir le dossier ou transférer le fichier",
+    "action_sftp_list_parent": "Remonter au dossier parent",
+    "action_sftp_list_history": "Précédent / suivant dans l’historique",
+    "action_sftp_list_select_all": "Tout sélectionner",
+    "action_sftp_list_toggle": "Cocher ou décocher la ligne",
+    "action_sftp_list_filter": "Filtrer la liste par nom",
+    "action_sftp_list_refresh": "Relire le dossier",
+    "action_sftp_list_menu": "Menu du clic droit de la ligne"
   },
   "cmd_editor": {
     "title": "Éditeur de commandes",
@@ -2557,7 +2573,17 @@
     "transfer_remove": "Retirer de la liste",
     "transfer_path_copied": "Chemin copié",
     "split_label": "Répartition de la largeur entre les deux côtés",
-    "split_title": "Faites glisser pour répartir la largeur ; double-clic pour revenir à moitié-moitié"
+    "split_title": "Faites glisser pour répartir la largeur ; double-clic pour revenir à moitié-moitié",
+    "list_label_local": "Fichiers locaux",
+    "list_label_remote": "Fichiers distants",
+    "count_items_one": "1 élément",
+    "count_items": "{n} éléments",
+    "count_filtered": "{shown} sur {total}",
+    "count_selected_one": "1 sélectionné",
+    "count_selected": "{n} sélectionnés",
+    "count_selected_one_size": "1 sélectionné ({size})",
+    "count_selected_size": "{n} sélectionnés ({size})",
+    "typeahead_no_match": "aucune correspondance"
   },
   "sftp_nav": {
     "back": "Précédent",
@@ -2570,7 +2596,7 @@
     "touch": "Nouveau fichier"
   },
   "sftp_search": {
-    "placeholder": "Rechercher par nom…",
+    "placeholder": "Filtrer par nom (* et ? acceptés)…",
     "recursive": "Récursive",
     "recursive_title": "Rechercher aussi dans les sous-dossiers",
     "toggle_title": "Rechercher des fichiers",

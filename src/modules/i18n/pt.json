@@ -1752,7 +1752,12 @@
     "ssh_terminal_drop_ask": "Perguntar antes de enviar",
     "ssh_terminal_drop_upload": "Enviar diretamente",
     "ssh_terminal_drop_off": "Não fazer nada",
-    "ssh_terminal_drop_hint": "O que largar a partir do gestor de ficheiros sobre o terminal de uma sessão SSH é enviado por SFTP para a pasta onde o terminal está e, ao terminar, os caminhos no servidor são colados na linha de comandos, sem executar nada. A pasta é conhecida se a shell a anunciar (OSC 7; o botão CWD do painel de ficheiros ativa-o em bash e zsh). Se não for conhecida, pergunta-se sempre e propõe-se a pasta pessoal. Se o painel de ficheiros estiver fechado, abre-se. Não atua em sessões só de leitura nem com tmux em modo de controlo."
+    "ssh_terminal_drop_hint": "O que largar a partir do gestor de ficheiros sobre o terminal de uma sessão SSH é enviado por SFTP para a pasta onde o terminal está e, ao terminar, os caminhos no servidor são colados na linha de comandos, sem executar nada. A pasta é conhecida se a shell a anunciar (OSC 7; o botão CWD do painel de ficheiros ativa-o em bash e zsh). Se não for conhecida, pergunta-se sempre e propõe-se a pasta pessoal. Se o painel de ficheiros estiver fechado, abre-se. Não atua em sessões só de leitura nem com tmux em modo de controlo.",
+    "sftp_type_ahead": "Ao digitar na lista de arquivos",
+    "sftp_type_ahead_jump": "Ir ao nome que começa assim",
+    "sftp_type_ahead_filter": "Filtrar a lista",
+    "sftp_type_ahead_off": "Não fazer nada",
+    "sftp_type_ahead_hint": "Com o foco na lista do painel de arquivos, as letras digitadas em sequência levam o cursor ao primeiro arquivo ou pasta cujo nome começa assim; a mesma letra outra vez passa ao seguinte. «Filtrar» abre, em vez disso, a caixa de filtro com o que foi digitado. As setas, Enter (abrir), Backspace (subir), Ctrl+A e Ctrl+F (filtrar) funcionam sempre."
   },
   "prefs_language": {
     "title": "Idioma",
@@ -2180,7 +2185,18 @@
     "action_show_shortcuts": "Resumo dos atalhos",
     "action_clear_prompt_line": "Limpar a linha do prompt",
     "action_pick_active_jump": "Escolher o salto ativo",
-    "action_focus_last_toast": "Ir ao último aviso"
+    "action_focus_last_toast": "Ir ao último aviso",
+    "action_sftp_list_type_ahead": "Ir ao nome que começa com o digitado",
+    "action_sftp_list_move": "Mover o cursor pela lista",
+    "action_sftp_list_extend": "Ampliar a seleção",
+    "action_sftp_list_open": "Abrir a pasta ou transferir o arquivo",
+    "action_sftp_list_parent": "Subir para a pasta pai",
+    "action_sftp_list_history": "Voltar / avançar no histórico",
+    "action_sftp_list_select_all": "Selecionar tudo",
+    "action_sftp_list_toggle": "Marcar ou desmarcar a linha",
+    "action_sftp_list_filter": "Filtrar a lista por nome",
+    "action_sftp_list_refresh": "Reler a pasta",
+    "action_sftp_list_menu": "Menu do clique direito da linha"
   },
   "cmd_editor": {
     "title": "Editor de comandos",
@@ -2557,7 +2573,17 @@
     "transfer_remove": "Remover da lista",
     "transfer_path_copied": "Caminho copiado",
     "split_label": "Divisão da largura entre os dois lados",
-    "split_title": "Arraste para dividir a largura; duplo clique volta a metade e metade"
+    "split_title": "Arraste para dividir a largura; duplo clique volta a metade e metade",
+    "list_label_local": "Arquivos locais",
+    "list_label_remote": "Arquivos remotos",
+    "count_items_one": "1 item",
+    "count_items": "{n} itens",
+    "count_filtered": "{shown} de {total}",
+    "count_selected_one": "1 selecionado",
+    "count_selected": "{n} selecionados",
+    "count_selected_one_size": "1 selecionado ({size})",
+    "count_selected_size": "{n} selecionados ({size})",
+    "typeahead_no_match": "nenhuma correspondência"
   },
   "sftp_nav": {
     "back": "Anterior",
@@ -2570,7 +2596,7 @@
     "touch": "Novo ficheiro"
   },
   "sftp_search": {
-    "placeholder": "Procurar por nome…",
+    "placeholder": "Filtrar por nome (aceita * e ?)…",
     "recursive": "Recursiva",
     "recursive_title": "Procurar também nas subpastas",
     "toggle_title": "Procurar ficheiros",

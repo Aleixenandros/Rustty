@@ -1752,7 +1752,12 @@
     "ssh_terminal_drop_ask": "Ask before uploading",
     "ssh_terminal_drop_upload": "Upload right away",
     "ssh_terminal_drop_off": "Do nothing",
-    "ssh_terminal_drop_hint": "Whatever you drop from the file manager onto the terminal of an SSH session is uploaded over SFTP to the folder the terminal is in and, when it finishes, its paths on the server are pasted into the command line without running anything. The folder is known if the shell reports it (OSC 7; the CWD button in the file panel turns it on in bash and zsh). If it is not known, you are always asked and the home folder is suggested. If the file panel is closed, it opens. It does nothing in read-only sessions or with tmux in control mode."
+    "ssh_terminal_drop_hint": "Whatever you drop from the file manager onto the terminal of an SSH session is uploaded over SFTP to the folder the terminal is in and, when it finishes, its paths on the server are pasted into the command line without running anything. The folder is known if the shell reports it (OSC 7; the CWD button in the file panel turns it on in bash and zsh). If it is not known, you are always asked and the home folder is suggested. If the file panel is closed, it opens. It does nothing in read-only sessions or with tmux in control mode.",
+    "sftp_type_ahead": "When typing in the file list",
+    "sftp_type_ahead_jump": "Jump to the name that starts like that",
+    "sftp_type_ahead_filter": "Filter the list",
+    "sftp_type_ahead_off": "Do nothing",
+    "sftp_type_ahead_hint": "With the file panel list focused, the letters you type in a row move the cursor to the first file or folder whose name starts that way; the same letter again moves to the next one. “Filter” opens the filter box with what you typed instead. The arrow keys, Enter (open), Backspace (go up), Ctrl+A and Ctrl+F (filter) always work."
   },
   "prefs_language": {
     "title": "Language",
@@ -2174,7 +2179,18 @@
     "action_show_shortcuts": "Shortcut cheat sheet",
     "action_clear_prompt_line": "Clear prompt line",
     "action_pick_active_jump": "Choose the active jump host",
-    "action_focus_last_toast": "Go to the latest notification"
+    "action_focus_last_toast": "Go to the latest notification",
+    "action_sftp_list_type_ahead": "Jump to the name starting with what you type",
+    "action_sftp_list_move": "Move the cursor through the list",
+    "action_sftp_list_extend": "Extend the selection",
+    "action_sftp_list_open": "Open the folder or transfer the file",
+    "action_sftp_list_parent": "Go up to the parent folder",
+    "action_sftp_list_history": "Back / forward in history",
+    "action_sftp_list_select_all": "Select all",
+    "action_sftp_list_toggle": "Select or deselect the row",
+    "action_sftp_list_filter": "Filter the list by name",
+    "action_sftp_list_refresh": "Reload the folder",
+    "action_sftp_list_menu": "Right-click menu of the row"
   },
   "cmd_editor": {
     "title": "Command editor",
@@ -2557,7 +2573,17 @@
     "transfer_remove": "Remove from list",
     "transfer_path_copied": "Path copied",
     "split_label": "Width split between both sides",
-    "split_title": "Drag to split the width; double-click to go back to half and half"
+    "split_title": "Drag to split the width; double-click to go back to half and half",
+    "list_label_local": "Local files",
+    "list_label_remote": "Remote files",
+    "count_items_one": "1 item",
+    "count_items": "{n} items",
+    "count_filtered": "{shown} of {total}",
+    "count_selected_one": "1 selected",
+    "count_selected": "{n} selected",
+    "count_selected_one_size": "1 selected ({size})",
+    "count_selected_size": "{n} selected ({size})",
+    "typeahead_no_match": "no match"
   },
   "sftp_nav": {
     "back": "Back",
@@ -2570,7 +2596,7 @@
     "touch": "New file"
   },
   "sftp_search": {
-    "placeholder": "Search by name…",
+    "placeholder": "Filter by name (* and ? allowed)…",
     "recursive": "Recursive",
     "recursive_title": "Also search subfolders",
     "toggle_title": "Search files",

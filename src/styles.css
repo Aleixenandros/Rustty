@@ -9326,6 +9326,63 @@ body.sftp-panel-resizing {
   background: var(--row-selected-hover-bg);
 }
 
+/* Cursor de teclado del listado: contorno por dentro de la fila (el listado
+   tiene scroll y un anillo por fuera se cortaría). Solo mientras se navega con
+   el teclado (`.sftp-kbd`, que quita cualquier clic): con el ratón, la fila
+   pulsada ya se ve seleccionada y el contorno sobraría. */
+.sftp-files.sftp-kbd:focus .sftp-row.is-cursor {
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+}
+
+/* Recuento de la cabecera de cada lado: «124 elementos · 3 seleccionados
+   (12 MB)», o «8 de 124» con el filtro puesto. Dato de fondo: discreto, sin
+   mayúsculas y cortado con puntos antes de empujar al título. */
+.sftp-side-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--subtext0);
+  text-transform: none;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sftp-side-count:empty {
+  display: none;
+}
+
+/* Lo tecleado para «saltar al escribir», en la esquina inferior del listado
+   mientras dura el plazo. No recibe el puntero: no tapa clics. */
+.sftp-side {
+  position: relative;
+}
+
+.sftp-typeahead {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: var(--z-base);
+  max-width: calc(100% - 28px);
+  padding: 3px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.sftp-typeahead.no-match {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 50%, transparent);
+}
+
 .sftp-toolbar {
   display: flex;
   align-items: center;

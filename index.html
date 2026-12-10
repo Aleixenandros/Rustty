@@ -3401,6 +3401,15 @@
                 <p class="settings-hint" data-i18n="prefs_transfer.sftp_link_targets_hint">Al detener el puntero sobre un enlace simbólico del servidor, lee su destino y lo enseña en la descripción que aparece. Desactivado, el destino solo se lee al elegir «Ir al destino del enlace» en el menú del clic derecho. Solo SFTP.</p>
               </div>
               <div class="settings-row settings-row-inline">
+                <label for="pref-sftp-type-ahead" data-i18n="prefs_transfer.sftp_type_ahead">Al teclear en el listado de archivos</label>
+                <select id="pref-sftp-type-ahead">
+                  <option value="jump" data-i18n="prefs_transfer.sftp_type_ahead_jump">Ir al nombre que empieza así</option>
+                  <option value="filter" data-i18n="prefs_transfer.sftp_type_ahead_filter">Filtrar el listado</option>
+                  <option value="off" data-i18n="prefs_transfer.sftp_type_ahead_off">No hacer nada</option>
+                </select>
+              </div>
+              <p class="settings-hint" data-i18n="prefs_transfer.sftp_type_ahead_hint">Con el foco en el listado del panel de archivos, las letras que tecleas seguidas llevan el cursor al primer fichero o carpeta cuyo nombre empieza así; la misma letra otra vez pasa al siguiente. «Filtrar» abre en su lugar la caja de filtro con lo tecleado. Las flechas, Intro (abrir), Retroceso (subir), Ctrl+A y Ctrl+F (filtrar) funcionan siempre.</p>
+              <div class="settings-row settings-row-inline">
                 <label for="pref-sftp-conflict-policy" data-i18n="prefs_transfer.sftp_conflict_policy">Conflictos SFTP</label>
                 <select id="pref-sftp-conflict-policy">
                   <option value="ask" data-i18n="prefs_transfer.sftp_conflict_ask">Preguntar siempre</option>

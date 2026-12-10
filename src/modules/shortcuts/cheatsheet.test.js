@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SHORTCUT_ACTIONS, SHORTCUT_IDS, SHORTCUT_PRESETS } from "./catalog.js";
 import { comboFromEvent } from "./combo.js";
 import { getShortcut } from "./model.js";
-import { SHORTCUT_GROUPS, buildCheatsheet, filterCheatsheet, splitCombo } from "./cheatsheet.js";
+import { FIXED_SHORTCUTS, SHORTCUT_GROUPS, buildCheatsheet, filterCheatsheet, splitCombo } from "./cheatsheet.js";
 
 const labels = { general: "General", tabs: "Pestañas y paneles", terminal: "Terminal", blocks: "Bloques de comando", files: "Panel de archivos" };
 
@@ -87,6 +87,53 @@ describe("buildCheatsheet", () => {
   it("un contexto sin ningún atajo asignado no aparece", () => {
     const groups = sheet({ shortcuts: { sftp_toggle_panel: null } });
     expect(groups.some((g) => g.id === "files")).toBe(false);
+  });
+});
+
+describe("teclas fijas", () => {
+  /**
+   * @param {any} prefs
+   * @param {string} [modKey]
+   */
+  const withFixed = (prefs, modKey) => buildCheatsheet({
+    get: (id) => getShortcut(prefs, id),
+    label: (id) => `acción ${id}`,
+    groupLabel: (id) => labels[id],
+    format: (combo) => combo.replace(/\bMeta\b/g, "Cmd"),
+    fixed: FIXED_SHORTCUTS,
+    modKey,
+  });
+
+  it("van detrás de las configurables de su contexto", () => {
+    const files = withFixed({}).find((g) => g.id === "files");
+    const ids = files?.items.map((i) => i.id) || [];
+    expect(ids[0]).toBe("sftp_toggle_panel");
+    expect(ids).toContain("sftp_list_type_ahead");
+    expect(ids).toContain("sftp_list_open");
+  });
+
+  it("«Mod» es Ctrl, o Cmd en un Mac", () => {
+    const pick = (/** @type {any[]} */ groups) => groups.flatMap((g) => g.items).find((i) => i.id === "sftp_list_select_all");
+    expect(pick(withFixed({}))?.combo).toBe("Ctrl+A");
+    expect(pick(withFixed({}, "Meta"))?.keys).toEqual(["Cmd", "A"]);
+  });
+
+  it("el filtro enseña la combinación vigente de la búsqueda del terminal, y desaparece sin ella", () => {
+    const pick = (/** @type {any[]} */ groups) => groups.flatMap((g) => g.items).find((i) => i.id === "sftp_list_filter");
+    expect(pick(withFixed({}))?.combo).toBe("Ctrl+F");
+    expect(pick(withFixed({ shortcuts: { find_in_terminal: "Ctrl+Alt+F" } }))?.combo).toBe("Ctrl+Alt+F");
+    expect(pick(withFixed({ shortcuts: { find_in_terminal: null } }))).toBeUndefined();
+  });
+
+  it("sostienen el contexto aunque no tenga ningún atajo configurable", () => {
+    const groups = withFixed({ shortcuts: { sftp_toggle_panel: null } });
+    expect(groups.some((g) => g.id === "files")).toBe(true);
+  });
+
+  it("no son acciones del catálogo", () => {
+    for (const key of Object.values(FIXED_SHORTCUTS).flat()) {
+      expect(SHORTCUT_IDS).not.toContain(key.id);
+    }
   });
 });
 

@@ -101,6 +101,7 @@ import { checkActivityCenter } from "./activity.mjs";
 import { checkSftpSpace } from "./sftp-space.mjs";
 import { checkSftpScroll, prepareLongListing } from "./sftp-scroll.mjs";
 import { checkSftpSelection } from "./sftp-selection.mjs";
+import { checkSftpKeyboard } from "./sftp-keyboard.mjs";
 import { checkTotpForm } from "./totp-form.mjs";
 import { checkJumpReal } from "./jump-real.mjs";
 import { checkPrefsSearch } from "./prefs-search.mjs";
@@ -447,6 +448,7 @@ async function checkSftpPanel(app) {
       await checkSftpScroll(app, check, longDir);
       await checkSftpSelection(app, check, { dir: longDir });
       await checkSftpSplit(app, check);
+      await checkSftpKeyboard(app, check, { longDir });
     },
   });
 }

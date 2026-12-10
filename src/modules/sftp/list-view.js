@@ -14,13 +14,14 @@
  * - `visibleRange` — qué tramo del listado cae dentro del viewport y cuánto
  *   relleno hay que dejar arriba y abajo para que la barra de scroll siga
  *   midiendo el listado entero.
- * - `filterEntries` — el filtro por subcadena de la caja de búsqueda, que antes
- *   se aplicaba marcando clases sobre filas ya pintadas (imposible cuando la
- *   fila no existe).
+ * - `filterEntries` — el filtro de la caja de búsqueda (subcadena o patrón con
+ *   comodines, sin distinguir acentos), que antes se aplicaba marcando clases
+ *   sobre filas ya pintadas (imposible cuando la fila no existe).
  * - `selectionAfter*` — las reglas de selección, que dejan de vivir en las
  *   clases del DOM para poder sobrevivir a que una fila se despinte al salir
  *   del viewport.
  */
+import { foldSearchText } from "../connection-search.js";
 
 /**
  * A partir de cuántas entradas se pinta virtualizado. Por debajo se pinta el
@@ -85,9 +86,34 @@ export function visibleRange({ scrollTop, viewportHeight, rowHeight, total, over
 }
 
 /**
- * Filtra el listado por subcadena, sin distinguir mayúsculas ni acentos de
- * caja. Un término vacío devuelve **el mismo array** (no una copia): el filtro
- * inactivo no debe costar una copia de decenas de miles de elementos.
+ * Comprobador de nombres para el filtro del panel, o `null` si el término está
+ * vacío. Sin distinguir mayúsculas ni acentos («cancion» encuentra
+ * «Canción.mp3»). Con `*` o `?` el término es un patrón de nombre completo,
+ * como en un shell: `*.log` son los que acaban en «.log», `copia-??.tar` los de
+ * dos caracteres en medio. Sin comodines, basta con que aparezca en cualquier
+ * parte del nombre.
+ *
+ * @param {string} term
+ * @returns {((name: unknown) => boolean)|null}
+ */
+export function nameMatcher(term) {
+  const raw = String(term || "").trim();
+  if (!raw) return null;
+  const needle = foldSearchText(raw);
+  if (/[*?]/.test(needle)) {
+    const source = [...needle]
+      .map((ch) => (ch === "*" ? ".*" : ch === "?" ? "." : ch.replace(/[.+^${}()|[\]\\]/g, "\\$&")))
+      .join("");
+    const re = new RegExp(`^${source}$`, "su");
+    return (name) => re.test(foldSearchText(name));
+  }
+  return (name) => foldSearchText(name).includes(needle);
+}
+
+/**
+ * Filtra el listado con `nameMatcher`. Un término vacío devuelve **el mismo
+ * array** (no una copia): el filtro inactivo no debe costar una copia de
+ * decenas de miles de elementos.
  *
  * @template {{ name?: string }} T
  * @param {T[]} entries
@@ -96,9 +122,9 @@ export function visibleRange({ scrollTop, viewportHeight, rowHeight, total, over
  */
 export function filterEntries(entries, term) {
   const list = Array.isArray(entries) ? entries : [];
-  const needle = String(term || "").trim().toLocaleLowerCase();
-  if (!needle) return list;
-  return list.filter((e) => String(e?.name || "").toLocaleLowerCase().includes(needle));
+  const matches = nameMatcher(term);
+  if (!matches) return list;
+  return list.filter((e) => matches(e?.name || ""));
 }
 
 /**

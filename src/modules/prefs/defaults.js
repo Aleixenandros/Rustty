@@ -132,6 +132,11 @@ export const DEFAULT_PREFS = {
   // él, para enseñarlo en su tooltip. Apagado, solo se lee al pedirlo desde el
   // menú contextual («Ir al destino del enlace»).
   sftpLinkTargets: true,
+  // Qué hacen las letras con el foco en el listado del panel de archivos:
+  // "jump" lleva el cursor al primer nombre que empieza por lo tecleado (como
+  // en cualquier explorador), "filter" abre la caja de filtro con lo tecleado
+  // y "off" no hace nada. Las flechas, Intro, Retroceso, etc. van siempre.
+  sftpTypeAhead:   "jump",     // "jump" | "filter" | "off"
   // Soltar ficheros del SO sobre el terminal de una sesión SSH: los sube por
   // SFTP a la carpeta actual del terminal (OSC 7) y pega sus rutas remotas en
   // el prompt, sin ejecutar. "ask" (default) confirma destino antes de subir,

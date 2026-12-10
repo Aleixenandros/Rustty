@@ -1752,7 +1752,12 @@
     "ssh_terminal_drop_ask": "Tanyakan sebelum mengunggah",
     "ssh_terminal_drop_upload": "Langsung unggah",
     "ssh_terminal_drop_off": "Tidak melakukan apa pun",
-    "ssh_terminal_drop_hint": "Apa pun yang Anda lepas dari pengelola berkas ke terminal sesi SSH diunggah lewat SFTP ke folder tempat terminal berada dan, setelah selesai, jalurnya di server ditempel ke baris perintah tanpa menjalankan apa pun. Folder diketahui jika shell melaporkannya (OSC 7; tombol CWD di panel berkas mengaktifkannya di bash dan zsh). Jika tidak diketahui, Anda selalu ditanya dan folder beranda disarankan. Jika panel berkas tertutup, panel itu dibuka. Tidak berlaku di sesi hanya-baca maupun dengan tmux dalam mode kontrol."
+    "ssh_terminal_drop_hint": "Apa pun yang Anda lepas dari pengelola berkas ke terminal sesi SSH diunggah lewat SFTP ke folder tempat terminal berada dan, setelah selesai, jalurnya di server ditempel ke baris perintah tanpa menjalankan apa pun. Folder diketahui jika shell melaporkannya (OSC 7; tombol CWD di panel berkas mengaktifkannya di bash dan zsh). Jika tidak diketahui, Anda selalu ditanya dan folder beranda disarankan. Jika panel berkas tertutup, panel itu dibuka. Tidak berlaku di sesi hanya-baca maupun dengan tmux dalam mode kontrol.",
+    "sftp_type_ahead": "Saat mengetik di daftar berkas",
+    "sftp_type_ahead_jump": "Lompat ke nama yang diawali begitu",
+    "sftp_type_ahead_filter": "Saring daftar",
+    "sftp_type_ahead_off": "Tidak melakukan apa-apa",
+    "sftp_type_ahead_hint": "Saat daftar panel berkas fokus, huruf yang diketik berturut-turut memindahkan kursor ke berkas atau folder pertama yang namanya diawali begitu; huruf yang sama sekali lagi pindah ke berikutnya. «Saring daftar» justru membuka kotak saring berisi yang diketik. Tombol panah, Enter (buka), Backspace (naik), Ctrl+A dan Ctrl+F (saring) selalu berfungsi."
   },
   "prefs_language": {
     "title": "Bahasa",
@@ -2174,7 +2179,18 @@
     "action_show_shortcuts": "Lembar contekan pintasan",
     "action_clear_prompt_line": "Bersihkan baris prompt",
     "action_pick_active_jump": "Pilih jump host aktif",
-    "action_focus_last_toast": "Ke pemberitahuan terbaru"
+    "action_focus_last_toast": "Ke pemberitahuan terbaru",
+    "action_sftp_list_type_ahead": "Lompat ke nama yang diawali ketikan",
+    "action_sftp_list_move": "Pindahkan kursor di daftar",
+    "action_sftp_list_extend": "Perluas pilihan",
+    "action_sftp_list_open": "Buka folder atau transfer berkas",
+    "action_sftp_list_parent": "Naik ke folder induk",
+    "action_sftp_list_history": "Mundur / maju di riwayat",
+    "action_sftp_list_select_all": "Pilih semua",
+    "action_sftp_list_toggle": "Pilih atau batalkan baris",
+    "action_sftp_list_filter": "Saring daftar menurut nama",
+    "action_sftp_list_refresh": "Muat ulang folder",
+    "action_sftp_list_menu": "Menu klik kanan baris"
   },
   "cmd_editor": {
     "title": "Editor perintah",
@@ -2557,7 +2573,17 @@
     "transfer_remove": "Hapus dari daftar",
     "transfer_path_copied": "Jalur disalin",
     "split_label": "Pembagian lebar antara kedua sisi",
-    "split_title": "Seret untuk membagi lebar; klik dua kali untuk kembali ke setengah-setengah"
+    "split_title": "Seret untuk membagi lebar; klik dua kali untuk kembali ke setengah-setengah",
+    "list_label_local": "Berkas lokal",
+    "list_label_remote": "Berkas jarak jauh",
+    "count_items_one": "1 item",
+    "count_items": "{n} item",
+    "count_filtered": "{shown} dari {total}",
+    "count_selected_one": "1 dipilih",
+    "count_selected": "{n} dipilih",
+    "count_selected_one_size": "1 dipilih ({size})",
+    "count_selected_size": "{n} dipilih ({size})",
+    "typeahead_no_match": "tidak ada yang cocok"
   },
   "sftp_nav": {
     "back": "Kembali",
@@ -2570,7 +2596,7 @@
     "touch": "Berkas baru"
   },
   "sftp_search": {
-    "placeholder": "Cari berdasarkan nama…",
+    "placeholder": "Saring menurut nama (bisa * dan ?)…",
     "recursive": "Rekursif",
     "recursive_title": "Cari juga di subfolder",
     "toggle_title": "Cari berkas",

@@ -1752,7 +1752,12 @@
     "ssh_terminal_drop_ask": "Vor dem Hochladen fragen",
     "ssh_terminal_drop_upload": "Direkt hochladen",
     "ssh_terminal_drop_off": "Nichts tun",
-    "ssh_terminal_drop_hint": "Was du aus dem Dateimanager auf dem Terminal einer SSH-Sitzung ablegst, wird per SFTP in den Ordner hochgeladen, in dem sich das Terminal befindet; danach werden die Pfade auf dem Server in die Befehlszeile eingefügt, ohne etwas auszuführen. Der Ordner ist bekannt, wenn die Shell ihn meldet (OSC 7; die Schaltfläche CWD im Dateibereich aktiviert das in bash und zsh). Ist er unbekannt, wird immer gefragt und der Home-Ordner vorgeschlagen. Ist der Dateibereich geschlossen, wird er geöffnet. Wirkt nicht in schreibgeschützten Sitzungen und nicht mit tmux im Steuerungsmodus."
+    "ssh_terminal_drop_hint": "Was du aus dem Dateimanager auf dem Terminal einer SSH-Sitzung ablegst, wird per SFTP in den Ordner hochgeladen, in dem sich das Terminal befindet; danach werden die Pfade auf dem Server in die Befehlszeile eingefügt, ohne etwas auszuführen. Der Ordner ist bekannt, wenn die Shell ihn meldet (OSC 7; die Schaltfläche CWD im Dateibereich aktiviert das in bash und zsh). Ist er unbekannt, wird immer gefragt und der Home-Ordner vorgeschlagen. Ist der Dateibereich geschlossen, wird er geöffnet. Wirkt nicht in schreibgeschützten Sitzungen und nicht mit tmux im Steuerungsmodus.",
+    "sftp_type_ahead": "Beim Tippen in der Dateiliste",
+    "sftp_type_ahead_jump": "Zum Namen springen, der so beginnt",
+    "sftp_type_ahead_filter": "Liste filtern",
+    "sftp_type_ahead_off": "Nichts tun",
+    "sftp_type_ahead_hint": "Hat die Liste des Dateibereichs den Fokus, setzen nacheinander getippte Buchstaben den Cursor auf die erste Datei oder den ersten Ordner, deren Name so beginnt; derselbe Buchstabe noch einmal springt zum nächsten. „Liste filtern“ öffnet stattdessen das Filterfeld mit dem Getippten. Pfeiltasten, Eingabe (öffnen), Rücktaste (nach oben), Strg+A und Strg+F (filtern) funktionieren immer."
   },
   "prefs_language": {
     "title": "Sprache",
@@ -2174,7 +2179,18 @@
     "action_show_shortcuts": "Tastenkürzel-Übersicht",
     "action_clear_prompt_line": "Eingabezeile löschen",
     "action_pick_active_jump": "Aktiven Jump-Host wählen",
-    "action_focus_last_toast": "Zur letzten Benachrichtigung"
+    "action_focus_last_toast": "Zur letzten Benachrichtigung",
+    "action_sftp_list_type_ahead": "Zum Namen springen, der mit dem Getippten beginnt",
+    "action_sftp_list_move": "Cursor durch die Liste bewegen",
+    "action_sftp_list_extend": "Auswahl erweitern",
+    "action_sftp_list_open": "Ordner öffnen oder Datei übertragen",
+    "action_sftp_list_parent": "Zum übergeordneten Ordner",
+    "action_sftp_list_history": "Zurück / vor im Verlauf",
+    "action_sftp_list_select_all": "Alles auswählen",
+    "action_sftp_list_toggle": "Zeile aus- oder abwählen",
+    "action_sftp_list_filter": "Liste nach Name filtern",
+    "action_sftp_list_refresh": "Ordner neu einlesen",
+    "action_sftp_list_menu": "Rechtsklickmenü der Zeile"
   },
   "cmd_editor": {
     "title": "Befehlseditor",
@@ -2557,7 +2573,17 @@
     "transfer_remove": "Aus der Liste entfernen",
     "transfer_path_copied": "Pfad kopiert",
     "split_label": "Aufteilung der Breite zwischen beiden Seiten",
-    "split_title": "Ziehen, um die Breite aufzuteilen; Doppelklick stellt halbe-halbe wieder her"
+    "split_title": "Ziehen, um die Breite aufzuteilen; Doppelklick stellt halbe-halbe wieder her",
+    "list_label_local": "Lokale Dateien",
+    "list_label_remote": "Entfernte Dateien",
+    "count_items_one": "1 Eintrag",
+    "count_items": "{n} Einträge",
+    "count_filtered": "{shown} von {total}",
+    "count_selected_one": "1 ausgewählt",
+    "count_selected": "{n} ausgewählt",
+    "count_selected_one_size": "1 ausgewählt ({size})",
+    "count_selected_size": "{n} ausgewählt ({size})",
+    "typeahead_no_match": "kein Treffer"
   },
   "sftp_nav": {
     "back": "Zurück",
@@ -2570,7 +2596,7 @@
     "touch": "Neue Datei"
   },
   "sftp_search": {
-    "placeholder": "Nach Name suchen…",
+    "placeholder": "Nach Name filtern (* und ? erlaubt)…",
     "recursive": "Rekursiv",
     "recursive_title": "Auch in Unterordnern suchen",
     "toggle_title": "Dateien suchen",

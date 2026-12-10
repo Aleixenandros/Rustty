@@ -33,11 +33,23 @@ La ruta se muestra como **migas clicables**: pulsa cualquier segmento para ir a 
 
 Puedes elegir en qué lado se muestra el panel remoto (izquierda o derecha) desde **Preferencias → FTP/SFTP**; el local queda en el lado opuesto.
 
-Entre las dos columnas están los botones centrales **⇨ Descargar** y **⇦ Subir**, con la flecha apuntando siempre al destino. La selección múltiple funciona con **Ctrl+click**; el doble clic en un fichero dispara la transferencia y el doble clic en una carpeta navega dentro de ella.
+Entre las dos columnas están los botones centrales **⇨ Descargar** y **⇦ Subir**, con la flecha apuntando siempre al destino. La selección múltiple funciona con **Ctrl+click** (y **Mayús+clic** para un tramo); el doble clic en un fichero dispara la transferencia y el doble clic en una carpeta navega dentro de ella. La cabecera de cada lado cuenta los elementos de la carpeta («8 de 124» con el filtro puesto) y, si hay selección, cuántos van seleccionados y lo que pesan sus ficheros.
+
+### Manejo con el teclado
+
+Haz clic en un listado (o en sus botones de navegación) y ya puedes seguir con el teclado, como en cualquier explorador de archivos:
+
+- **Teclea el principio de un nombre** y el cursor salta al primer fichero o carpeta que empieza así, sin distinguir mayúsculas ni acentos; las letras tecleadas seguidas se suman («co» lleva a `core.log`) y la misma letra otra vez pasa al siguiente que empieza por ella. Si nada empieza así, vale tras el punto de un fichero oculto (`ba` encuentra `.bashrc`) y, con dos letras o más, en cualquier parte del nombre. Lo tecleado aparece un momento en la esquina del listado. En **Preferencias → FTP/SFTP → Al teclear en el listado de archivos** puedes cambiarlo por «Filtrar el listado» (las letras abren el filtro) o desactivarlo.
+- `↑` / `↓`, `Inicio` / `Fin` y `RePág` / `AvPág` mueven el cursor y seleccionan esa fila; con `Mayús` amplían la selección y con `Ctrl` mueven solo el cursor. `Espacio` (o `Ctrl+Espacio`) marca o desmarca la fila del cursor y `Ctrl+A` lo selecciona todo.
+- `Intro` abre: entra en la carpeta o transfiere el fichero, como el doble clic. `Retroceso` (o `Alt+↑`) sube a la carpeta madre y deja el cursor sobre la carpeta de la que vienes; `Alt+←` / `Alt+→` van atrás y adelante en el historial. Lo mismo pasa al subir con el botón ↑ o con las migas.
+- `F5` vuelve a leer la carpeta; la tecla **Menú** (o `Mayús+F10`) abre el menú del clic derecho sobre la fila del cursor; `F2` renombra y `Supr` elimina lo seleccionado.
+- `Esc` deshace lo último: lo tecleado a medias, después el filtro y, por último, la selección.
+
+En un Mac, `Cmd` hace de `Ctrl`, y `Cmd+↑` / `Cmd+↓` suben y abren como en el Finder.
 
 Las carpetas se transfieren de forma recursiva en ambos sentidos.
 
-Cada columna tiene además un botón de **búsqueda** (icono de lupa) en su toolbar. La caja de búsqueda empieza **plegada**: al pulsar la lupa se despliega y al volver a pulsarla (o con `Esc`) se pliega y limpia el filtro. Es independiente del autocompletado de rutas: al escribir filtra las entradas del directorio actual y, activando el botón **Recursiva**, recorre los subdirectorios (con cancelación y límite de resultados) para localizar ficheros en niveles inferiores. Pulsa un resultado para ir a su carpeta contenedora; `↑`/`↓` + `Enter` navegan los resultados.
+Cada columna tiene además un botón de **búsqueda** (icono de lupa) en su toolbar; con el foco en el panel, **`Ctrl+F`** la abre en el lado en el que estás (el mismo atajo que busca en el terminal, que ahí no tendría dónde buscar). La caja de búsqueda empieza **plegada**: al pulsar la lupa se despliega y al volver a pulsarla (o con `Esc`) se pliega, limpia el filtro y devuelve el foco al listado. Es independiente del autocompletado de rutas: al escribir filtra las entradas del directorio actual sin distinguir mayúsculas ni acentos («cancion» encuentra «Canción.mp3»), y admite **comodines** como en un shell: `*.log` deja los que acaban en `.log` y `copia-??.tar` los que tienen dos caracteres en medio. `↓` o `Intro` pasan al listado filtrado con el cursor en la primera coincidencia. Activando el botón **Recursiva**, recorre los subdirectorios (con cancelación y límite de resultados, y el mismo criterio de nombres) para localizar ficheros en niveles inferiores. Pulsa un resultado para ir a su carpeta contenedora; `↑`/`↓` + `Enter` navegan los resultados.
 
 La zona inferior del panel agrupa **Transferencias** y **Actividad** en pestañas. Está pegada a la parte inferior, recuerda su altura y se puede redimensionar hacia arriba para revisar logs largos o colas de transferencia con más comodidad.
 

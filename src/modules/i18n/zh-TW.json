@@ -1752,7 +1752,12 @@
     "ssh_terminal_drop_ask": "上傳前詢問",
     "ssh_terminal_drop_upload": "直接上傳",
     "ssh_terminal_drop_off": "不執行任何動作",
-    "ssh_terminal_drop_hint": "從檔案管理員拖放到 SSH 工作階段終端機上的檔案或資料夾，會透過 SFTP 上傳到終端機目前所在的資料夾；完成後，其在伺服器上的路徑會貼到命令列，不會執行任何指令。若 shell 回報目前資料夾（OSC 7；檔案面板的 CWD 按鈕可在 bash 與 zsh 中啟用），就會使用該資料夾；若不知道，一律先詢問並建議使用家目錄。若檔案面板未開啟，會自動開啟。唯讀工作階段與控制模式下的 tmux 不適用。"
+    "ssh_terminal_drop_hint": "從檔案管理員拖放到 SSH 工作階段終端機上的檔案或資料夾，會透過 SFTP 上傳到終端機目前所在的資料夾；完成後，其在伺服器上的路徑會貼到命令列，不會執行任何指令。若 shell 回報目前資料夾（OSC 7；檔案面板的 CWD 按鈕可在 bash 與 zsh 中啟用），就會使用該資料夾；若不知道，一律先詢問並建議使用家目錄。若檔案面板未開啟，會自動開啟。唯讀工作階段與控制模式下的 tmux 不適用。",
+    "sftp_type_ahead": "在檔案清單中輸入時",
+    "sftp_type_ahead_jump": "跳到以此開頭的名稱",
+    "sftp_type_ahead_filter": "篩選清單",
+    "sftp_type_ahead_off": "不做任何事",
+    "sftp_type_ahead_hint": "檔案面板的清單取得焦點時，連續輸入的字母會把游標移到名稱以此開頭的第一個檔案或資料夾；再按一次同一個字母會移到下一個。「篩選清單」則改為開啟篩選框並填入輸入的內容。方向鍵、Enter（開啟）、Backspace（上一層）、Ctrl+A 與 Ctrl+F（篩選）始終可用。"
   },
   "prefs_language": {
     "title": "語言",
@@ -2174,7 +2179,18 @@
     "action_show_shortcuts": "快速鍵速查表",
     "action_clear_prompt_line": "清除提示字元行",
     "action_pick_active_jump": "選擇作用中的跳板主機",
-    "action_focus_last_toast": "前往最新的通知"
+    "action_focus_last_toast": "前往最新的通知",
+    "action_sftp_list_type_ahead": "跳到以輸入內容開頭的名稱",
+    "action_sftp_list_move": "在清單中移動游標",
+    "action_sftp_list_extend": "擴大選取範圍",
+    "action_sftp_list_open": "開啟資料夾或傳輸檔案",
+    "action_sftp_list_parent": "回到上一層資料夾",
+    "action_sftp_list_history": "在歷程中上一頁／下一頁",
+    "action_sftp_list_select_all": "全選",
+    "action_sftp_list_toggle": "選取或取消選取該列",
+    "action_sftp_list_filter": "依名稱篩選清單",
+    "action_sftp_list_refresh": "重新讀取資料夾",
+    "action_sftp_list_menu": "該列的右鍵選單"
   },
   "cmd_editor": {
     "title": "指令編輯器",
@@ -2557,7 +2573,17 @@
     "transfer_remove": "從清單移除",
     "transfer_path_copied": "已複製路徑",
     "split_label": "兩側之間的寬度分配",
-    "split_title": "拖曳以分配寬度；按兩下恢復各半"
+    "split_title": "拖曳以分配寬度；按兩下恢復各半",
+    "list_label_local": "本機檔案",
+    "list_label_remote": "遠端檔案",
+    "count_items_one": "1 個項目",
+    "count_items": "{n} 個項目",
+    "count_filtered": "{shown} / {total}",
+    "count_selected_one": "已選取 1 個",
+    "count_selected": "已選取 {n} 個",
+    "count_selected_one_size": "已選取 1 個（{size}）",
+    "count_selected_size": "已選取 {n} 個（{size}）",
+    "typeahead_no_match": "沒有符合項目"
   },
   "sftp_nav": {
     "back": "上一頁",
@@ -2570,7 +2596,7 @@
     "touch": "新增檔案"
   },
   "sftp_search": {
-    "placeholder": "依名稱搜尋…",
+    "placeholder": "依名稱篩選（可用 * 與 ?）…",
     "recursive": "遞迴",
     "recursive_title": "同時搜尋子資料夾",
     "toggle_title": "搜尋檔案",
