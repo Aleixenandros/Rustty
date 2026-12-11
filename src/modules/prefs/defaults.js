@@ -311,6 +311,10 @@ export const DEFAULT_PREFS = {
   // Reduce o elimina animaciones y transiciones de la interfaz aunque el sistema
   // operativo no anuncie `prefers-reduced-motion`.
   reduceMotion:    false,
+  // Desenfoca lo que queda detrás de los diálogos. Apagado, el velo sigue
+  // oscureciendo el fondo pero sin desenfoque: más nítido y más barato en
+  // equipos lentos o sin aceleración gráfica.
+  dialogBackdropBlur: true,
   // Pulsos de los indicadores (actividad de una pestaña, reconexión, grabación,
   // sync, zona de soltar). Apagados, el estado queda fijo sin renunciar al resto
   // de transiciones, que es lo que hace `reduceMotion`.

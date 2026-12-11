@@ -2,6 +2,22 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.36.0] - 2026-12-11
+
+### Añadido
+
+- Cada protocolo tiene su color y su icono, iguales en la barra lateral, el inicio, los favoritos, los anclados y los resultados de búsqueda: SSH azul, SFTP/FTP/FTPS verde azulado, RDP melocotón, VNC malva y Telnet amarillo. VNC y Telnet ya no se confunden con SSH, y los perfiles SFTP importados se distinguen de los SSH.
+- Iconos dibujados para cada protocolo en lugar de los símbolos de texto (▣ ▢ T> ↕ ⇅ >_), que cambiaban de tamaño según la fuente del sistema; el panel de RDP, VNC y Telnet los muestra en grande con su color.
+- Preferencias → Apariencia: «Desenfocar el fondo de los diálogos». Sin ella, el fondo se sigue oscureciendo pero queda nítido, y pesa menos en equipos lentos.
+- Los estados vacíos del inicio (favoritos, historial, búsqueda sin resultados) y de las listas de túneles, scripts, claves de host, credenciales, fragmentos y comandos locales llevan un icono de lo que falta.
+
+### Cambiado
+
+- Barra de iconos más clara: «Nueva conexión», la acción más habitual, lleva el color de acento en contorno, y Preferencias deja de destacar; un separador más agrupa crear, navegar y paneles; y los túneles abiertos se señalan solo con su contador, sin teñir el icono como si fuera la vista activa.
+- Todos los diálogos comparten el mismo velo, el mismo desenfoque y la misma sombra; en los temas claros el velo es más suave y la paleta de comandos ya no lleva una sombra oscura propia.
+- Los accesos rápidos del inicio llevan el icono sobre un fondo de su color, y «Nueva conexión» enumera los protocolos que admite en lugar de «SSH o RDP».
+- Las flechas del selector de carpeta, del selector de temas y de los campos numéricos son iconos en lugar de caracteres, con el mismo tamaño en todos los sistemas.
+
 ## [2.35.0] - 2026-12-10
 
 ### Añadido

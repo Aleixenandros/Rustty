@@ -173,6 +173,7 @@ import {
   indexProfileStates, isLiveSessionStatus, profileStateFrom, stateClassChanges,
 } from "./modules/sidebar-status.js";
 import { createMetricsPoller } from "./modules/metrics-poller.js";
+import { protocolIconSvg, protocolMeta } from "./modules/protocols.js";
 import { localUserHost, statusBarModel } from "./modules/status-bar.js";
 import { THEME_FORMAT_VERSION, UI_THEME_TOKENS, TERMINAL_THEME_TOKENS, pickThemeTokens, buildThemeDocument, normalizeThemeDocument } from "./modules/themes/document.js";
 import { inkTokens, ringColor } from "./modules/themes/ink.js";
@@ -741,6 +742,7 @@ function loadPrefs() {
   applyColorBlindSafe(prefs.colorBlindSafe);
   applyUiContrast(prefs.uiContrast);
   applyReduceMotion(prefs.reduceMotion);
+  applyDialogBackdropBlur(prefs.dialogBackdropBlur !== false);
   applyIndicatorPulse(prefs.indicatorPulse !== false);
   applyStrongFocus(prefs.strongFocus);
   applyTooltips(prefs.tooltips !== false);
@@ -1062,6 +1064,11 @@ function applyReduceMotion(enabled) {
   document.body.classList.toggle("reduce-motion", !!enabled);
 }
 
+/** Desenfoque del fondo de los diálogos (el velo se mantiene aunque se apague). */
+function applyDialogBackdropBlur(enabled) {
+  document.body.classList.toggle("no-dialog-blur", !enabled);
+}
+
 /**
  * Pulsos de los indicadores (actividad de una pestaña, punto de reconexión,
  * grabación, sync, zona de soltar): preferencia propia, aparte del movimiento
@@ -1381,7 +1388,7 @@ function enhanceThemePickers() {
     toggle.innerHTML = `
       <span class="theme-picker-toggle-preview" aria-hidden="true"></span>
       <span class="theme-picker-toggle-label"></span>
-      <span class="theme-picker-chevron" aria-hidden="true">⌄</span>
+      <span class="theme-picker-chevron" aria-hidden="true"><svg class="ctx-icon-svg ui-chevron ui-chevron--down" aria-hidden="true"><use href="#ci-chevron"/></svg></span>
     `;
 
     const panel = document.createElement("div");
@@ -2099,6 +2106,8 @@ function openSettingsModal() {
   if (_uiContrast) _uiContrast.value = ["high", "max"].includes(prefs.uiContrast) ? prefs.uiContrast : "normal";
   const _reduceMotion = document.getElementById("pref-reduce-motion");
   if (_reduceMotion) _reduceMotion.checked = !!prefs.reduceMotion;
+  const _dialogBlur = document.getElementById("pref-dialog-blur");
+  if (_dialogBlur) _dialogBlur.checked = prefs.dialogBackdropBlur !== false;
   const _indicatorPulse = document.getElementById("pref-indicator-pulse");
   if (_indicatorPulse) _indicatorPulse.checked = prefs.indicatorPulse !== false;
   const _strongFocus = document.getElementById("pref-strong-focus");
@@ -4528,6 +4537,7 @@ function readPrefsFromModal() {
       return v === "high" || v === "max" ? v : "normal";
     })(),
     reduceMotion:    !!document.getElementById("pref-reduce-motion")?.checked,
+    dialogBackdropBlur: document.getElementById("pref-dialog-blur")?.checked ?? true,
     indicatorPulse:  document.getElementById("pref-indicator-pulse")?.checked ?? true,
     strongFocus:     !!document.getElementById("pref-strong-focus")?.checked,
     nativeSelects:   !!document.getElementById("pref-native-selects")?.checked,
@@ -4645,6 +4655,7 @@ function savePrefsFromModal() {
   applyColorBlindSafe(prefs.colorBlindSafe);
   applyUiContrast(prefs.uiContrast);
   applyReduceMotion(prefs.reduceMotion);
+  applyDialogBackdropBlur(prefs.dialogBackdropBlur !== false);
   applyIndicatorPulse(prefs.indicatorPulse !== false);
   applyStrongFocus(prefs.strongFocus);
   applyNativeSelects(prefs.nativeSelects);
@@ -6953,7 +6964,7 @@ function dashboardProfileHost(profile) {
 }
 
 function dashboardProtocol(profile) {
-  return (profile.connection_type || "ssh").toUpperCase();
+  return protocolMeta(profile.connection_type);
 }
 
 /**
@@ -7022,7 +7033,7 @@ function renderDashboard() {
       }
       searchResults.innerHTML = rows.length
         ? rows.join("")
-        : `<div class="dashboard-empty-line">${escHtml(t("sidebar.search_no_results"))}</div>`;
+        : dashboardEmptyHtml("ci-search", t("sidebar.search_no_results"));
       bindDashboardCards(searchResults);
       bindDashboardFolderRows(searchResults);
     } else {
@@ -7043,7 +7054,7 @@ function renderDashboard() {
             : t("dashboard.activity_empty_all"));
     activity.innerHTML = rows.length
       ? rows.map(({ profile, lastConnectedAt }) => renderDashboardActivityRow(profile, lastConnectedAt)).join("")
-      : `<div class="dashboard-empty-line">${escHtml(emptyMsg)}</div>`;
+      : dashboardEmptyHtml("ci-clock", emptyMsg);
     bindDashboardCards(activity);
   }
 
@@ -7088,7 +7099,7 @@ function renderDashboardPinnedTiles() {
       : "";
     return `
       <div class="dashboard-fav-tile dashboard-pinned-tile${tintClass}" role="button" tabindex="0" data-profile-id="${escHtml(p.id)}" title="${escHtml(dashboardProfileHost(p))}"${tintAttr}>
-        <span class="dashboard-fav-proto ${escHtml(proto.toLowerCase())}">${escHtml(proto)}</span>
+        <span class="dashboard-fav-proto ${escHtml(proto.className)}">${protocolIconSvg(proto.type)}${escHtml(proto.label)}</span>
         <span class="dashboard-fav-name">${escHtml(p.name)}</span>${envBadgeHtml(p)}
         <span class="dashboard-fav-host">${escHtml(dashboardProfileHost(p))}</span>
         ${sftpBtn}
@@ -7169,20 +7180,33 @@ function renderDashboardWorkspaceChip() {
  * Tarjetas de favoritos en el dashboard (hasta 6). Si no hay, muestra un
  * estado vacío con CTA para anclar conexiones desde el menú contextual.
  */
+/**
+ * Vacío de una lista de panel (túneles, scripts, claves, snippets…): la caja
+ * discontinua de siempre con el icono de lo que falta delante de la frase.
+ */
+function emptyListHtml(icon, message) {
+  return `<div class="tunnel-empty tunnel-empty--icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#${escHtml(icon)}"/></svg><span>${escHtml(message)}</span></div>`;
+}
+
+/** Vacío de una tarjeta del dashboard: icono del sprite y la frase, centrados. */
+function dashboardEmptyHtml(icon, message) {
+  return `<div class="dashboard-empty-line"><span class="dashboard-empty-inner"><svg class="ctx-icon-svg dashboard-empty-icon" aria-hidden="true"><use href="#${escHtml(icon)}"/></svg><span>${escHtml(message)}</span></span></div>`;
+}
+
 function renderDashboardFavoritesTiles() {
   const root = document.getElementById("dashboard-favorites-list");
   if (!root) return;
   const favIds = new Set(Array.isArray(prefs.favorites) ? prefs.favorites : []);
   const favs = profiles.filter((p) => favIds.has(p.id)).slice(0, 6);
   if (favs.length === 0) {
-    root.innerHTML = `<div class="dashboard-empty-line">${escHtml(t("sidebar.favorites_empty"))}</div>`;
+    root.innerHTML = dashboardEmptyHtml("ci-star", t("sidebar.favorites_empty"));
     return;
   }
   root.innerHTML = favs.map((p) => {
     const proto = dashboardProtocol(p);
     return `
       <button class="dashboard-fav-tile" data-profile-id="${escHtml(p.id)}" title="${escHtml(dashboardProfileHost(p))}">
-        <span class="dashboard-fav-proto ${escHtml(proto.toLowerCase())}">${escHtml(proto)}</span>
+        <span class="dashboard-fav-proto ${escHtml(proto.className)}">${protocolIconSvg(proto.type)}${escHtml(proto.label)}</span>
         <span class="dashboard-fav-name">${escHtml(p.name)}</span>
         <span class="dashboard-fav-host">${escHtml(dashboardProfileHost(p))}</span>
       </button>`;
@@ -7192,13 +7216,12 @@ function renderDashboardFavoritesTiles() {
 
 function renderDashboardResultRow(profile, lastConnectedAt, tokens = null, noteText = "") {
   const proto = dashboardProtocol(profile);
-  const protoClass = proto.toLowerCase();
   const hl = (/** @type {string} */ text) => (tokens ? highlightHtml(text, tokens) : escHtml(text));
   const folderHtml = profile.group ? hl(profile.group) : escHtml(t("dashboard.no_folder"));
   const noteHtml = noteText ? ` · ${hl(noteText)}` : "";
   return `
     <div class="dashboard-result-row" role="button" tabindex="0" data-profile-id="${escHtml(profile.id)}">
-      <span class="dashboard-proto ${escHtml(protoClass)}">${escHtml(proto)}</span>
+      <span class="dashboard-proto ${escHtml(proto.className)}">${escHtml(proto.label)}</span>
       <div>
         <div class="dashboard-result-name">${hl(profile.name)} ${envBadgeHtml(profile)}</div>
         <div class="dashboard-result-meta">${hl(dashboardProfileHost(profile))} · ${folderHtml}${noteHtml}</div>
@@ -7247,7 +7270,7 @@ function renderDashboardActivityRow(profile, lastConnectedAt) {
   return `
     <div class="dashboard-activity-row" role="button" tabindex="0" data-profile-id="${escHtml(profile.id)}">
       <span class="dashboard-activity-name">${escHtml(profile.name)}</span>
-      <span class="dashboard-activity-meta">${escHtml(proto)} · ${escHtml(formatDashboardTime(lastConnectedAt, t, { locale: getLanguage() }))}</span>
+      <span class="dashboard-activity-meta"><span class="dashboard-activity-proto ${escHtml(proto.className)}">${escHtml(proto.label)}</span> · ${escHtml(formatDashboardTime(lastConnectedAt, t, { locale: getLanguage() }))}</span>
     </div>`;
 }
 
@@ -7776,12 +7799,12 @@ function renderConnectionItem(p, depth, opts = {}) {
          aria-label="${escHtml(`${p.name} — ${p.username}@${p.host}:${p.port}`)}"
          style="padding-left:${indent}px">
       <div class="conn-item-icon ${escHtml(proto.className)}${isOpen ? " connected" : ""}" title="${escHtml(proto.label)}">
-        ${escHtml(proto.icon)}
+        ${protocolIconSvg(connType)}
       </div>
       <div class="conn-item-info">
         <div class="conn-item-name">
           ${hl(p.name)}
-          <span class="conn-badge conn-badge-${escHtml(proto.className)}">${escHtml(proto.label)}</span>
+          <span class="conn-badge ${escHtml(proto.className)}">${escHtml(proto.label)}</span>
           ${envBadgeHtml(p)}
           ${notesBadge}
           ${tunnelsBadge}
@@ -7923,22 +7946,9 @@ function handleSidebarConnectionClick(e, el, container) {
   setSidebarConnectionSelection([id], container);
 }
 
+/** Etiqueta, icono y clase `proto-<tipo>` del protocolo (tabla única en modules/protocols.js). */
 function connectionProtocolMeta(type) {
-  switch (type) {
-    case "rdp":
-      return { className: "rdp", label: "RDP", icon: "▣" };
-    case "vnc":
-      return { className: "vnc", label: "VNC", icon: "▢" };
-    case "telnet":
-      return { className: "telnet", label: "TELNET", icon: "T>" };
-    case "ftp":
-      return { className: "ftp", label: "FTP", icon: "↕" };
-    case "ftps":
-      return { className: "ftps", label: "FTPS", icon: "⇅" };
-    case "ssh":
-    default:
-      return { className: "ssh", label: "SSH", icon: ">_" };
-  }
+  return protocolMeta(type);
 }
 
 /** Tipos de conexión que se lanzan en un cliente externo (sin terminal embebido). */
@@ -14479,7 +14489,7 @@ function createFileTransferTab(sessionId, profile, initialStatus) {
 function createExternalTab(sessionId, profile, initialStatus, kind = "rdp") {
   const meta = connectionProtocolMeta(kind);
   const pane = document.createElement("div");
-  pane.className = `terminal-pane rdp-pane external-pane proto-${meta.className}`;
+  pane.className = `terminal-pane rdp-pane external-pane ${meta.className}`;
   pane.dataset.session = sessionId;
 
   const userPart = profile.username
@@ -14491,7 +14501,7 @@ function createExternalTab(sessionId, profile, initialStatus, kind = "rdp") {
 
   pane.innerHTML = `
     <div class="rdp-status-card">
-      <div class="rdp-status-icon external-proto-glyph">${escHtml(meta.icon)}</div>
+      <div class="rdp-status-icon external-proto-glyph">${protocolIconSvg(kind)}</div>
       <div class="rdp-status-info">
         <div class="rdp-status-name">${escHtml(profile.name)}</div>
         <div class="rdp-status-host">${hostLine}</div>
@@ -21477,7 +21487,7 @@ async function renderKnownHostsList() {
     return;
   }
   if (!entries.length) {
-    list.innerHTML = `<div class="tunnel-empty">${escHtml(t("modal_known_hosts.empty"))}</div>`;
+    list.innerHTML = emptyListHtml("ci-key", t("modal_known_hosts.empty"));
     return;
   }
   list.innerHTML = entries
@@ -21724,7 +21734,7 @@ function renderScriptsList() {
   const list = document.getElementById("scripts-list");
   if (!list) return;
   if (!scriptsCache.length) {
-    list.innerHTML = `<div class="tunnel-empty">${escHtml(t("scripts.empty"))}</div>`;
+    list.innerHTML = emptyListHtml("ci-script", t("scripts.empty"));
     return;
   }
   list.innerHTML = scriptsCache
@@ -21851,7 +21861,7 @@ function renderScriptAdhocList(selectedIds = []) {
   if (!box) return;
   const eligible = scriptEligibleProfiles();
   if (!eligible.length) {
-    box.innerHTML = `<div class="tunnel-empty">${escHtml(t("scripts.adhoc_empty"))}</div>`;
+    box.innerHTML = emptyListHtml("ci-script", t("scripts.adhoc_empty"));
     return;
   }
   const chosen = new Set(selectedIds);
@@ -22956,7 +22966,7 @@ function renderScriptRunsHistory() {
   const list = document.getElementById("scripts-runs-list");
   if (!list) return;
   if (!scriptRunsHistory.length) {
-    list.innerHTML = `<div class="tunnel-empty">${escHtml(t("scripts.history_empty"))}</div>`;
+    list.innerHTML = emptyListHtml("ci-clock", t("scripts.history_empty"));
     return;
   }
   list.innerHTML = scriptRunsHistory
@@ -23010,7 +23020,7 @@ async function openScriptPicker(presetTarget) {
   document.getElementById("script-pick-target").textContent = scriptTargetLabel(presetTarget);
   const list = document.getElementById("script-pick-list");
   if (!scriptsCache.length) {
-    list.innerHTML = `<div class="tunnel-empty">${escHtml(t("scripts.no_scripts_yet"))}</div>`;
+    list.innerHTML = emptyListHtml("ci-script", t("scripts.no_scripts_yet"));
   } else {
     list.innerHTML = scriptsCache
       .map((s) => {
@@ -23262,7 +23272,7 @@ async function renderCredList() {
     const kind = list.dataset.credList || "master";
     const items = (creds || []).filter((credential) => credential.kind === kind);
     if (!items.length) {
-      list.innerHTML = `<div class="tunnel-empty">${escHtml(t(credEmptyKey(kind)))}</div>`;
+      list.innerHTML = emptyListHtml("ci-key", t(credEmptyKey(kind)));
       return;
     }
     list.innerHTML = items
@@ -23691,7 +23701,7 @@ function renderGlobalTunnelLists() {
           </span>
         </div>`)
       .join("")
-    : `<div class="tunnel-empty">${escHtml(t("tunnels.empty_active"))}</div>`;
+    : emptyListHtml("ci-tunnel", t("tunnels.empty_active"));
 
   const activeKeys = new Set(active.map(({ profile, tunnel }) => activeTunnelKey(profile?.id, tunnel.id)));
   const saved = profiles
@@ -23713,7 +23723,7 @@ function renderGlobalTunnelLists() {
             </span>
           </div>`;
       }).join("")
-    : `<div class="tunnel-empty">${escHtml(t("tunnels.empty_saved"))}</div>`;
+    : emptyListHtml("ci-tunnel", t("tunnels.empty_saved"));
 }
 
 async function startSavedGlobalTunnel(profileId, tunnelId) {
@@ -23984,7 +23994,7 @@ function renderTunnelList(sessionId) {
   const list = panel.querySelector(".tunnel-list");
   const tunnels = [...(s.tunnels?.values() || [])];
   if (!tunnels.length) {
-    list.innerHTML = `<div class="tunnel-empty">${escHtml(t("tunnels.empty_active"))}</div>`;
+    list.innerHTML = emptyListHtml("ci-tunnel", t("tunnels.empty_active"));
     return;
   }
   list.innerHTML = tunnels.map((tun) => `
@@ -32195,7 +32205,7 @@ function renderSnippetList() {
   if (!list) return;
   const snippets = loadSnippets().slice().sort(snippetSort);
   if (!snippets.length) {
-    list.innerHTML = `<div class="tunnel-empty">${escHtml(t("prefs_commands.snippets_empty"))}</div>`;
+    list.innerHTML = emptyListHtml("ci-note", t("prefs_commands.snippets_empty"));
     return;
   }
   list.innerHTML = snippets.map((s) => {
@@ -32342,7 +32352,7 @@ function renderLocalCommandList() {
   const cmds = loadLocalCommands().slice()
     .sort((a, b) => ((a.name || "").toLowerCase() < (b.name || "").toLowerCase() ? -1 : 1));
   if (!cmds.length) {
-    list.innerHTML = `<div class="tunnel-empty">${escHtml(t("prefs_commands.localcmds_empty"))}</div>`;
+    list.innerHTML = emptyListHtml("ci-terminal", t("prefs_commands.localcmds_empty"));
     return;
   }
   list.innerHTML = cmds.map((c) => {
@@ -35766,8 +35776,8 @@ function enhanceNumberSteppers(root = document) {
     const buttons = document.createElement("div");
     buttons.className = "number-stepper-buttons";
     buttons.innerHTML = `
-      <button type="button" class="number-stepper-btn" data-step-dir="up" data-i18n-aria-label="number_stepper.increase" data-i18n-title="number_stepper.increase">▲</button>
-      <button type="button" class="number-stepper-btn" data-step-dir="down" data-i18n-aria-label="number_stepper.decrease" data-i18n-title="number_stepper.decrease">▼</button>
+      <button type="button" class="number-stepper-btn" data-step-dir="up" data-i18n-aria-label="number_stepper.increase" data-i18n-title="number_stepper.increase"><svg class="ctx-icon-svg ui-chevron ui-chevron--up" aria-hidden="true"><use href="#ci-chevron"/></svg></button>
+      <button type="button" class="number-stepper-btn" data-step-dir="down" data-i18n-aria-label="number_stepper.decrease" data-i18n-title="number_stepper.decrease"><svg class="ctx-icon-svg ui-chevron ui-chevron--down" aria-hidden="true"><use href="#ci-chevron"/></svg></button>
     `;
     wrapper.appendChild(buttons);
     applyTranslations(wrapper);

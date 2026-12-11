@@ -104,6 +104,14 @@
     0 8px 20px rgba(0, 0, 0, 0.30),
     0 24px 56px rgba(0, 0, 0, 0.42);
 
+  /* Diálogos: un solo velo, un solo desenfoque y una sola sombra para todos
+     (conexión, preferencias, paleta, notas, túneles, KeePass…). El velo se
+     aclara en los temas claros y el desenfoque se puede apagar en
+     Preferencias → Apariencia (`body.no-dialog-blur`). */
+  --scrim-bg: rgba(0, 0, 0, 0.58);
+  --scrim-filter: blur(4px);
+  --dialog-shadow: var(--shadow-3);
+
   /* Jerarquía de superficies (semánticos): nombran el plano, no el color.
      Cada tema los hereda porque referencian la paleta vigente. */
   --surface-page: var(--base);       /* fondo de trabajo */
@@ -261,6 +269,11 @@ html[data-tone="light"] {
     0 0 0 1px rgba(15, 23, 42, 0.06),
     0 8px 20px rgba(15, 23, 42, 0.12),
     0 24px 56px rgba(15, 23, 42, 0.16);
+  --scrim-bg: rgba(15, 23, 42, 0.40);
+}
+
+body.no-dialog-blur {
+  --scrim-filter: none;
 }
 
 /* ─── Reset ──────────────────────────────────────────────────── */
@@ -585,12 +598,6 @@ a:focus-visible,
   color: var(--on-red);
 }
 
-/* Con túneles vivos el icono deja de ser gris aunque el panel esté cerrado:
-   el color dice «hay algo funcionando», el número dice cuánto. */
-.rail-btn.has-active {
-  color: var(--blue);
-}
-
 .rail-btn-logs {
   font-size: 9px;
   font-weight: 700;
@@ -602,17 +609,17 @@ a:focus-visible,
   color: var(--red);
 }
 
-.rail-btn-primary {
-  background: var(--blue);
-  color: var(--on-blue);
-  font-size: 18px;
-  font-weight: 700;
+/* «Nueva conexión»: la acción más frecuente lleva el acento, en contorno para
+   no competir con el indicador de la vista activa. Preferencias, la menos
+   frecuente, va neutra como el resto. */
+.rail-btn-accent {
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent);
 }
 
-.rail-btn-primary:hover {
-  background: var(--blue);
-  color: var(--on-blue);
-  filter: brightness(1.08);
+.rail-btn-accent:hover {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
 }
 
 .rail-sep {
@@ -1748,45 +1755,45 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0;
-  background: var(--surface0);
-  color: var(--blue);
+  background: color-mix(in srgb, var(--proto-color, var(--blue)) 10%, transparent);
+  color: var(--proto-color, var(--blue));
   flex-shrink: 0;
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--proto-color, var(--blue)) 38%, transparent);
+  transition: background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
 }
+
+.conn-item-icon .proto-icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: 0;
+}
+
+/* Sesión abierta: el mismo tono, más lleno. El estado (conectada, error…) ya
+   lo dice el punto de la fila; aquí solo «está abierta». */
+.conn-item-icon.connected {
+  background: color-mix(in srgb, var(--proto-color, var(--blue)) 22%, transparent);
+  border-color: color-mix(in srgb, var(--proto-color, var(--blue)) 62%, transparent);
+}
+
+/* ─── Codificación por protocolo (tabla en src/modules/protocols.js) ───
+   Cada clase fija solo el tono; icono, insignia y chips lo consumen. */
+.proto-ssh    { --proto-color: var(--blue); }
+.proto-sftp   { --proto-color: var(--teal); }
+.proto-ftp    { --proto-color: var(--teal); }
+.proto-ftps   { --proto-color: var(--teal); }
+.proto-rdp    { --proto-color: var(--peach); }
+.proto-vnc    { --proto-color: var(--mauve); }
+.proto-telnet { --proto-color: var(--yellow); }
 
 #connection-list.compact .conn-item-icon {
   width: 18px;
   height: 18px;
   border-radius: var(--radius-xs);
-  font-size: 8px;
 }
 
-.conn-item-icon.ssh {
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
-  color: var(--blue);
-}
-
-.conn-item-icon.ssh.connected {
-  background: color-mix(in srgb, var(--green) 15%, transparent);
-  color: var(--green);
-  border-color: color-mix(in srgb, var(--green) 45%, transparent);
-}
-
-.conn-item-icon.ftp,
-.conn-item-icon.ftps {
-  background: color-mix(in srgb, var(--teal) 12%, transparent);
-  color: var(--teal);
-  border-color: color-mix(in srgb, var(--teal) 42%, transparent);
-}
-
-.conn-item-icon.ftp.connected,
-.conn-item-icon.ftps.connected {
-  background: color-mix(in srgb, var(--teal) 18%, transparent);
-  color: var(--teal);
+#connection-list.compact .conn-item-icon .proto-icon {
+  width: 12px;
+  height: 12px;
 }
 
 .conn-item-info {
@@ -4140,9 +4147,9 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 .dashboard-proto {
   flex: 0 0 auto;
   padding: 2px 5px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid color-mix(in srgb, var(--proto-color, var(--overlay1)) 55%, var(--surface1));
   border-radius: var(--radius-xs);
-  color: var(--subtext1);
+  color: var(--proto-color, var(--subtext1));
   background: var(--surface-sunken);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -4150,7 +4157,11 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   text-transform: uppercase;
 }
 
-.dashboard-proto.ssh { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 55%, var(--surface1)); }
+.dashboard-activity-proto {
+  color: var(--proto-color, var(--subtext0));
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+}
 
 /* Chip de las filas de carpeta en los resultados del buscador del dashboard. */
 .dashboard-proto.dashboard-proto-folder {
@@ -4165,9 +4176,6 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   width: 13px;
   height: 13px;
 }
-.dashboard-proto.rdp { color: var(--peach); border-color: color-mix(in srgb, var(--peach) 55%, var(--surface1)); }
-.dashboard-proto.ftp,
-.dashboard-proto.ftps { color: var(--teal); border-color: color-mix(in srgb, var(--teal) 55%, var(--surface1)); }
 
 .dashboard-activity-meta {
   /* No encoge: el que cede con «…» es el nombre. */
@@ -4271,10 +4279,19 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   font-weight: 800;
 }
 
-.dashboard-tool-icon.new { color: var(--blue); }
 .dashboard-tool-icon .ctx-icon-svg { width: 16px; height: 16px; vertical-align: 0; stroke-width: 2; }
-.dashboard-tool-icon.rdp { color: var(--peach); }
-.dashboard-tool-icon.local { color: var(--green); }
+/* Cada acción con su tono, en relleno suave y filo a juego (como los iconos de
+   protocolo de la sidebar); «Nueva conexión» repite el acento del rail. */
+.dashboard-tool-icon.new { --tool-color: var(--blue); }
+.dashboard-tool-icon.rdp { --tool-color: var(--peach); }
+.dashboard-tool-icon.local { --tool-color: var(--green); }
+.dashboard-tool-icon.new,
+.dashboard-tool-icon.rdp,
+.dashboard-tool-icon.local {
+  color: var(--tool-color);
+  background: color-mix(in srgb, var(--tool-color) 12%, var(--surface-panel));
+  border-color: color-mix(in srgb, var(--tool-color) 42%, transparent);
+}
 
 .dashboard-tool strong,
 .dashboard-tool small {
@@ -4344,6 +4361,26 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
    vacío dentro serían dos líneas pegadas. */
 .dashboard-activity-list:has(> .dashboard-empty-line) {
   border: 0;
+}
+
+.dashboard-empty-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 34ch;
+  line-height: 1.45;
+}
+
+.dashboard-empty-icon {
+  width: 22px;
+  height: 22px;
+  padding: 7px;
+  box-sizing: content-box;
+  border-radius: var(--radius-pill);
+  color: var(--overlay1);
+  background: var(--surface0);
+  stroke-width: 1.3;
 }
 
 /* Las tres tarjetas se estiran a la altura de la más alta. Su lista ocupa el
@@ -4552,12 +4589,12 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 #modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #modal-connection {
@@ -4595,12 +4632,12 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 #credential-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-nested);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #credential-modal {
@@ -4640,12 +4677,12 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 #import-wizard-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-nested);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #health-modal,
@@ -4850,7 +4887,7 @@ body.color-blind-safe .diff-cell.diff-del::before { content: "− "; }
   background: var(--surface-panel);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.58);
+  box-shadow: var(--dialog-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -4945,12 +4982,12 @@ body.color-blind-safe .diff-cell.diff-del::before { content: "− "; }
 #shortcuts-help-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-nested);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 #shortcuts-help-modal {
   width: 620px;
@@ -5037,12 +5074,12 @@ body.color-blind-safe .diff-cell.diff-del::before { content: "− "; }
 #cmd-editor-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-editor);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #cmd-editor-modal {
@@ -6647,9 +6684,22 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 
 .folder-tree-trigger-caret {
   flex-shrink: 0;
+  display: inline-flex;
   color: var(--overlay0);
-  font-size: 11px;
 }
+
+/* Chevron del sprite (apunta a la derecha) girado según el uso: sustituye a
+   los glifos ▾ ⌄ ▲ ▼, cuyo tamaño y línea base dependían de la fuente. */
+.ui-chevron {
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+  stroke-width: 1.8;
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+.ui-chevron--down { transform: rotate(90deg); }
+.ui-chevron--up { transform: rotate(-90deg); }
+.number-stepper-btn .ui-chevron { width: 10px; height: 10px; }
 
 .folder-tree-popover {
   position: absolute;
@@ -7171,12 +7221,12 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 #modal-prefs-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #modal-prefs {
@@ -8068,12 +8118,12 @@ body.density-spacious #modal-prefs > .modal-actions { padding: 12px 22px 14px; }
 #modal-keepass-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-keepass);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #modal-keepass {
@@ -8153,8 +8203,10 @@ body.density-spacious #modal-prefs > .modal-actions { padding: 12px 22px 14px; }
 
 .theme-picker-chevron {
   width: 18px;
+  display: inline-flex;
+  justify-content: center;
   color: var(--subtext0);
-  text-align: center;
+  transition: transform var(--motion-fast) var(--motion-ease);
 }
 
 .theme-picker.open .theme-picker-chevron {
@@ -8428,28 +8480,8 @@ body.density-spacious #modal-prefs > .modal-actions { padding: 12px 22px 14px; }
   vertical-align: middle;
   text-transform: uppercase;
   font-family: var(--font-mono);
-}
-
-.conn-badge-ssh {
-  background: color-mix(in srgb, var(--blue) 13%, transparent);
-  color: var(--blue);
-}
-
-.conn-badge-rdp {
-  background: color-mix(in srgb, var(--peach) 15%, transparent);
-  color: var(--peach);
-}
-
-/* Icono RDP en sidebar */
-.conn-item-icon.rdp {
-  background: color-mix(in srgb, var(--peach) 12%, transparent);
-  color: var(--peach);
-  border-color: color-mix(in srgb, var(--peach) 42%, transparent);
-}
-
-.conn-item-icon.rdp.connected {
-  background: color-mix(in srgb, var(--peach) 20%, transparent);
-  color: var(--peach);
+  background: color-mix(in srgb, var(--proto-color, var(--blue)) 14%, transparent);
+  color: var(--proto-color, var(--blue));
 }
 
 /* ─── Exportar / Importar ────────────────────────────────────── */
@@ -8696,10 +8728,21 @@ body.density-spacious #modal-prefs > .modal-actions { padding: 12px 22px 14px; }
 
 /* Glifo monocromo del protocolo (sustituye al emoji en RDP/VNC/Telnet). */
 .rdp-status-icon.external-proto-glyph {
-  font-size: 34px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-weight: 600;
-  color: var(--subtext0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  color: var(--proto-color, var(--subtext0));
+  background: color-mix(in srgb, var(--proto-color, var(--overlay1)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--proto-color, var(--overlay1)) 35%, transparent);
+}
+
+.rdp-status-icon.external-proto-glyph .proto-icon {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.2;
 }
 
 .rdp-status-info {
@@ -10301,8 +10344,8 @@ body.sftp-log-resizing {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.58);
-  backdrop-filter: blur(4px);
+  background: var(--scrim-bg);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #global-tunnels-modal {
@@ -10663,6 +10706,20 @@ body.sftp-log-resizing {
   color: var(--overlay1);
   border: 1px dashed var(--surface0);
   border-radius: var(--radius-sm);
+}
+
+.tunnel-empty--icon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 14px 12px;
+}
+
+.tunnel-empty--icon .ctx-icon-svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--overlay0);
 }
 
 .tunnel-row {
@@ -11478,20 +11535,17 @@ body.zen-mode #zen-exit-btn {
   font-weight: var(--font-weight-semibold);
   padding: 1px 6px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--blue) 18%, var(--base));
-  color: var(--blue);
+  background: color-mix(in srgb, var(--proto-color, var(--blue)) 18%, var(--base));
+  color: var(--proto-color, var(--blue));
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.dashboard-fav-proto.rdp {
-  background: color-mix(in srgb, var(--peach) 18%, var(--base));
-  color: var(--peach);
-}
-
-.dashboard-fav-proto.sftp,
-.dashboard-fav-proto.ftp,
-.dashboard-fav-proto.ftps {
-  background: color-mix(in srgb, var(--green) 18%, var(--base));
-  color: var(--green);
+.dashboard-fav-proto .proto-icon {
+  width: 11px;
+  height: 11px;
+  vertical-align: 0;
 }
 
 .dashboard-fav-name {
@@ -11990,12 +12044,12 @@ body.color-blind-safe .modal-summary-badge.warn::before {
 #note-editor-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-note);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #note-editor-modal {
@@ -12236,8 +12290,8 @@ body.color-blind-safe .modal-summary-badge.warn::before {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.58);
-  backdrop-filter: blur(4px);
+  background: var(--scrim-bg);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #scripts-modal,
@@ -12916,12 +12970,12 @@ html.uitext-xlarge {
 #trash-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #trash-modal {
@@ -13803,12 +13857,12 @@ body.sidebar-mode-rail .cluster-row {
 #bulk-edit-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--scrim-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--scrim-filter);
 }
 
 #bulk-edit-modal {
