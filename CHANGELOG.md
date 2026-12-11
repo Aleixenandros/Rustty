@@ -2,6 +2,23 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.37.0] - 2026-12-11
+
+### Añadido
+
+- Panel de archivos: «Abrir terminal aquí» en el menú del lado remoto de una pestaña SSH abre una pestaña nueva sobre la misma conexión, sin volver a autenticarse, ya situada en la carpeta seleccionada o en la que se está viendo.
+- Panel de archivos: «Copiar ruta» copia las rutas de lo seleccionado, una por línea, o la carpeta actual si no hay nada seleccionado, en los dos lados.
+- Inicio: bajo «Acceso rápido», un botón por protocolo (SSH, RDP, VNC, Telnet, FTP, FTPS) abre el formulario de conexión con ese tipo y su puerto por defecto ya elegidos.
+- Inicio: en el historial, un punto de color indica si esa conexión tiene ahora una sesión abierta (verde), conectando (amarillo) o con error (rojo), y se actualiza solo.
+
+### Cambiado
+
+- Preferencias: «Copias de seguridad» tiene su propio icono; compartía el de «FTP/SFTP».
+
+### Corregido
+
+- El icono de una conexión en la barra lateral vuelve a ponerse verde al conectar, que en la 2.36.0 había dejado de hacerlo, ahora en todos los protocolos; y el dibujo del icono ocupa todo su recuadro.
+
 ## [2.36.0] - 2026-12-11
 
 ### Añadido

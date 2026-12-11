@@ -4161,6 +4161,20 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   text-transform: uppercase;
 }
 
+.dashboard-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--green);
+}
+.dashboard-live-dot.state-connecting,
+.dashboard-live-dot.state-reconnecting { background: var(--yellow); }
+.dashboard-live-dot.state-error { background: var(--red); }
+body.color-blind-safe .dashboard-live-dot.state-error { border-radius: 1px; }
+
 .dashboard-activity-proto {
   color: var(--proto-color, var(--subtext0));
   font-family: var(--font-mono);
@@ -4281,6 +4295,43 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 800;
+}
+
+/* Chips por protocolo bajo «Acceso rápido»: atajo al formulario con el tipo
+   ya elegido. Mismo tono que el icono de la sidebar (`--proto-color`). */
+.dashboard-proto-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.dashboard-proto-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid color-mix(in srgb, var(--proto-color, var(--blue)) 38%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--proto-color, var(--blue)) 10%, transparent);
+  color: var(--proto-color, var(--blue));
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+}
+
+.dashboard-proto-chip:hover {
+  background: color-mix(in srgb, var(--proto-color, var(--blue)) 20%, transparent);
+  border-color: color-mix(in srgb, var(--proto-color, var(--blue)) 60%, transparent);
+}
+
+.dashboard-proto-chip .proto-icon {
+  width: 13px;
+  height: 13px;
+  vertical-align: 0;
 }
 
 .dashboard-tool-icon .ctx-icon-svg { width: 16px; height: 16px; vertical-align: 0; stroke-width: 2; }

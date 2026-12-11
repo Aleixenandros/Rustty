@@ -732,6 +732,7 @@ function loadPrefs() {
     updateActivityRailBadge();
     refreshWorkspaceLabels();
     updateSidebarSyncStatus();
+    renderDashboardProtocolChips();
   });
   applyTranslations();
   registerAllCustomThemes();
@@ -4642,6 +4643,7 @@ function savePrefsFromModal() {
       updateSidebarSyncStatus();
       renderSidebarClusters();
       updateBroadcastClasses();
+      renderDashboardProtocolChips();
     });
   }
   // Los snapshots ya no son relevantes: las prefs guardadas son la verdad.
@@ -7188,6 +7190,29 @@ function emptyListHtml(icon, message) {
   return `<div class="tunnel-empty tunnel-empty--icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#${escHtml(icon)}"/></svg><span>${escHtml(message)}</span></div>`;
 }
 
+/** Tipos que se pueden crear desde el formulario (los chips de «Acceso rápido»). */
+const DASHBOARD_NEW_TYPES = ["ssh", "rdp", "vnc", "telnet", "ftp", "ftps"];
+
+/**
+ * Chips por protocolo bajo «Acceso rápido»: abren el formulario de conexión con
+ * el tipo ya elegido (y su puerto por defecto). Se repintan al cambiar de idioma
+ * por el `title`.
+ */
+function renderDashboardProtocolChips() {
+  const root = document.getElementById("dashboard-proto-chips");
+  if (!root) return;
+  root.innerHTML = DASHBOARD_NEW_TYPES.map((type) => {
+    const meta = protocolMeta(type);
+    const title = t("dashboard.new_of_type", { proto: meta.label });
+    return `<button type="button" class="dashboard-proto-chip ${meta.className}" data-new-type="${meta.type}" title="${escHtml(title)}" aria-label="${escHtml(title)}">${protocolIconSvg(type)}<span>${escHtml(meta.label)}</span></button>`;
+  }).join("");
+  root.querySelectorAll("[data-new-type]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openNewConnectionModal(null, getActiveWorkspaceId(), { type: /** @type {HTMLElement} */ (btn).dataset.newType });
+    });
+  });
+}
+
 /** Vacío de una tarjeta del dashboard: icono del sprite y la frase, centrados. */
 function dashboardEmptyHtml(icon, message) {
   return `<div class="dashboard-empty-line"><span class="dashboard-empty-inner"><svg class="ctx-icon-svg dashboard-empty-icon" aria-hidden="true"><use href="#${escHtml(icon)}"/></svg><span>${escHtml(message)}</span></span></div>`;
@@ -7265,11 +7290,48 @@ function bindDashboardFolderRows(root) {
   });
 }
 
+/** Clave `tab_state.*` del estado vivo de un perfil (el punto del historial). */
+const LIVE_STATE_KEYS = /** @type {Record<string, string>} */ ({
+  connected: "tab_state.connected",
+  connecting: "tab_state.connecting",
+  reconnecting: "tab_state.reconnecting",
+  error: "tab_state.disconnected",
+});
+
+function dashboardLiveDotHtml(profileId) {
+  const { dominantState } = profileSidebarState(profileId);
+  const liveKey = LIVE_STATE_KEYS[dominantState];
+  return liveKey
+    ? `<span class="dashboard-live-dot state-${escHtml(dominantState)}" role="img" aria-label="${escHtml(t(liveKey))}" title="${escHtml(t(liveKey))}"></span>`
+    : "";
+}
+
+/**
+ * Pone al día los puntos del historial del inicio sin repintarlo (lo llama la
+ * vía rápida de estado de la barra lateral al conectar, caer o cerrar).
+ * @param {string | null} [profileId]
+ */
+function refreshDashboardLiveDots(profileId) {
+  const sel = profileId
+    ? `.dashboard-activity-row[data-profile-id="${CSS.escape(profileId)}"]`
+    : ".dashboard-activity-row[data-profile-id]";
+  for (const row of document.querySelectorAll(sel)) {
+    const name = row.querySelector(".dashboard-activity-name");
+    if (!name) continue;
+    name.querySelector(".dashboard-live-dot")?.remove();
+    const html = dashboardLiveDotHtml(/** @type {HTMLElement} */ (row).dataset.profileId);
+    if (html) name.insertAdjacentHTML("afterbegin", html);
+  }
+}
+
 function renderDashboardActivityRow(profile, lastConnectedAt) {
   const proto = dashboardProtocol(profile);
+  // Punto de estado si el perfil tiene una sesión viva: mismo código de color
+  // que la barra lateral (verde, amarillo al conectar, rojo con error).
+  const liveDot = dashboardLiveDotHtml(profile.id);
   return `
     <div class="dashboard-activity-row" role="button" tabindex="0" data-profile-id="${escHtml(profile.id)}">
-      <span class="dashboard-activity-name">${escHtml(profile.name)}</span>
+      <span class="dashboard-activity-name">${liveDot}${escHtml(profile.name)}</span>
       <span class="dashboard-activity-meta"><span class="dashboard-activity-proto ${escHtml(proto.className)}">${escHtml(proto.label)}</span> · ${escHtml(formatDashboardTime(lastConnectedAt, t, { locale: getLanguage() }))}</span>
     </div>`;
 }
@@ -7881,6 +7943,7 @@ function updateSidebarSelectionDom(container = document.getElementById("connecti
  * @param {string | null} [profileId]
  */
 function updateConnectionNodeStatus(profileId) {
+  refreshDashboardLiveDots(profileId);
   const container = document.getElementById("connection-list");
   if (!container) return;
   if (!profileId) {
@@ -9914,7 +9977,13 @@ function collectLegacyAlgorithms() {
   return checked;
 }
 
-function openNewConnectionModal(preselectedFolder = null, workspaceId = getActiveWorkspaceId()) {
+/**
+ * @param {string | null} [preselectedFolder]
+ * @param {string} [workspaceId]
+ * @param {{ type?: string }} [opts] `type`: protocolo ya elegido (chips del inicio).
+ */
+function openNewConnectionModal(preselectedFolder = null, workspaceId = getActiveWorkspaceId(), { type = "ssh" } = {}) {
+  const initialType = protocolMeta(type).type === "sftp" ? "ssh" : protocolMeta(type).type;
   editingProfileId = null;
   duplicatingFromId = null;
   resetConnectionTestPanel();
@@ -9922,7 +9991,7 @@ function openNewConnectionModal(preselectedFolder = null, workspaceId = getActiv
   document.getElementById("form-connection").reset();
   setPasswordVisible(false);
   clearExtraCredRows();
-  document.getElementById("f-conn-type").value = "ssh";
+  document.getElementById("f-conn-type").value = initialType;
   document.getElementById("f-notes").value = "";
   setupModalNotePane();
   document.getElementById("f-save-password").checked = true;
@@ -9935,7 +10004,7 @@ function openNewConnectionModal(preselectedFolder = null, workspaceId = getActiv
   populateMasterCredSelect(null);
   refreshKeepassStatus().then(() => {
     populateKeepassEntrySelect(null);
-    updateConnTypeFields("ssh");
+    updateConnTypeFields(initialType, initialType !== "ssh");
   });
   populateFolderSelect(preselectedFolder, workspaceId);
   populateWorkspaceFormSelect(workspaceId);
@@ -13552,7 +13621,12 @@ async function connectProfileWithCredentials(profileId, password, passphrase, _s
  * túneles viven en la conexión, es decir, en la pestaña raíz.
  * @param {string} fromSessionId
  */
-async function openShellInConnection(fromSessionId) {
+/**
+ * @param {string} fromSessionId
+ * @param {{ cwd?: string }} [opts] `cwd`: carpeta remota a la que ir nada más
+ *   abrir («Abrir terminal aquí» del panel de archivos).
+ */
+async function openShellInConnection(fromSessionId, { cwd = "" } = {}) {
   const from = sessions.get(fromSessionId);
   if (!from || from.type !== "ssh" || !from.profileId) return;
   // Si se pide desde una pestaña que ya es hija, la conexión es la de su raíz:
@@ -13604,6 +13678,11 @@ async function openShellInConnection(fromSessionId) {
       return;
     }
     setActiveTab(sessionId);
+    // Shell nueva y sin nada corriendo: el `cd` cae en el prompt. La ruta viene
+    // del listado del servidor; `initialDirCommand` la cita y descarta las que
+    // traen caracteres de control.
+    const cdLine = cwd ? initialDirCommand(cwd) : null;
+    if (cdLine) sendTerminalInput(session, cdLine, { origin: "user" });
   } catch (err) {
     for (const ul of session?.unlisteners || []) { try { ul(); } catch {} }
     sessions.delete(sessionId);
@@ -27404,6 +27483,12 @@ function showSftpContextMenu(x, y, sessionId, side) {
   menu.querySelectorAll(".sftpctx-remote-only").forEach((el) => {
     el.classList.toggle("hidden", side !== "remote");
   });
+  // «Abrir terminal aquí»: solo en el lado remoto de una pestaña SSH (abre una
+  // shell hermana sobre la misma conexión, sin otra autenticación).
+  const sshTab = sessions.get(sessionId);
+  menu.querySelectorAll(".sftpctx-ssh-only").forEach((el) => {
+    el.classList.toggle("hidden", side !== "remote" || sshTab?.type !== "ssh");
+  });
 
   // «Ir al destino del enlace»: solo con un enlace remoto seleccionado, y
   // solo si el servidor sabe leerlo (FTP no). Los enlaces quedan fuera de
@@ -27485,6 +27570,24 @@ async function handleSftpContextMenuAction(action) {
       if (rows.length) await confirmDeleteRows(sessionId, side, rows);
       else toast(t("toast.select_items"), "warning");
       break;
+    case "copy-path": {
+      // Lo seleccionado (una ruta por línea) o, sin selección, la carpeta actual.
+      const picked = selectedRows(sessionId, side).map((r) => r.path);
+      const cwd = side === "local" ? s.sftp.localCwd : s.sftp.cwd;
+      const paths = picked.length ? picked : (cwd ? [cwd] : []);
+      if (!paths.length) return;
+      await writeSystemClipboardText(paths.join("\n"));
+      toast(paths.length === 1
+        ? t("sftp.path_copied", { path: paths[0] })
+        : t("sftp.paths_copied", { count: paths.length }), "success", 2500);
+      break;
+    }
+    case "open-terminal": {
+      // En la carpeta seleccionada si es una sola; si no, en la actual.
+      const dir = rows.length === 1 && rows[0].isDir ? rows[0].path : s.sftp.cwd;
+      await openShellInConnection(sessionId, { cwd: dir });
+      break;
+    }
   }
 }
 
@@ -31031,6 +31134,7 @@ function bindUIEvents() {
       else if (action === "local-shell") openLocalShell();
     });
   });
+  renderDashboardProtocolChips();
   document.getElementById("btn-activity-close")
     ?.addEventListener("click", closeActivityCenter);
   document.getElementById("activity-center-overlay")

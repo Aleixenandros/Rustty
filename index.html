@@ -453,6 +453,7 @@
                       </span>
                     </button>
                   </div>
+                  <div id="dashboard-proto-chips" class="dashboard-proto-chips"></div>
                 </div>
 
                 <div id="dashboard-pinned-card" class="dashboard-card dashboard-favorites dashboard-pinned hidden">
@@ -796,6 +797,13 @@
       </button>
       <button class="ctx-item sftpctx-local-only sftpctx-needs-selection hidden" data-sftpctx="upload-selected">
         <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-upload"/></svg></span><span data-i18n="sftp.upload_selection">Subir selección al remoto</span>
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item sftpctx-ssh-only hidden" data-sftpctx="open-terminal">
+        <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-terminal"/></svg></span><span data-i18n="sftp.open_terminal_here">Abrir terminal aquí</span>
+      </button>
+      <button class="ctx-item" data-sftpctx="copy-path">
+        <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-copy"/></svg></span><span data-i18n="sftp.copy_path">Copiar ruta</span>
       </button>
       <div class="ctx-sep"></div>
       <button class="ctx-item sftpctx-link-only hidden" data-sftpctx="link-target">
@@ -2670,7 +2678,7 @@
               <span class="prefs-nav-label" data-i18n="modal_prefs.tab_shortcuts">Atajos</span>
             </button>
             <button type="button" class="prefs-nav-item" role="tab" data-prefs-tab="data">
-              <span class="prefs-nav-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13"/><path d="M4 7l3-3 3 3"/><path d="M17 20V7"/><path d="M14 17l3 3 3-3"/></svg></span>
+              <span class="prefs-nav-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></span>
               <span class="prefs-nav-label" data-i18n="modal_prefs.tab_data">Copias de seguridad</span>
             </button>
             <button type="button" class="prefs-nav-item" role="tab" data-prefs-tab="system">

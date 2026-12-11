@@ -54,6 +54,26 @@ export async function checkSshTerminalDrop(app, check, { sshd, workDir, home, ch
   await sleep(2000);
   await app.waitForApp();
   await sleep(800);
+
+  // Chips de «Acceso rápido»: abren el formulario con el protocolo ya elegido
+  // y su puerto por defecto.
+  await app.jsClick('.dashboard-proto-chip[data-new-type="vnc"]');
+  await sleep(600);
+  const chipForm = await app.exec(`
+    const overlay = document.getElementById("modal-overlay");
+    return {
+      open: !overlay.classList.contains("hidden"),
+      type: document.getElementById("f-conn-type").value,
+      port: document.getElementById("f-port").value,
+    };
+  `);
+  check(
+    "el chip VNC del inicio abre el formulario con VNC y su puerto",
+    chipForm.open && chipForm.type === "vnc" && chipForm.port === "5900",
+    JSON.stringify(chipForm),
+  );
+  await app.jsClick("#btn-modal-cancel");
+  await sleep(400);
   await app.exec(`
     const input = document.getElementById("sidebar-search");
     input.value = arguments[0];
@@ -222,4 +242,67 @@ export async function checkSshTerminalDrop(app, check, { sshd, workDir, home, ch
   const offHighlight = await app.exec("return !!document.querySelector('.term-os-dragover');");
   await emit("tauri://drag-leave", null);
   check("con la preferencia apagada el terminal SSH no se resalta", !offHighlight);
+
+  // Menú del panel de archivos: «Copiar ruta» y «Abrir terminal aquí», en una
+  // carpeta con espacio y comilla para que el `cd` tenga que ir citado.
+  const oddDir = path.join(remoteDir, "dir con 'comilla'");
+  fs.mkdirSync(oddDir, { recursive: true });
+  fs.writeFileSync(path.join(oddDir, "a.txt"), "a\n");
+  await app.exec(`
+    const input = document.querySelector('.terminal-pane[data-session="' + arguments[0] + '"] .sftp-path[data-side="remote"]');
+    input.classList.remove("hidden");
+    input.focus();
+    input.value = arguments[1];
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return true;
+  `, [sid, oddDir]);
+  let inOdd = false;
+  for (let i = 0; i < 40 && !inOdd; i++) {
+    await sleep(200);
+    inOdd = await app.exec(
+      "return [...document.querySelectorAll('.terminal-pane[data-session=\"' + arguments[0] + '\"] .sftp-files[data-side=\"remote\"] [data-path]')].some((r) => r.dataset.path.endsWith('/a.txt'));",
+      [sid],
+    );
+  }
+  check("el panel de archivos entra en la carpeta con comilla", inOdd);
+  const openMenu = () => app.exec(`
+    const files = document.querySelector('.terminal-pane[data-session="' + arguments[0] + '"] .sftp-files[data-side="remote"]');
+    const r = files.getBoundingClientRect();
+    files.dispatchEvent(new MouseEvent("contextmenu", {
+      bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.bottom - 10,
+    }));
+    const item = document.querySelector('#sftp-context-menu [data-sftpctx="open-terminal"]');
+    return !!item && !item.classList.contains("hidden");
+  `, [sid]);
+  check("el menú del lado remoto de una pestaña SSH ofrece «Abrir terminal aquí»", await openMenu());
+  await app.jsClick('#sftp-context-menu [data-sftpctx="copy-path"]');
+  let copiedToast = "";
+  for (let i = 0; i < 20 && !copiedToast.includes(oddDir); i++) {
+    await sleep(150);
+    copiedToast = await app.exec("return document.getElementById('toast-container')?.textContent || '';");
+  }
+  check("«Copiar ruta» sin selección copia la carpeta actual", copiedToast.includes(oddDir), copiedToast.slice(-200));
+
+  const tabsBefore = await app.exec("return [...document.querySelectorAll('.tab[data-session]')].map((t) => t.dataset.session);");
+  await openMenu();
+  await app.jsClick('#sftp-context-menu [data-sftpctx="open-terminal"]');
+  let childSid = null;
+  for (let i = 0; i < 80 && !childSid; i++) {
+    await sleep(250);
+    childSid = await app.exec(`
+      const tab = [...document.querySelectorAll('.tab[data-session]')].find((t) => !arguments[0].includes(t.dataset.session));
+      return tab && /connected/.test(tab.querySelector(".tab-dot")?.className || "") ? tab.dataset.session : null;
+    `, [tabsBefore]);
+  }
+  check("«Abrir terminal aquí» abre una pestaña sobre la misma conexión", Boolean(childSid));
+  if (!childSid) return;
+  await sleep(1200);
+  const pwdFile = path.join(workDir, "pwd-abrir-terminal.txt");
+  await app.exec(
+    "window.__TAURI_INTERNALS__.invoke('ssh_send_input', { sessionId: arguments[0], data: Array.from(new TextEncoder().encode(arguments[1])) }); return true;",
+    [childSid, ` pwd > '${pwdFile}'\n`],
+  );
+  for (let i = 0; i < 40 && !fs.existsSync(pwdFile); i++) await sleep(200);
+  const pwd = fs.existsSync(pwdFile) ? fs.readFileSync(pwdFile, "utf8").trim() : "";
+  check("la pestaña nueva empieza en la carpeta del panel (ruta citada)", pwd === oddDir, pwd);
 }
