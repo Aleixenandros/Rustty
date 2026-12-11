@@ -7191,7 +7191,8 @@ function emptyListHtml(icon, message) {
 }
 
 /** Tipos que se pueden crear desde el formulario (los chips de «Acceso rápido»). */
-const DASHBOARD_NEW_TYPES = ["ssh", "rdp", "vnc", "telnet", "ftp", "ftps"];
+// Por columnas: terminal · ficheros · escritorio remoto; arriba lo habitual.
+const DASHBOARD_NEW_TYPES = ["ssh", "ftps", "rdp", "telnet", "ftp", "vnc"];
 
 /**
  * Chips por protocolo bajo «Acceso rápido»: abren el formulario de conexión con

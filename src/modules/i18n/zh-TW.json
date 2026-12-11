@@ -780,6 +780,7 @@
     "quick_title": "快速存取",
     "quick_new_hint": "SSH、SFTP、RDP、VNC…",
     "new_of_type": "新增 {proto} 連線",
+    "new_by_proto": "依通訊協定建立",
     "quick_local": "本機",
     "quick_local_hint": "系統主控台",
     "history_title": "歷程記錄",

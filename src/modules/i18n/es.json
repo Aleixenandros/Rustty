@@ -780,6 +780,7 @@
     "quick_title": "Acceso rápido",
     "quick_new_hint": "SSH, SFTP, RDP, VNC…",
     "new_of_type": "Nueva conexión {proto}",
+    "new_by_proto": "Crear por protocolo",
     "quick_local": "Local",
     "quick_local_hint": "Consola del sistema",
     "history_title": "Historial",

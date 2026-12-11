@@ -780,6 +780,7 @@
     "quick_title": "Akses cepat",
     "quick_new_hint": "SSH, SFTP, RDP, VNC…",
     "new_of_type": "Koneksi {proto} baru",
+    "new_by_proto": "Buat menurut protokol",
     "quick_local": "Lokal",
     "quick_local_hint": "Konsol sistem",
     "history_title": "Riwayat",
