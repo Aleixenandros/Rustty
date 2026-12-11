@@ -1762,17 +1762,21 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   transition: background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
 }
 
+/* El símbolo llena el recuadro: los del sprite traen ~2 px de aire propio
+   dentro de su caja de 16, así que se dibujan casi al ancho interior. */
 .conn-item-icon .proto-icon {
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   vertical-align: 0;
+  stroke-width: 1.25;
 }
 
-/* Sesión abierta: el mismo tono, más lleno. El estado (conectada, error…) ya
-   lo dice el punto de la fila; aquí solo «está abierta». */
+/* Sesión abierta: el icono pasa a verde, sea cual sea el protocolo. Es la
+   señal de «conectado» de siempre, y se lee de un vistazo en la lista. */
 .conn-item-icon.connected {
-  background: color-mix(in srgb, var(--proto-color, var(--blue)) 22%, transparent);
-  border-color: color-mix(in srgb, var(--proto-color, var(--blue)) 62%, transparent);
+  --proto-color: var(--green);
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  border-color: color-mix(in srgb, var(--green) 55%, transparent);
 }
 
 /* ─── Codificación por protocolo (tabla en src/modules/protocols.js) ───
@@ -1792,8 +1796,8 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 }
 
 #connection-list.compact .conn-item-icon .proto-icon {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 .conn-item-info {
