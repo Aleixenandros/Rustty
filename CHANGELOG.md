@@ -2,6 +2,13 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.37.1] - 2026-12-12
+
+### Corregido
+
+- El icono de cada conexión en la barra lateral va sin recuadro: el dibujo es el icono y ocupa todo su hueco, con el color del protocolo y en verde al conectar.
+- Inicio: los botones por protocolo de «Acceso rápido» pasan a una rejilla ordenada de tres columnas (terminal, ficheros y escritorio remoto) con el título «Crear por protocolo», todos del mismo tamaño y con el color solo en el icono.
+
 ## [2.37.0] - 2026-12-11
 
 ### Añadido
