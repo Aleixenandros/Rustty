@@ -1769,7 +1769,9 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   width: 28px;
   height: 28px;
   vertical-align: 0;
-  stroke-width: 1;
+  /* En unidades del símbolo (caja de 16): a 28 px son ~1,1 px en pantalla. Con
+     1 salían 1,75 px y los iconos parecían en negrita junto al texto. */
+  stroke-width: 0.65;
 }
 
 /* Sesión abierta: el icono pasa a verde, sea cual sea el protocolo. Es la
@@ -1797,6 +1799,7 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 #connection-list.compact .conn-item-icon .proto-icon {
   width: 23px;
   height: 23px;
+  stroke-width: 0.75;
 }
 
 .conn-item-info {
