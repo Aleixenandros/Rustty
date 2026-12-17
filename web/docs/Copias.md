@@ -80,7 +80,7 @@ Pulsa el **estado de la sincronización** en el pie de la barra lateral (o **Ver
 Al elegir una, Rustty la descarga, la descifra con tu passphrase y enseña **en qué se diferencia de lo que tienes ahora**: qué vuelve, qué cambia y qué se borra. Marca lo que quieras recuperar y pulsa **Restaurar lo marcado**:
 
 - Las conexiones se eligen una a una; preferencias, temas, atajos, notas, scripts, snippets y credenciales, por apartado.
-- Las contraseñas aparecen sin marcar, porque las de ahora pueden ser más nuevas.
+- De las contraseñas solo salen las que difieren de las guardadas en este equipo, por el nombre de su conexión y nunca con su valor. Aparecen sin marcar, porque las de ahora pueden ser más nuevas.
 - Lo que has creado **después** de esa versión no se toca.
 
 Lo restaurado cuenta como un cambio nuevo, así que llega a tus demás equipos en la siguiente sincronización.

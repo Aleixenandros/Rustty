@@ -18,8 +18,9 @@ export const VERSION_SECTIONS = Object.freeze([
 const IGNORED_PREFS = new Set(["activeWorkspaceId", "sidebarViewMode"]);
 
 /**
- * @typedef {{ key: string, name: string, change: "added"|"changed"|"deleted" }} VersionEntry
- * @typedef {{ kind: string, entries: VersionEntry[], added: number, changed: number, deleted: number }} VersionSection
+ * `unknown`: el llavero no dejó leer la contraseña de ahora para compararla.
+ * @typedef {{ key: string, name: string, change: "added"|"changed"|"deleted"|"unknown" }} VersionEntry
+ * @typedef {{ kind: string, entries: VersionEntry[], added: number, changed: number, deleted: number, unknown: number }} VersionSection
  */
 
 /**
@@ -111,16 +112,69 @@ function entryName(key, item, names) {
 }
 
 /**
- * Qué cambiaría al restaurar `version` sobre `current`, por secciones y con el
- * nombre de cada elemento. Solo salen las secciones con diferencias, más la de
- * contraseñas si la copia las lleva (no se comparan: no se leen del keyring
- * para esto).
+ * Clave del llavero de un item `secret:`.
+ * @param {string} key
+ * @param {any} item
+ */
+function keyringKey(key, item) {
+  return String(item?.data?.key || key.slice("secret:".length));
+}
+
+/**
+ * De quién es una clave del llavero: el elemento del estado y, si es de un
+ * usuario adicional de la conexión, su id. `null` si no se reconoce.
+ * @param {string} key `password:<perfil>[:<usuario>]`, `master:<id>`…
+ * @returns {{ type: string, owner: string, userId: string } | null}
+ */
+export function secretOwner(key) {
+  const [type, id, userId = ""] = key.split(":");
+  if (!id) return null;
+  if (type === "password" || type === "passphrase") return { type, owner: `profile:${id}`, userId };
+  if (type === "master" || type === "secret") return { type, owner: `cred:${id}`, userId: "" };
+  return null;
+}
+
+/**
+ * ¿Queda alguien que use esa contraseña, aquí o en la copia? El estado remoto
+ * conserva las de conexiones borradas hace tiempo: sin este filtro saldrían
+ * como «vuelve» en todas las versiones.
+ * @param {string} key
+ * @param {any[]} states
+ */
+function secretInUse(key, states) {
+  const ref = secretOwner(key);
+  if (!ref) return true;
+  return states.some((state) => {
+    const owner = state?.items?.[ref.owner];
+    if (!owner || !itemWins(owner, state?.tombstones?.[ref.owner])) return false;
+    return !ref.userId || (owner.data?.extra_credentials || []).some((/** @type {any} */ c) => c.id === ref.userId);
+  });
+}
+
+/**
+ * Claves del llavero que hay que leer para comparar las contraseñas de una copia.
  * @param {any} version
  * @param {any} current
- * @param {{ nameOf?: (key: string) => string }} [opts] Nombre de lo que no lo lleva dentro (notas, atajos).
+ * @returns {string[]}
+ */
+export function secretKeysToCompare(version, current) {
+  return Object.entries(version?.items || {})
+    .filter(([key, item]) => sectionOf(key) === "secret" && itemWins(item, version?.tombstones?.[key]))
+    .map(([key, item]) => keyringKey(key, item))
+    .filter((key) => secretInUse(key, [version, current]));
+}
+
+/**
+ * Qué cambiaría al restaurar `version` sobre `current`, por secciones y con el
+ * nombre de cada elemento. Solo salen las secciones con diferencias.
+ * @param {any} version
+ * @param {any} current
+ * @param {object} [opts]
+ * @param {(key: string) => string} [opts.nameOf] Nombre de lo que no lo lleva dentro (notas, atajos, contraseñas).
+ * @param {Map<string, string | null>} [opts.secrets] Contraseñas de ahora por clave del llavero: `null` si no hay; sin entrada, si no se pudo leer.
  * @returns {VersionSection[]}
  */
-export function compareVersion(version, current, { nameOf } = {}) {
+export function compareVersion(version, current, { nameOf, secrets = new Map() } = {}) {
   /** @type {Map<string, VersionEntry[]>} */
   const found = new Map(VERSION_SECTIONS.map((kind) => [kind, []]));
   /** @type {(kind: string, key: string, item: any, change: VersionEntry["change"]) => void} */
@@ -132,8 +186,17 @@ export function compareVersion(version, current, { nameOf } = {}) {
   for (const [key, item] of Object.entries(items)) {
     const kind = sectionOf(key);
     if (!kind || kind === "prefs" || !itemWins(item, tombstones[key])) continue;
+    if (kind === "secret") {
+      const ref = keyringKey(key, item);
+      if (!item?.data?.secret || !secretInUse(ref, [version, current])) continue;
+      const live = secrets.get(ref);
+      if (live === undefined) add(kind, key, item, "unknown");
+      else if (!live) add(kind, key, item, "added");
+      else if (live !== item.data.secret) add(kind, key, item, "changed");
+      continue;
+    }
     const now = current?.items?.[key];
-    if (kind === "secret" || !now) add(kind, key, item, "added");
+    if (!now) add(kind, key, item, "added");
     else if (!same(now.data, item.data)) add(kind, key, item, "changed");
   }
   for (const key of Object.keys(tombstones)) {
@@ -149,33 +212,40 @@ export function compareVersion(version, current, { nameOf } = {}) {
     if (same(before[pref], live[pref])) continue;
     found.get("prefs")?.push({ key: `pref:${pref}`, name: pref, change: pref in live && live[pref] !== undefined ? "changed" : "added" });
   }
-  const order = { added: 0, changed: 1, deleted: 2 };
+  const order = { added: 0, changed: 1, deleted: 2, unknown: 3 };
   return VERSION_SECTIONS.map((kind) => {
     const entries = (found.get(kind) || [])
       .sort((a, b) => order[a.change] - order[b.change] || a.name.localeCompare(b.name));
     /** @type {(change: string) => number} */
     const count = (change) => entries.filter((e) => e.change === change).length;
-    return { kind, entries, added: count("added"), changed: count("changed"), deleted: count("deleted") };
+    return {
+      kind, entries, added: count("added"), changed: count("changed"), deleted: count("deleted"), unknown: count("unknown"),
+    };
   }).filter((section) => section.entries.length > 0);
 }
 
 /**
  * Recorta una copia a lo elegido. `sections` son las secciones marcadas;
- * `profileKeys`, si se da, limita las conexiones a esas claves. Lo interno
+ * `profileKeys` y `secretKeys`, si se dan, limitan las conexiones y las
+ * contraseñas a esas claves. Lo interno
  * (`device:`) se conserva: `applyMergedState` lo necesita para saber si las
  * preferencias viajan por clave.
  * @param {any} version
- * @param {{ sections: Iterable<string>, profileKeys?: Iterable<string> | null }} choice
+ * @param {{ sections: Iterable<string>, profileKeys?: Iterable<string> | null, secretKeys?: Iterable<string> | null }} choice
  */
-export function pickFromVersion(version, { sections, profileKeys = null }) {
+export function pickFromVersion(version, { sections, profileKeys = null, secretKeys = null }) {
   const kinds = new Set(sections);
-  const profiles = profileKeys ? new Set(profileKeys) : null;
+  /** @type {Record<string, Set<string> | null>} */
+  const only = {
+    profile: profileKeys ? new Set(profileKeys) : null,
+    secret: secretKeys ? new Set(secretKeys) : null,
+  };
   /** @type {(key: string) => boolean} */
   const keep = (key) => {
     const kind = sectionOf(key);
     if (!kind) return true;
     if (!kinds.has(kind)) return false;
-    return kind !== "profile" || !profiles || profiles.has(key);
+    return !only[kind] || !!only[kind]?.has(key);
   };
   /** @type {(map: Record<string, any> | undefined) => Record<string, any>} */
   const filter = (map) => Object.fromEntries(Object.entries(map || {}).filter(([key]) => keep(key)));

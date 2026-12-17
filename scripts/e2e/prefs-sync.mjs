@@ -37,7 +37,9 @@ export async function checkPrefsSync(app, workDir, check) {
     window.fetch = (url, options) => {
       if (url === getUrl || url === setUrl) {
         const payload = JSON.parse(options.body);
-        const value = url === getUrl && payload.key === "sync:passphrase" ? passphrase : null;
+        const stored = window.__e2eSecrets ||= { "sync:passphrase": passphrase };
+        if (url === setUrl) stored[payload.key] = payload.secret;
+        const value = url === getUrl ? stored[payload.key] ?? null : null;
         return Promise.resolve(new Response(JSON.stringify(value), {
           headers: { "Content-Type": "application/json", "Tauri-Response": "ok" },
         }));
@@ -327,6 +329,18 @@ async function checkSyncVersions(app, check, { invoke, readPrefs }) {
   await invoke("save_profiles", { profiles: edited });
   const passphrase = "rustty-e2e-sync-only";
   const cloud = await invoke("sync_peek_remote", { passphrase });
+  // Contraseñas de la copia: una igual a la de ahora, otra distinta y la de una
+  // conexión que ya no existe. Solo la distinta es una diferencia.
+  for (const [id, secret] of [["e2e-sync", "igual"], ["e2e-sync-b", "vieja"], ["e2e-borrada", "resto"]]) {
+    cloud.items[`secret:password:${id}`] = {
+      data: { key: `password:${id}`, secret }, updated_at: "2026-01-01T12:00:00.000Z", device_id: "linux",
+    };
+  }
+  await invoke("sync_run", { current: cloud, passphrase });
+  await app.exec(`
+    Object.assign(window.__e2eSecrets, { "password:e2e-sync": "igual", "password:e2e-sync-b": "nueva" });
+    return true;
+  `);
   for (const p of edited) {
     cloud.items[`profile:${p.id}`] = { data: p, updated_at: p.updated_at, device_id: "linux" };
   }
@@ -350,6 +364,20 @@ async function checkSyncVersions(app, check, { invoke, readPrefs }) {
     view.versions > 1 && view.names.length === 2 && view.changes.every((c) => c === "Cambia"), JSON.stringify(view));
   if (process.env.E2E_SHOT_DIR) await app.screenshot(path.join(process.env.E2E_SHOT_DIR, "versiones.png"));
 
+  const passwords = () => app.exec(`
+    const box = document.querySelector('#sync-versions-detail [data-section="secret"]');
+    return {
+      names: [...(box?.querySelectorAll("li .sync-entry-name") || [])].map((e) => e.textContent),
+      checked: !!box?.querySelector("input:checked"),
+      leaked: /igual|vieja|nueva|resto/.test(box?.textContent || ""),
+    };
+  `);
+  const secrets = await passwords();
+  check("de las contraseñas solo sale la que cambia, sin marcar y sin su valor",
+    secrets.names.length === 1 && secrets.names[0] === "Servidor secundario" && !secrets.checked && !secrets.leaked,
+    JSON.stringify(secrets));
+
+  await app.jsClick('#sync-versions-detail [data-secret-key="secret:password:e2e-sync-b"]');
   await app.jsClick('#sync-versions-detail [data-profile-key="profile:e2e-sync-b"]');
   await app.jsClick("#sync-versions-restore");
   await app.waitFor("#credential-modal-overlay:not(.hidden)");
@@ -362,6 +390,10 @@ async function checkSyncVersions(app, check, { invoke, readPrefs }) {
   check("restaurar una sola conexión no toca la otra",
     hosts["e2e-sync"] === "192.0.2.1" && hosts["e2e-sync-b"] === "198.51.100.9", JSON.stringify(hosts));
   await app.waitFor("#sync-versions-overlay.hidden");
+  const stored = await app.exec("return window.__e2eSecrets;");
+  check("restaurar esa contraseña la deja en el llavero y no toca las demás",
+    stored["password:e2e-sync-b"] === "vieja" && stored["password:e2e-sync"] === "igual" && !("password:e2e-borrada" in stored),
+    Object.keys(stored).join(", "));
   await app.waitFor("#sidebar-sync-now:not(:disabled)");
   const prev = (await readPrefs())._lastSyncAt;
   await app.jsClick("#sidebar-sync-now");

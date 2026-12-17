@@ -154,6 +154,25 @@ async function readProfileSecret(key) {
   }
 }
 
+/**
+ * Lee del llavero las claves dadas. `null`: no hay nada guardado. Las que
+ * fallan no salen en el resultado, para no confundir «no hay» con «no se pudo
+ * leer».
+ * @param {string[]} keys
+ * @returns {Promise<Map<string, string | null>>}
+ */
+export async function readStoredSecrets(keys) {
+  const found = new Map();
+  for (const key of keys) {
+    try {
+      found.set(key, (await invoke("keyring_get", { service: KEYRING_SERVICE, key })) ?? null);
+    } catch (err) {
+      console.warn("[sync] keyring_get", key, err);
+    }
+  }
+  return found;
+}
+
 async function addProfileSecretItems(items, profiles, prefs, deviceId) {
   const secretTs = prefs._secretsTs || {};
   for (const profile of profiles || []) {

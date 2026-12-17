@@ -5,15 +5,18 @@
  * conexión. La comparación y el recorte son de `sync-versions.js`; leer, aplicar
  * y refrescar la app, de quien lo crea.
  *
- * Las copias ya descifradas pueden llevar contraseñas: solo viven mientras el
- * diálogo está abierto y sus valores nunca se pintan.
+ * Las copias ya descifradas pueden llevar contraseñas, y las de ahora se leen
+ * del llavero para compararlas: solo viven mientras el diálogo está abierto y
+ * sus valores nunca se pintan.
  */
 
-import { compareVersion, pickFromVersion, versionTime } from "./sync-versions.js";
+import { compareVersion, pickFromVersion, secretKeysToCompare, versionTime } from "./sync-versions.js";
 
 /** Secciones cuyos elementos tienen un nombre que el usuario reconoce. */
-const NAMED_SECTIONS = new Set(["profile", "theme", "snippet", "note", "script", "cred"]);
-/** Nombres que se enseñan por sección (en conexiones, todos: se eligen). */
+const NAMED_SECTIONS = new Set(["profile", "theme", "snippet", "note", "script", "cred", "secret"]);
+/** Secciones cuyos elementos se eligen uno a uno. */
+const PICK_SECTIONS = new Set(["profile", "secret"]);
+/** Nombres que se enseñan por sección (los que se eligen salen todos). */
 const MAX_NAMES = 12;
 
 /**
@@ -24,6 +27,7 @@ const MAX_NAMES = 12;
  * @param {() => Promise<{ id: string, label: string, modified?: string | null }[]>} deps.list
  * @param {(id: string) => Promise<any>} deps.read Descarga y descifra una copia.
  * @param {() => Promise<any>} deps.current Estado de ahora, sin contraseñas.
+ * @param {(keys: string[]) => Promise<Map<string, string | null>>} deps.readSecrets Contraseñas de ahora; sin entrada, las que no se pudieron leer.
  * @param {(key: string, version: any) => string} deps.nameOf
  * @param {(err: unknown) => string} deps.errorText
  * @param {(state: any, sections: string[]) => Promise<boolean>} deps.restore Confirma y aplica; `true` si se aplicó.
@@ -34,6 +38,11 @@ export function createSyncVersionsDialog(deps) {
   const el = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
   /** @type {Map<string, any>} */
   const cache = new Map();
+  /**
+   * Contraseñas de ahora ya leídas, por clave del llavero.
+   * @type {Map<string, string | null>}
+   */
+  const liveSecrets = new Map();
   /** @type {{ id: string, time: number | null, label: string }[]} */
   let versions = [];
   let selected = -1;
@@ -110,11 +119,11 @@ export function createSyncVersionsDialog(deps) {
 
   /** @param {import("./sync-versions.js").VersionSection} section */
   function countText(section) {
-    if (section.kind === "secret") return t("sync_versions.count_secrets", { n: section.entries.length });
     return [
       section.added && t("prefs_sync.diff_added", { n: section.added }),
       section.changed && t("prefs_sync.diff_changed", { n: section.changed }),
       section.deleted && t("prefs_sync.diff_deleted", { n: section.deleted }),
+      section.unknown && t("sync_versions.count_unknown", { n: section.unknown }),
     ].filter(Boolean).join(" · ");
   }
 
@@ -135,7 +144,7 @@ export function createSyncVersionsDialog(deps) {
     box.append(head);
     if (!NAMED_SECTIONS.has(section.kind)) return box;
 
-    const choose = section.kind === "profile";
+    const choose = PICK_SECTIONS.has(section.kind);
     const entries = choose ? section.entries : section.entries.slice(0, MAX_NAMES);
     const ul = document.createElement("ul");
     ul.className = "sync-section-entries";
@@ -144,9 +153,9 @@ export function createSyncVersionsDialog(deps) {
     for (const entry of entries) {
       const li = document.createElement("li");
       if (choose) {
-        // Lo que se borraría hay que marcarlo a propósito.
-        const item = checkbox(entry.name, entry.change !== "deleted");
-        item.input.dataset.profileKey = entry.key;
+        // Lo que se borraría y las contraseñas hay que marcarlo a propósito.
+        const item = checkbox(entry.name, entry.change !== "deleted" && section.kind !== "secret");
+        item.input.dataset[section.kind === "secret" ? "secretKey" : "profileKey"] = entry.key;
         item.wrap.style.flex = "1";
         item.wrap.style.minWidth = "0";
         children.push(item.input);
@@ -207,6 +216,7 @@ export function createSyncVersionsDialog(deps) {
     return {
       sections: on("[data-section-check]").map((i) => String(i.dataset.sectionCheck)),
       profileKeys: on("[data-profile-key]").map((i) => String(i.dataset.profileKey)),
+      secretKeys: on("[data-secret-key]").map((i) => String(i.dataset.secretKey)),
     };
   }
 
@@ -229,7 +239,16 @@ export function createSyncVersionsDialog(deps) {
       cache.set(version.id, state);
       const now = await deps.current();
       if (mine !== ticket) return;
-      shown = { state, sections: compareVersion(state, now, { nameOf: (key) => deps.nameOf(key, state) }) };
+      const pending = secretKeysToCompare(state, now).filter((key) => !liveSecrets.has(key));
+      if (pending.length) {
+        const read = await deps.readSecrets(pending);
+        if (mine !== ticket) return;
+        for (const [key, value] of read) liveSecrets.set(key, value);
+      }
+      shown = {
+        state,
+        sections: compareVersion(state, now, { nameOf: (key) => deps.nameOf(key, state), secrets: liveSecrets }),
+      };
       paintDetail();
     } catch (err) {
       if (mine === ticket) message(t("sync_versions.read_failed", { err: deps.errorText(err) }), { error: true });
@@ -253,6 +272,7 @@ export function createSyncVersionsDialog(deps) {
   async function open() {
     const mine = ++ticket;
     cache.clear();
+    liveSecrets.clear();
     versions = [];
     selected = -1;
     shown = null;
@@ -278,6 +298,7 @@ export function createSyncVersionsDialog(deps) {
     ticket += 1;
     clearTimeout(debounce);
     cache.clear();
+    liveSecrets.clear();
     shown = null;
     el("sync-versions-overlay").classList.add("hidden");
     el("sync-versions-detail").replaceChildren();

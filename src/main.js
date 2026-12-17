@@ -232,6 +232,7 @@ import {
   oauthStatusView,
   syncFailureToast,
 } from "./modules/sync-feedback.js";
+import { secretOwner } from "./modules/sync-versions.js";
 import { createSyncVersionsDialog } from "./modules/sync-versions-ui.js";
 import {
   archiveName, extractFolderName, fileOpAvailability, fileOpErrorText, followCommand, freeName, hashListText, hashMatches,
@@ -3641,18 +3642,28 @@ function openSyncVersions() {
       profiles,
       prefs,
       deviceId: _syncDeviceIdCache,
-      // Las contraseñas no se leen del keyring para comparar.
+      // Las contraseñas se comparan aparte y solo las que trae la copia.
       selective: {
         profiles: true, prefs: true, themes: true, shortcuts: true,
         snippets: true, notes: true, scripts: true, secrets: false,
       },
       snippets: sync.loadLocalSnippets(),
     }),
-    // Una nota se conoce por su conexión, esté en la copia o solo aquí.
+    readSecrets: (keys) => sync.readStoredSecrets(keys),
+    // Notas y contraseñas se conocen por su conexión, esté aquí o solo en la copia.
     nameOf: (key, version) => {
-      if (!key.startsWith("note:")) return "";
-      const id = key.slice(5);
-      return profiles.find((p) => p.id === id)?.name || version?.items?.[`profile:${id}`]?.data?.name || "";
+      const inVersion = (owner) => version?.items?.[owner]?.data;
+      const profile = (owner) => profiles.find((p) => `profile:${p.id}` === owner) || inVersion(owner);
+      if (key.startsWith("note:")) return profile(`profile:${key.slice(5)}`)?.name || "";
+      const ref = key.startsWith("secret:") ? secretOwner(key.slice(7)) : null;
+      if (!ref) return "";
+      if (ref.owner.startsWith("cred:")) return inVersion(ref.owner)?.name || "";
+      const owner = profile(ref.owner);
+      if (!owner) return "";
+      const user = [owner, inVersion(ref.owner)].flatMap((p) => p?.extra_credentials || [])
+        .find((c) => c.id === ref.userId)?.username;
+      const name = user ? `${owner.name} (${user})` : owner.name;
+      return ref.type === "passphrase" ? t("sync_versions.passphrase_of", { name }) : name;
     },
     errorText: ipcErrorText,
     restore: restoreSyncVersion,

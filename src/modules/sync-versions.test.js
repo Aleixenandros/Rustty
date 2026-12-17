@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareVersion, pickFromVersion, versionTime } from "./sync-versions.js";
+import { compareVersion, pickFromVersion, secretKeysToCompare, versionTime } from "./sync-versions.js";
 
 const T1 = "2026-12-01T10:00:00Z";
 const T2 = "2026-12-02T10:00:00Z";
@@ -70,10 +70,47 @@ describe("compareVersion", () => {
         "device:a": item({ keyed_prefs: true }),
       },
     };
-    const sections = compareVersion(version, { items: {} }, { nameOf: (k) => (k === "note:1" ? "web" : "") });
+    const current = { items: { "profile:1": item({ name: "web" }) } };
+    const sections = compareVersion(version, current, { nameOf: (k) => (k === "note:1" ? "web" : "") });
     expect(sections.map((s) => s.kind)).toEqual(["note", "secret"]);
     expect(sections[0].entries[0].name).toBe("web");
     expect(JSON.stringify(sections)).not.toContain('"s"');
+  });
+
+  it("solo enseña las contraseñas que difieren de las del llavero", () => {
+    const secret = (key, value) => [`secret:${key}`, item({ key, secret: value })];
+    const version = {
+      items: Object.fromEntries([
+        secret("password:1", "igual"), secret("password:2", "vieja"), secret("password:3", "perdida"),
+        secret("passphrase:1", "x"), secret("password:1:u1", "igual"), secret("password:1:u9", "usuario quitado"),
+        secret("password:9", "conexión borrada"), secret("master:7", "igual"), secret("secret:8", "credencial borrada"),
+      ]),
+    };
+    const current = {
+      items: {
+        "profile:1": item({ name: "a", extra_credentials: [{ id: "u1" }] }),
+        "profile:2": item({ name: "b" }), "profile:3": item({ name: "c" }), "cred:7": item({ name: "m" }),
+      },
+    };
+    expect(secretKeysToCompare(version, current)).toEqual([
+      "password:1", "password:2", "password:3", "passphrase:1", "password:1:u1", "master:7",
+    ]);
+    const secrets = new Map([
+      ["password:1", "igual"], ["password:2", "nueva"], ["password:3", null], ["password:1:u1", "igual"], ["master:7", "igual"],
+    ]);
+    const sections = compareVersion(version, current, { secrets });
+    expect(summary(sections)).toEqual({ secret: ["added:password:3", "changed:password:2", "unknown:passphrase:1"] });
+    expect(JSON.stringify(sections)).not.toMatch(/vieja|nueva|perdida/);
+    secrets.set("password:2", "vieja").set("password:3", "perdida").set("passphrase:1", "x");
+    expect(compareVersion(version, current, { secrets })).toEqual([]);
+  });
+
+  it("la contraseña de una conexión que vuelve con la copia sí cuenta", () => {
+    const items = { "profile:1": item({ name: "web" }), "secret:password:1": item({ key: "password:1", secret: "s" }) };
+    const secrets = new Map([["password:1", null]]);
+    expect(compareVersion({ items }, { items: {} }, { secrets }).map((s) => s.kind)).toEqual(["profile", "secret"]);
+    const deleted = { items, tombstones: { "profile:1": T2 } };
+    expect(compareVersion(deleted, { items: {} }, { secrets })).toEqual([]);
   });
 
   it("una copia igual a lo actual no tiene diferencias", () => {
@@ -99,6 +136,12 @@ describe("pickFromVersion", () => {
     expect(picked.tombstones).toEqual({});
     expect(picked.version).toBe(1);
     expect(Object.keys(version.items)).toHaveLength(6);
+  });
+
+  it("de las contraseñas, solo las elegidas", () => {
+    const pick = (secretKeys) => Object.keys(pickFromVersion(version, { sections: ["secret"], secretKeys }).items);
+    expect(pick(["secret:x"])).toEqual(["secret:x", "device:a"]);
+    expect(pick([])).toEqual(["device:a"]);
   });
 
   it("sin lista de conexiones entran todas, con sus borrados", () => {

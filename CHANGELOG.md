@@ -2,6 +2,13 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [Sin publicar]
+
+### Corregido
+
+- Versiones de la sincronización: el apartado «Contraseñas» salía en todas las versiones con todas las guardadas, aunque no hubiera cambiado ninguna. Ahora solo aparecen las que difieren de las de este equipo, con el nombre de su conexión, y se eligen una a una.
+- Panel de archivos: el aviso de un comprimido listo ofrece «Descargar» en lugar de «Descarga».
+
 ## [2.38.0] - 2026-12-17
 
 ### Añadido
