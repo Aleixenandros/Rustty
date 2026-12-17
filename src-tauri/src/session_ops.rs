@@ -37,6 +37,7 @@ use tokio::sync::oneshot;
 use tokio::task::{AbortHandle, JoinSet};
 
 use crate::host_keys::KnownHostsClient;
+use crate::remote_file_ops::ExecOutcome;
 
 /// Handle de la conexión compartido con las tareas de [`SessionOps`]. Sus
 /// métodos toman `&self`; el `&mut` solo hace falta para autenticar, antes
@@ -55,6 +56,9 @@ pub(crate) struct OpLimits {
     /// Leer la salida de ese `exec`. Si el servidor tarda más (muy cargado,
     /// red mala), la muestra se descarta y la siguiente lo reintenta.
     pub exec_read: Duration,
+    /// Una acción sobre ficheros remotos (comprimir una carpeta grande tarda):
+    /// solo evita esperar para siempre a un servidor que no va a contestar.
+    pub file_op: Duration,
     /// Abrir una pestaña nueva sobre la conexión: canal, entorno, PTY y shell.
     /// Generoso: un `sshd` con PAM lento tarda en contestar al shell.
     pub shell_open: Duration,
@@ -67,6 +71,7 @@ impl OpLimits {
         keepalive: Duration::from_secs(30),
         exec_open: Duration::from_secs(15),
         exec_read: Duration::from_secs(10),
+        file_op: Duration::from_secs(2 * 60 * 60),
         shell_open: Duration::from_secs(60),
         remote_forward: Duration::from_secs(15),
     };
@@ -299,6 +304,39 @@ impl SessionOps {
         });
     }
 
+    /// Guion de `remote_file_ops` por un `exec` aparte; lo que dejó al acabar
+    /// vuelve por `reply`.
+    pub(crate) fn file_op(
+        &mut self,
+        handle: &SharedHandle,
+        exec: &'static str,
+        script: String,
+        reply: oneshot::Sender<Result<ExecOutcome, String>>,
+    ) {
+        let handle = handle.clone();
+        let limits = self.limits;
+        self.tasks.spawn(async move {
+            let result = match open_exec(&handle, exec, limits.exec_open).await {
+                Ok(channel) => {
+                    let run = async {
+                        // Si el servidor no tiene `sh` (o `sudo` lo rechaza)
+                        // el canal se cierra sin leer: manda lo que diga su
+                        // salida, no el fallo del envío.
+                        let _ = channel.data(script.as_bytes()).await;
+                        let _ = channel.eof().await;
+                        read_outcome(channel).await
+                    };
+                    tokio::time::timeout(limits.file_op, run)
+                        .await
+                        .map_err(|_| "El servidor no terminó la operación a tiempo".to_string())
+                }
+                Err(err) => Err(err),
+            };
+            let _ = reply.send(result);
+            OpDone::Idle
+        });
+    }
+
     /// Abre una pestaña nueva sobre la conexión (canal, entorno, PTY y shell).
     pub(crate) fn open_shell(&mut self, handle: &SharedHandle, req: ShellRequest) {
         let handle = handle.clone();
@@ -412,6 +450,34 @@ async fn read_sample(mut channel: russh::Channel<client::Msg>, limit: Duration) 
     Some(String::from_utf8_lossy(&buf).into_owned())
 }
 
+/// Tope de lo que se guarda de cada salida de un `exec`.
+const EXEC_OUTPUT_MAX: usize = 1024 * 1024;
+
+/// Lee un `exec` hasta su cierre. Un EOF no es el final: el estado de salida
+/// puede llegar después.
+async fn read_outcome(mut channel: russh::Channel<client::Msg>) -> ExecOutcome {
+    let mut out = ExecOutcome::default();
+    let mut eof = false;
+    let keep = |buf: &mut Vec<u8>, data: &[u8]| {
+        let room = EXEC_OUTPUT_MAX.saturating_sub(buf.len());
+        buf.extend_from_slice(&data[..data.len().min(room)]);
+    };
+    while let Some(msg) = channel.wait().await {
+        match msg {
+            ChannelMsg::Data { ref data } => keep(&mut out.stdout, data),
+            ChannelMsg::ExtendedData { ref data, .. } => keep(&mut out.stderr, data),
+            ChannelMsg::ExitStatus { exit_status } => out.status = Some(exit_status),
+            ChannelMsg::Eof => eof = true,
+            ChannelMsg::Close | ChannelMsg::ExitSignal { .. } => break,
+            _ => {}
+        }
+        if eof && out.status.is_some() {
+            break;
+        }
+    }
+    out
+}
+
 /// Desenlace de un `kill` remoto ya lanzado: estado de salida 0 → `Ok`;
 /// cualquier otro estado o el plazo agotado → `Err` con lo que el remoto haya
 /// impreso (p. ej. «Operation not permitted» o «No such process»).
@@ -518,6 +584,7 @@ mod tests {
         keepalive: Duration::from_millis(400),
         exec_open: Duration::from_millis(400),
         exec_read: Duration::from_millis(400),
+        file_op: Duration::from_millis(400),
         shell_open: Duration::from_millis(400),
         remote_forward: Duration::from_millis(400),
     };

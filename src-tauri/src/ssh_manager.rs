@@ -329,6 +329,13 @@ pub enum SessionCommand {
         force: bool,
         reply: oneshot::Sender<Result<(), String>>,
     },
+    /// Guion de `remote_file_ops` (ya compuesto) por un `exec` aparte sobre el
+    /// handle autenticado. `exec` es la línea literal que lo lanza.
+    FileOp {
+        exec: &'static str,
+        script: String,
+        reply: oneshot::Sender<Result<crate::remote_file_ops::ExecOutcome, String>>,
+    },
     /// Conexión TCP aceptada por un listener local o SOCKS.
     TunnelAccepted {
         tunnel_id: String,
@@ -835,6 +842,37 @@ impl SshManager {
             .map_err(|_| format!("Sesión SSH {session_id} no disponible"))?;
         rx.await
             .map_err(|_| "La sesión SSH no respondió".to_string())?
+    }
+
+    /// Ejecuta una acción sobre ficheros remotos (`remote_file_ops`) por la
+    /// conexión de `session_id` y espera su resultado.
+    pub async fn file_op(
+        &self,
+        session_id: &str,
+        op: crate::remote_file_ops::RemoteFileOp,
+        elevated: bool,
+    ) -> Result<crate::remote_file_ops::RemoteFileOpResult, String> {
+        let script = crate::remote_file_ops::build_script(&op)?;
+        let cmd_tx = {
+            let sessions = self.sessions.lock_recover();
+            sessions
+                .get(session_id)
+                .ok_or_else(|| format!("Sesión SSH {session_id} no encontrada"))?
+                .cmd_tx
+                .clone()
+        };
+        let (reply, rx) = oneshot::channel();
+        cmd_tx
+            .send(SessionCommand::FileOp {
+                exec: crate::remote_file_ops::exec_line(elevated),
+                script,
+                reply,
+            })
+            .map_err(|_| format!("Sesión SSH {session_id} no disponible"))?;
+        let outcome = rx
+            .await
+            .map_err(|_| "La sesión SSH se cerró antes de terminar".to_string())??;
+        crate::remote_file_ops::parse_outcome(&op, &outcome)
     }
 
     /// Cierra y elimina una sesión del mapa de estado. Una shell hija cierra
@@ -2719,6 +2757,9 @@ async fn run_session(
                             // veredicto, en una tarea que contesta a `reply`.
                             ops.kill(&handle, format!("kill -{sig} {pid}"), reply);
                         }
+                    }
+                    Some(SessionCommand::FileOp { exec, script, reply }) => {
+                        ops.file_op(&handle, exec, script, reply);
                     }
                     Some(SessionCommand::StartTunnel { config, owner, reply }) => {
                         match start_tunnel_runtime(

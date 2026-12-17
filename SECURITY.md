@@ -22,14 +22,14 @@ Al tratarse de un proyecto mantenido de forma voluntaria, no se garantizan plazo
 
 ## Versiones soportadas
 
-Solo la última versión menor publicada recibe parches de seguridad. La versión actual es la línea **2.37.x** (`package.json` y `src-tauri/Cargo.toml` declaran `2.37.1`).
+Solo la última versión menor publicada recibe parches de seguridad. La versión actual es la línea **2.38.x** (`package.json` y `src-tauri/Cargo.toml` declaran `2.38.0`).
 
 | Versión | Soporte de seguridad |
 | ------- | -------------------- |
-| 2.37.x  | Sí                   |
-| < 2.37  | No                   |
+| 2.38.x  | Sí                   |
+| < 2.38  | No                   |
 
-Si usas una versión anterior, actualiza a la última 2.37.x para recibir correcciones.
+Si usas una versión anterior, actualiza a la última 2.38.x para recibir correcciones.
 
 ## Superficie de seguridad
 

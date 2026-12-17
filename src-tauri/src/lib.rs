@@ -58,6 +58,7 @@ mod rdp_embedded;
 #[cfg(not(feature = "embedded-rdp"))]
 #[path = "rdp_embedded/stub.rs"]
 mod rdp_embedded;
+mod remote_file_ops;
 mod remote_launch;
 #[cfg(all(test, target_os = "linux"))]
 mod ssh_fixture;
@@ -506,6 +507,7 @@ pub fn run() {
             commands::ssh_set_keepalive,
             commands::ssh_set_metrics,
             commands::ssh_kill_process,
+            commands::ssh_file_op,
             commands::get_profile_password,
             // ── Saltos (salto activo, pool, prueba)
             commands::jump_probe,

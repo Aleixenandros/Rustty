@@ -1398,11 +1398,6 @@ export async function applySnapshotState(state, ctx) {
   return await applyMergedState(state, { ...ctx, allowSecrets, restoreAt: new Date().toISOString() });
 }
 
-export async function restoreSnapshot(snapshotId, ctx) {
-  const state = await readSnapshotState(snapshotId);
-  return await applySnapshotState(state, ctx);
-}
-
 /* ─────────────────────────── Tracking de tombstones ──────────────── */
 
 export function recordTombstone(prefs, kind, id) {

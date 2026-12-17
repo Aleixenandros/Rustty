@@ -76,6 +76,19 @@ Puedes acceder a estas acciones desde la toolbar, los botones centrales o el men
 
 Las transferencias SFTP grandes están preparadas para superar el umbral de 1 GiB sin cortar la sesión por timeout durante la renegociación de claves.
 
+## Acciones en el servidor (pestañas SSH)
+
+Cuando el panel está abierto sobre una pestaña SSH, el menú contextual del lado remoto ofrece acciones que se ejecutan en el propio servidor, sin descargar nada:
+
+- **Abrir terminal aquí**: pestaña nueva sobre la misma conexión, ya en esa carpeta.
+- **Seguir en un terminal (tail -F)**: las últimas líneas del fichero y las que vayan llegando.
+- **Calcular SHA-256**: con un campo para pegar el hash que esperas y ver si coincide.
+- **Comprimir en .tar.gz…**: en la carpeta abierta; al terminar, el aviso permite descargarlo.
+- **Extraer en una carpeta nueva…**: para `.tar`, `.tar.gz`, `.zip` y similares.
+- **Cambiar propietario…**: usuario, `usuario:grupo` o `:grupo`, y opcionalmente todo el contenido de las carpetas.
+
+Nunca se sobrescribe nada: si el nombre elegido ya existe, la acción se detiene y lo dice. Con el modo **sudo** del panel activado, también estas acciones se ejecutan con `sudo`. Necesitan que el servidor tenga los programas habituales (`tar`, `sha256sum`, `unzip`…); si falta alguno, el aviso dice cuál.
+
 ## Descargas a medias: nunca un fichero engañoso
 
 Una descarga se escribe primero en un fichero temporal hermano del destino (`<nombre>.rustty-part`) y solo **ocupa su nombre definitivo cuando ha terminado bien**, incluida la verificación de tamaño si la tienes activada. Si la transferencia falla, se cancela o se corta la red, el temporal se borra y en tu carpeta no queda un fichero truncado con aspecto de completo. Lo que ves con el nombre bueno está entero.

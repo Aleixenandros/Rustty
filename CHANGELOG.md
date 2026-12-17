@@ -2,6 +2,29 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.38.0] - 2026-12-17
+
+### Añadido
+
+- Sincronización: pulsar el estado del pie de la barra lateral (Google Drive, WebDAV, carpeta…) abre las versiones guardadas, de la más reciente a la más antigua, con lo que cambiaría cada una respecto a lo que tienes ahora. Se recupera solo lo que marques: conexiones una a una, preferencias, temas, atajos, notas, scripts, snippets y credenciales.
+- Sincronización: al restaurar una versión, lo que has creado después no se toca, y las contraseñas solo se recuperan si las marcas. Con «Al pulsar el estado de la sincronización», en Preferencias → Copias de seguridad, la tarjeta puede seguir abriendo las preferencias.
+- Panel de archivos de una pestaña SSH: calcular el SHA-256 en el servidor y compararlo con el que esperas, sin descargar nada.
+- Panel de archivos de una pestaña SSH: comprimir la selección en un .tar.gz (con un botón para descargarlo al terminar) y extraer .tar, .tar.gz, .zip y similares en una carpeta nueva. Nunca se sobrescribe nada en el servidor.
+- Panel de archivos de una pestaña SSH: seguir un log en una pestaña nueva sobre la misma conexión, y cambiar el propietario de lo seleccionado, también de todo lo que hay dentro de las carpetas.
+- Inicio: en el historial, una conexión cuya sesión terminó con error ofrece «Reconectar».
+
+### Cambiado
+
+- Los iconos de las conexiones se dibujan con una línea más fina.
+- Inicio: la cabecera ocupa una sola línea, con el logo, el nombre y el workspace, y deja más sitio al buscador y a las conexiones.
+- En los formularios largos, los botones de guardar y cancelar se quedan siempre a la vista al desplazarse.
+
+### Corregido
+
+- Inicio: el botón de Telnet de «Crear por protocolo» ya no sale cortado en ventanas normales.
+- Sincronización: si no se podía leer la lista de versiones de Google Drive o WebDAV, se mostraba como si no hubiera ninguna; ahora se dice cuál ha sido el error.
+- Sincronización: cambiar la passphrase comprueba que el histórico se puede leer antes de re-cifrar nada, para no dejar el cambio a medias si falla la conexión.
+
 ## [2.37.1] - 2026-12-12
 
 ### Corregido

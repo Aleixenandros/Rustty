@@ -37,7 +37,7 @@ Sí. Antes de sobrescribir `rustty-sync.bin`, Rustty guarda un snapshot cifrado.
 
 ## ¿Puedo volver a una copia anterior?
 
-Sí. En **Preferencias → Copias de seguridad**, el desplegable **Restaurar copia** lista los snapshots disponibles. Al elegir uno y pulsar **Restaurar**, Rustty descarga ese snapshot, lo descifra y reemplaza el estado actual.
+Sí. Pulsa el estado de la sincronización en el pie de la barra lateral: se abre la lista de versiones, con lo que cambiaría cada una. Marca lo que quieras recuperar y pulsa **Restaurar lo marcado**; lo que has creado después no se toca.
 
 ## ¿Por qué al abrir la app comprueba actualizaciones?
 

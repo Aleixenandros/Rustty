@@ -11,6 +11,7 @@
 // webview como eventos `tauri://drag-*` con las rutas y la posición física, y
 // aquí se emiten esos mismos eventos por el IPC (`plugin:event|emit`).
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { startSshd } from "./sshd.mjs";
@@ -283,6 +284,8 @@ export async function checkSshTerminalDrop(app, check, { sshd, workDir, home, ch
   }
   check("«Copiar ruta» sin selección copia la carpeta actual", copiedToast.includes(oddDir), copiedToast.slice(-200));
 
+  await checkFileOps(app, check, { sid, oddDir, openMenu });
+
   const tabsBefore = await app.exec("return [...document.querySelectorAll('.tab[data-session]')].map((t) => t.dataset.session);");
   await openMenu();
   await app.jsClick('#sftp-context-menu [data-sftpctx="open-terminal"]');
@@ -305,4 +308,97 @@ export async function checkSshTerminalDrop(app, check, { sshd, workDir, home, ch
   for (let i = 0; i < 40 && !fs.existsSync(pwdFile); i++) await sleep(200);
   const pwd = fs.existsSync(pwdFile) ? fs.readFileSync(pwdFile, "utf8").trim() : "";
   check("la pestaña nueva empieza en la carpeta del panel (ruta citada)", pwd === oddDir, pwd);
+}
+
+/**
+ * SHA-256, comprimir y extraer desde el menú del panel de archivos: van por un
+ * `exec` sobre la conexión SSH, en una carpeta con espacio y comilla.
+ */
+async function checkFileOps(app, check, { sid, oddDir, openMenu }) {
+  const select = async (name) => {
+    for (let i = 0; i < 40; i++) {
+      const ok = await app.exec(`
+        const row = [...document.querySelectorAll('.terminal-pane[data-session="' + arguments[0] + '"] .sftp-files[data-side="remote"] [data-path]')]
+          .find((r) => r.dataset.path.endsWith("/" + arguments[1]));
+        if (!row) return false;
+        row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+        row.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true, button: 0 }));
+        row.click();
+        return true;
+      `, [sid, name]);
+      if (ok) return true;
+      await sleep(200);
+    }
+    return false;
+  };
+  const prompt = async (typed = null) => {
+    await app.waitFor("#credential-modal-overlay:not(.hidden)");
+    if (typed !== null) {
+      await app.exec('document.getElementById("credential-modal-input").value = arguments[0]; return true;', [typed]);
+    }
+    const value = await app.exec('return document.getElementById("credential-modal-input").value;');
+    await app.jsClick("#btn-credential-submit");
+    return value;
+  };
+  const waitPath = async (target) => {
+    for (let i = 0; i < 60 && !fs.existsSync(target); i++) await sleep(150);
+    return fs.existsSync(target);
+  };
+
+  await select("a.txt");
+  await openMenu();
+  const states = await app.exec(`
+    const item = (a) => document.querySelector('#sftp-context-menu [data-sftpctx="' + a + '"]');
+    return {
+      sha: !item("sha256").disabled && !item("sha256").classList.contains("hidden"),
+      extract: !item("extract").classList.contains("hidden"),
+    };
+  `);
+  check("con un fichero suelto se ofrece SHA-256 y no extraer", states.sha && !states.extract, JSON.stringify(states));
+  if (process.env.E2E_SHOT_DIR) await app.screenshot(path.join(process.env.E2E_SHOT_DIR, "menu-sftp.png"));
+  await app.jsClick('#sftp-context-menu [data-sftpctx="sha256"]');
+  await app.waitFor("#hash-overlay:not(.hidden)");
+  const want = createHash("sha256").update("a\n").digest("hex");
+  const hash = await app.exec(`
+    const input = document.getElementById("hash-compare");
+    input.value = arguments[0];
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return {
+      value: document.querySelector("#hash-list .hash-value").textContent,
+      ok: document.getElementById("hash-verdict").classList.contains("is-ok"),
+    };
+  `, [want]);
+  check("el SHA-256 del servidor es el del fichero y casa con el pegado", hash.value === want && hash.ok, JSON.stringify(hash));
+  if (process.env.E2E_SHOT_DIR) {
+    await sleep(400); // que el webview pinte el veredicto
+    await app.screenshot(path.join(process.env.E2E_SHOT_DIR, "hash.png"));
+  }
+  await app.jsClick("#hash-close");
+
+  await openMenu();
+  await app.jsClick('#sftp-context-menu [data-sftpctx="compress"]');
+  const archive = await prompt();
+  check("comprimir crea el .tar.gz con el nombre propuesto",
+    archive === "a.txt.tar.gz" && await waitPath(path.join(oddDir, archive)), archive);
+
+  await select(archive);
+  await openMenu();
+  await app.jsClick('#sftp-context-menu [data-sftpctx="extract"]');
+  const folder = await prompt();
+  const extracted = path.join(oddDir, folder, "a.txt");
+  check("extraer propone un nombre libre y lo deja en una carpeta nueva",
+    folder === "a.txt-2" && await waitPath(extracted) && fs.readFileSync(extracted, "utf8") === "a\n", folder);
+
+  // Repetir con el mismo nombre no pisa nada y lo dice.
+  await sleep(600);
+  await select(archive);
+  await openMenu();
+  await app.jsClick('#sftp-context-menu [data-sftpctx="extract"]');
+  await prompt(folder);
+  let text = "";
+  for (let i = 0; i < 40 && !text.includes("Ya existe algo con ese nombre"); i++) {
+    await sleep(150);
+    text = await app.exec("return document.getElementById('toast-container')?.textContent || '';");
+  }
+  check("extraer otra vez avisa de que la carpeta ya existe", text.includes("Ya existe algo con ese nombre"), text.slice(-200));
 }

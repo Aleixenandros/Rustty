@@ -232,6 +232,10 @@ import {
   oauthStatusView,
   syncFailureToast,
 } from "./modules/sync-feedback.js";
+import { createSyncVersionsDialog } from "./modules/sync-versions-ui.js";
+import {
+  archiveName, extractFolderName, fileOpAvailability, fileOpErrorText, followCommand, freeName, hashListText, hashMatches,
+} from "./modules/sftp/file-ops.js";
 // Los selectores de fichero son nativos y los abre el backend (`fs_pick`), que
 // devuelve con la ruta un permiso de un solo uso para leerla o escribirla; las
 // confirmaciones usan confirmThemed para respetar el tema de la app.
@@ -2444,6 +2448,8 @@ async function populateSyncTab() {
   if (devNameEl) devNameEl.value = prefs.syncDeviceName || "";
   const bootIndEl = document.getElementById("sync-boot-indicator-toggle");
   if (bootIndEl) bootIndEl.checked = prefs.syncBootIndicator !== false;
+  const cardActionEl = document.getElementById("sync-card-action");
+  if (cardActionEl) cardActionEl.value = prefs.syncCardAction === "prefs" ? "prefs" : "versions";
   renderSyncJournal();
 
   // Passphrase (no la mostramos en claro, solo placeholder distinto si ya existe)
@@ -2477,7 +2483,6 @@ async function populateSyncTab() {
     setSyncStatus("success", "prefs_sync.status_success");
   }
   updateSidebarSyncStatus();
-  refreshSyncSnapshots();
 }
 
 function syncUpdateBackendVisibility() {
@@ -2756,9 +2761,12 @@ async function persistSyncConfig() {
   // nombre del equipo para el journal e indicador de arranque.
   const devName = document.getElementById("sync-device-name")?.value?.trim() ?? "";
   const bootInd = document.getElementById("sync-boot-indicator-toggle")?.checked ?? true;
-  if ((prefs.syncDeviceName || "") !== devName || (prefs.syncBootIndicator !== false) !== bootInd) {
+  const cardAction = document.getElementById("sync-card-action")?.value === "prefs" ? "prefs" : "versions";
+  if ((prefs.syncDeviceName || "") !== devName || (prefs.syncBootIndicator !== false) !== bootInd
+      || (prefs.syncCardAction || "versions") !== cardAction) {
     prefs.syncDeviceName = devName || null;
     prefs.syncBootIndicator = bootInd;
+    prefs.syncCardAction = cardAction;
     savePrefs();
   }
   // Privacidad: al desactivar la sincronización, la caché local del último
@@ -2975,7 +2983,6 @@ async function runSyncWithCurrentState({ persistConfig = false, announce = false
           openSettingsModal();
         },
       });
-      refreshSyncSnapshots().catch(() => {});
     }
     // Si el usuario tocó las prefs, un perfil o un atajo mientras la sync
     // volaba, lo mezclado no se aplicó (se conservó lo local): programar un
@@ -3068,8 +3075,7 @@ async function syncTestNow() {
 
 /**
  * Detalle legible de un diff de sync (altas/cambios/bajas por tipo + muestra
- * de nombres de perfil). Compartido por la vista previa de la primera sync y
- * por la de restaurar un snapshot.
+ * de nombres de perfil) para la vista previa de la primera sync.
  * @param {ReturnType<typeof sync.diffRemoteAgainstLocal>} diff
  */
 function formatSyncDiffDetail(diff) {
@@ -3203,7 +3209,6 @@ async function syncWipeRemoteNow() {
     await sync.wipeRemote();
     toast(t("prefs_sync.wipe_done"), "success", 5000, { category: "sync" });
     setSyncStatus("idle", "prefs_sync.status_idle");
-    refreshSyncSnapshots().catch(() => {});
   } catch (err) {
     const { message, ms } = syncFailureToast(err, t("rail.sync"), t, 6000);
     toast(message, "error", ms, { category: "sync" });
@@ -3622,82 +3627,81 @@ async function syncImportFile() {
   }
 }
 
-async function refreshSyncSnapshots() {
-  const sel = document.getElementById("sync-snapshots");
-  if (!sel) return;
-  if (!_syncConfigCache?.enabled || _syncConfigCache.backend === "none") {
-    sel.innerHTML = `<option value="">${escHtml(t("prefs_sync.snapshots_none"))}</option>`;
-    return;
-  }
-  sel.innerHTML = `<option value="">${escHtml(t("prefs_sync.snapshots_loading"))}</option>`;
-  try {
-    const snapshots = await sync.listSnapshots();
-    if (!snapshots.length) {
-      sel.innerHTML = `<option value="">${escHtml(t("prefs_sync.snapshots_none"))}</option>`;
-      return;
-    }
-    sel.innerHTML = snapshots
-      .map((s) => `<option value="${escHtml(s.id)}">${escHtml(s.label)}</option>`)
-      .join("");
-  } catch (err) {
-    sel.innerHTML = `<option value="">${escHtml(t("prefs_sync.snapshots_none"))}</option>`;
-    console.error("[sync] snapshots", err);
-  }
-}
+/** Diálogo «Versiones de la sincronización»; se crea al abrirlo la primera vez. */
+let syncVersionsDialog = null;
 
-async function syncRestoreSnapshot() {
-  const sel = document.getElementById("sync-snapshots");
-  const id = sel?.value;
-  if (!id) {
-    toast(t("prefs_sync.snapshots_none"), "warning");
-    return;
-  }
-  // Leer el snapshot ANTES de confirmar para poder enseñar el alcance real
-  // (altas/cambios/bajas respecto al estado actual) en vez de un «¿seguro?»
-  // a ciegas. Si la vista previa falla, se confirma sin detalle: restaurar
-  // debe seguir siendo posible aunque el diff no se pueda calcular.
-  let state = null;
-  let detail = "";
-  try {
-    setSyncStatus("busy", "prefs_sync.status_busy");
-    state = await sync.readSnapshotState(id);
-    const current = await sync.buildSyncState({
+function openSyncVersions() {
+  syncVersionsDialog ??= createSyncVersionsDialog({
+    t,
+    locale: getLanguage,
+    relative: (iso) => formatRelativeTimeShort(iso, t),
+    list: () => sync.listSnapshots(),
+    read: (id) => sync.readSnapshotState(id),
+    current: () => sync.buildSyncState({
       profiles,
       prefs,
       deviceId: _syncDeviceIdCache,
+      // Las contraseñas no se leen del keyring para comparar.
       selective: {
         profiles: true, prefs: true, themes: true, shortcuts: true,
-        snippets: true, notes: true, scripts: true,
-        // El diff no necesita leer secretos del keyring.
-        secrets: false,
+        snippets: true, notes: true, scripts: true, secrets: false,
       },
       snippets: sync.loadLocalSnippets(),
-    });
-    const diff = sync.diffRemoteAgainstLocal(state, current);
-    detail = diff.total ? formatSyncDiffDetail(diff) : t("prefs_sync.snapshots_diff_none");
-  } catch (e) {
-    console.error("[sync] vista previa del snapshot", e);
+    }),
+    // Una nota se conoce por su conexión, esté en la copia o solo aquí.
+    nameOf: (key, version) => {
+      if (!key.startsWith("note:")) return "";
+      const id = key.slice(5);
+      return profiles.find((p) => p.id === id)?.name || version?.items?.[`profile:${id}`]?.data?.name || "";
+    },
+    errorText: ipcErrorText,
+    restore: restoreSyncVersion,
+  });
+  syncVersionsDialog.open();
+}
+
+/**
+ * Pulsar la tarjeta de sincronización del pie: las versiones guardadas o, si
+ * así se prefiere o no hay sincronización configurada, sus preferencias.
+ */
+function openSyncFromSidebar() {
+  const enabled = !!_syncConfigCache?.enabled && _syncConfigCache.backend !== "none";
+  if (enabled && prefs.syncCardAction !== "prefs") {
+    openSyncVersions();
+    return;
   }
-  setSyncStatus("success", "prefs_sync.status_success");
-  const okRestore = await confirmThemed({
-    title: t("prefs_sync.snapshots_restore"),
-    message: detail
-      ? `${t("prefs_sync.snapshots_confirm")}\n\n${detail}`
-      : t("prefs_sync.snapshots_confirm"),
+  openSyncPrefs();
+}
+
+function openSyncPrefs() {
+  prefsActiveTab = "data";
+  openSettingsModal();
+}
+
+/**
+ * Aplica una versión ya recortada a lo que se marcó. Devuelve `true` si llegó a
+ * restaurarse.
+ * @param {any} state
+ * @param {string[]} sections
+ */
+async function restoreSyncVersion(state, sections) {
+  const names = sections.map((kind) => t(`sync_versions.sec_${kind}`)).join(", ");
+  const ok = await confirmThemed({
+    title: t("sync_versions.confirm_title"),
+    message: t("sync_versions.confirm_message", { sections: names }),
     submitLabel: t("prefs_sync.snapshots_restore"),
     danger: true,
   });
-  if (!okRestore) return;
+  if (!ok) return false;
   const prevWorkspaceNames = workspaceNameMap(prefs.workspaces);
   try {
     setSyncStatus("busy", "prefs_sync.status_busy");
-    const summary = state
-      ? await sync.applySnapshotState(state, {
-          profiles, prefs, deviceId: _syncDeviceIdCache, dialogs: syncDialogs,
-        })
-      : await sync.restoreSnapshot(id, {
-          profiles, prefs, deviceId: _syncDeviceIdCache, dialogs: syncDialogs,
-        });
+    const summary = await sync.applySnapshotState(state, {
+      profiles, prefs, deviceId: _syncDeviceIdCache,
+      // Si la copia recortada lleva contraseñas es que se marcó su casilla:
+      // volver a preguntarlo sobra.
+      dialogs: { ...syncDialogs, confirm: async () => true },
+    });
     if (summary?.prefsChanged) refreshPrefsPreviewSnapshots();
     migrateLegacyFolderColors();
     normalizeWorkspaceColors();
@@ -3714,16 +3718,20 @@ async function syncRestoreSnapshot() {
     setSyncStatus("success", "prefs_sync.status_success");
     if (summary?.credsChanged) renderCredList().catch(() => {});
     if (summary?.scriptsChanged) refreshScriptsAfterSync();
-    const total = (summary?.addedProfiles ?? 0) + (summary?.deletedProfiles ?? 0)
+    const total = (summary?.addedProfiles ?? 0) + (summary?.updatedProfiles ?? 0)
+      + (summary?.deletedProfiles ?? 0)
       + (summary?.themesChanged ?? 0) + (summary?.shortcutsChanged ?? 0)
+      + (summary?.snippetsChanged ?? 0) + (summary?.notesChanged ?? 0)
       + (summary?.scriptsChanged ?? 0)
       + (summary?.secretsChanged ?? 0)
       + (summary?.credsChanged ?? 0)
       + (summary?.prefsChanged ? 1 : 0);
     toast(`${t("prefs_sync.snapshots_restored")} (${total})`, "success");
+    return true;
   } catch (err) {
     setSyncStatus("error", "prefs_sync.status_error");
-    toast(t("prefs_sync.snapshots_restore_failed", { err }), "error", 6000);
+    toast(t("prefs_sync.snapshots_restore_failed", { err: ipcErrorText(err) }), "error", 6000);
+    return false;
   }
 }
 
@@ -7205,7 +7213,7 @@ function renderDashboardProtocolChips() {
   root.innerHTML = DASHBOARD_NEW_TYPES.map((type) => {
     const meta = protocolMeta(type);
     const title = t("dashboard.new_of_type", { proto: meta.label });
-    return `<button type="button" class="dashboard-proto-chip ${meta.className}" data-new-type="${meta.type}" title="${escHtml(title)}" aria-label="${escHtml(title)}">${protocolIconSvg(type)}<span>${escHtml(meta.label)}</span></button>`;
+    return `<button type="button" class="dashboard-proto-chip ${meta.className}" data-new-type="${meta.type}" title="${escHtml(title)}" aria-label="${escHtml(title)}">${protocolIconSvg(type)}<span>${type === "telnet" ? "Telnet" : escHtml(meta.label)}</span></button>`;
   }).join("");
   root.querySelectorAll("[data-new-type]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -7307,6 +7315,21 @@ function dashboardLiveDotHtml(profileId) {
     : "";
 }
 
+/** Pestaña caída de un perfil que se puede reconectar en su sitio, o `null`. */
+function droppedSessionId(profileId) {
+  for (const [id, s] of sessions) {
+    if (s.profileId === profileId && !s._closing && ["closed", "error"].includes(s.status) && reconnectRoute(s)) return id;
+  }
+  return null;
+}
+
+/** Botón «Reconectar» de una fila del historial, solo si su sesión se ha caído. */
+function dashboardReconnectHtml(profileId) {
+  return profileSidebarState(profileId).dominantState === "error" && droppedSessionId(profileId)
+    ? `<button type="button" class="btn-secondary dashboard-reconnect" data-dashboard-reconnect="${escHtml(profileId)}">${escHtml(t("dashboard.reconnect"))}</button>`
+    : "";
+}
+
 /**
  * Pone al día los puntos del historial del inicio sin repintarlo (lo llama la
  * vía rápida de estado de la barra lateral al conectar, caer o cerrar).
@@ -7322,6 +7345,8 @@ function refreshDashboardLiveDots(profileId) {
     name.querySelector(".dashboard-live-dot")?.remove();
     const html = dashboardLiveDotHtml(/** @type {HTMLElement} */ (row).dataset.profileId);
     if (html) name.insertAdjacentHTML("afterbegin", html);
+    row.querySelector(".dashboard-reconnect")?.remove();
+    name.insertAdjacentHTML("afterend", dashboardReconnectHtml(/** @type {HTMLElement} */ (row).dataset.profileId));
   }
 }
 
@@ -7333,6 +7358,7 @@ function renderDashboardActivityRow(profile, lastConnectedAt) {
   return `
     <div class="dashboard-activity-row" role="button" tabindex="0" data-profile-id="${escHtml(profile.id)}">
       <span class="dashboard-activity-name">${liveDot}${escHtml(profile.name)}</span>
+      ${dashboardReconnectHtml(profile.id)}
       <span class="dashboard-activity-meta"><span class="dashboard-activity-proto ${escHtml(proto.className)}">${escHtml(proto.label)}</span> · ${escHtml(formatDashboardTime(lastConnectedAt, t, { locale: getLanguage() }))}</span>
     </div>`;
 }
@@ -7342,10 +7368,19 @@ function bindDashboardCards(root) {
     const open = () => connectProfile(el.dataset.profileId);
     el.addEventListener("click", (event) => {
       if (event.target.closest("[data-dashboard-connect]")) return;
+      // Delegado: la fila gana y pierde este botón sin repintarse.
+      const again = event.target.closest("[data-dashboard-reconnect]");
+      const dropped = again ? droppedSessionId(again.dataset.dashboardReconnect) : null;
+      if (dropped) {
+        setActiveTab(dropped);
+        reconnectSession(dropped);
+        return;
+      }
       open();
     });
     el.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
+      if (event.target !== el) return;
       event.preventDefault();
       open();
     });
@@ -13624,10 +13659,11 @@ async function connectProfileWithCredentials(profileId, password, passphrase, _s
  */
 /**
  * @param {string} fromSessionId
- * @param {{ cwd?: string }} [opts] `cwd`: carpeta remota a la que ir nada más
- *   abrir («Abrir terminal aquí» del panel de archivos).
+ * @param {{ cwd?: string, command?: string | null }} [opts] `cwd`: carpeta
+ *   remota a la que ir nada más abrir («Abrir terminal aquí» del panel de
+ *   archivos); `command`: línea ya citada que se ejecuta al abrir.
  */
-async function openShellInConnection(fromSessionId, { cwd = "" } = {}) {
+async function openShellInConnection(fromSessionId, { cwd = "", command = null } = {}) {
   const from = sessions.get(fromSessionId);
   if (!from || from.type !== "ssh" || !from.profileId) return;
   // Si se pide desde una pestaña que ya es hija, la conexión es la de su raíz:
@@ -13684,6 +13720,7 @@ async function openShellInConnection(fromSessionId, { cwd = "" } = {}) {
     // traen caracteres de control.
     const cdLine = cwd ? initialDirCommand(cwd) : null;
     if (cdLine) sendTerminalInput(session, cdLine, { origin: "user" });
+    if (command) sendTerminalInput(session, command, { origin: "user" });
   } catch (err) {
     for (const ul of session?.unlisteners || []) { try { ul(); } catch {} }
     sessions.delete(sessionId);
@@ -27490,6 +27527,16 @@ function showSftpContextMenu(x, y, sessionId, side) {
   menu.querySelectorAll(".sftpctx-ssh-only").forEach((el) => {
     el.classList.toggle("hidden", side !== "remote" || sshTab?.type !== "ssh");
   });
+  // Las que van por la conexión SSH y no por SFTP: solo donde hay sesión.
+  if (side === "remote" && sshTab?.type === "ssh") {
+    const can = fileOpAvailability(rows);
+    for (const [cls, on] of Object.entries({
+      follow: can.follow, hash: can.hash, compress: can.compress, owner: can.owner,
+    })) {
+      menu.querySelectorAll(`.sftpctx-op-${cls}`).forEach((el) => { el.disabled = !on; });
+    }
+    menu.querySelectorAll(".sftpctx-op-extract").forEach((el) => el.classList.toggle("hidden", !can.extract));
+  }
 
   // «Ir al destino del enlace»: solo con un enlace remoto seleccionado, y
   // solo si el servidor sabe leerlo (FTP no). Los enlaces quedan fuera de
@@ -27589,7 +27636,199 @@ async function handleSftpContextMenuAction(action) {
       await openShellInConnection(sessionId, { cwd: dir });
       break;
     }
+    case "follow": {
+      const command = followCommand(rows.map((r) => r.path), { elevated: !!s.sftp.elevated });
+      if (command) await openShellInConnection(sessionId, { command });
+      else toast(t("sftp.follow_bad_name"), "warning");
+      break;
+    }
+    case "sha256": await hashRemoteFiles(sessionId, rows); break;
+    case "compress": await compressRemote(sessionId, rows); break;
+    case "extract": await extractRemote(sessionId, rows[0]); break;
+    case "chown": await chownRemote(sessionId, rows); break;
   }
+}
+
+/**
+ * Lanza una acción de ficheros por la conexión SSH de la pestaña (`ssh_file_op`)
+ * con un aviso fijo mientras dura y su rastro en la actividad del panel.
+ * Devuelve el resultado o `null` si falló (ya avisado).
+ * @param {string} sessionId
+ * @param {{ op: string, [key: string]: unknown }} op
+ * @param {{ label: string, detail: string }} info
+ */
+async function runRemoteFileOp(sessionId, op, { label, detail }) {
+  const s = sessions.get(sessionId);
+  if (!s?.sftp) return null;
+  const startedAt = Date.now();
+  const working = toast(t("sftp.fileop_running", { action: label, detail }), "info", 0, { skipActivity: true });
+  const log = (status, text) => {
+    const panel = sessions.get(sessionId)?.sftp?.panel;
+    if (panel) appendSftpActivity(panel, { status, label, detail: text, startedAt });
+  };
+  try {
+    const result = await invoke("ssh_file_op", { sessionId, op, elevated: !!s.sftp.elevated });
+    log("ok", detail);
+    return result;
+  } catch (err) {
+    const text = fileOpErrorText(err, t);
+    log("error", `${detail}: ${text}`);
+    toast(`${label}: ${text}`, "error", 8000);
+    return null;
+  } finally {
+    if (working) dismissToast(working, working.dataset?.category);
+  }
+}
+
+/** Refresca la carpeta remota si el panel sigue en ella y marca la entrada nueva. */
+async function revealRemoteResult(sessionId, dir, name) {
+  const s = sessions.get(sessionId);
+  if (s?.sftp?.cwd !== dir) return;
+  await navigateSftpRemote(sessionId, dir);
+  if (name) revealSftpEntry(sessionId, "remote", name);
+}
+
+function selectionLabel(rows) {
+  return rows.length === 1 ? rows[0].name : t("sftp.count_items", { n: rows.length });
+}
+
+async function hashRemoteFiles(sessionId, rows) {
+  const result = await runRemoteFileOp(sessionId, { op: "sha256", paths: rows.map((r) => r.path) }, {
+    label: "SHA-256", detail: selectionLabel(rows),
+  });
+  if (result) openHashModal(rows.map((r, i) => ({ name: r.name, hash: result.hashes[i] ?? null })));
+}
+
+/** Nombres que ya hay en la carpeta remota abierta (también los ocultos). */
+function remoteNames(sessionId) {
+  return (sessions.get(sessionId)?.sftp?.entries?.remote || []).map((e) => e.name);
+}
+
+async function compressRemote(sessionId, rows) {
+  const s = sessions.get(sessionId);
+  const dir = s?.sftp?.cwd;
+  if (!dir || !rows.length) return;
+  const names = rows.map((r) => r.name);
+  const typed = await promptEntryName({
+    title: t("sftp.compress_title"),
+    message: t("sftp.compress_msg", { what: selectionLabel(rows) }),
+    label: t("sftp.compress_label"),
+    initialValue: freeName(archiveName(names, dir), remoteNames(sessionId), ".tar.gz"),
+    submitLabel: t("sftp.compress_submit"),
+  });
+  if (!typed) return;
+  const archive = /\.(tar\.gz|tgz)$/i.test(typed) ? typed : `${typed}.tar.gz`;
+  const result = await runRemoteFileOp(sessionId, { op: "compress", dir, names, archive }, {
+    label: t("sftp.compress_submit"), detail: archive,
+  });
+  if (!result) return;
+  await revealRemoteResult(sessionId, dir, archive);
+  toast(t("sftp.compress_done", { name: archive }), "success", 8000, {
+    actionLabel: t("sftp.direction_download"),
+    onAction: () => {
+      if (!sessions.get(sessionId)?.sftp) return;
+      transferRows(sessionId, "download", [{
+        path: joinRemote(dir, archive), name: archive, isDir: false, isSymlink: false, permissions: null,
+      }]);
+    },
+  });
+}
+
+async function extractRemote(sessionId, row) {
+  const dir = sessions.get(sessionId)?.sftp?.cwd;
+  if (!dir || !row) return;
+  const folder = await promptEntryName({
+    title: t("sftp.extract_title"),
+    message: t("sftp.extract_msg", { name: row.name }),
+    label: t("sftp.extract_label"),
+    initialValue: freeName(extractFolderName(row.name), remoteNames(sessionId)),
+    submitLabel: t("sftp.extract_submit"),
+  });
+  if (!folder) return;
+  const result = await runRemoteFileOp(sessionId, {
+    op: "extract", archive: row.path, dest: joinRemote(dir, folder),
+  }, { label: t("sftp.extract_submit"), detail: row.name });
+  // También si falló: puede haber salido una parte, y hay que verla.
+  await revealRemoteResult(sessionId, dir, result ? folder : "");
+  if (result) toast(t("sftp.extract_done", { name: folder }), "success");
+}
+
+async function chownRemote(sessionId, rows) {
+  const dir = sessions.get(sessionId)?.sftp?.cwd;
+  if (!dir || !rows.length) return;
+  const hasDirs = rows.some((r) => r.isDir);
+  const answer = await promptCredential({
+    title: t("sftp.chown_title"),
+    message: t("sftp.chown_msg", { what: selectionLabel(rows) }),
+    label: t("sftp.chown_label"),
+    submitLabel: t("sftp.chown_apply"),
+    inputType: "text",
+    rememberLabel: hasDirs ? t("sftp.chown_recursive") : undefined,
+  });
+  const owner = String(answer?.value || "").trim();
+  if (!owner) return;
+  const result = await runRemoteFileOp(sessionId, {
+    op: "chown", paths: rows.map((r) => r.path), owner, recursive: hasDirs && !!answer.remember,
+  }, { label: t("sftp.chown_title"), detail: `${selectionLabel(rows)} → ${owner}` });
+  await revealRemoteResult(sessionId, dir, "");
+  if (result) toast(t("sftp.chown_done", { owner }), "success");
+}
+
+/** Resultados que enseña el diálogo de SHA-256. */
+let hashEntries = [];
+
+function openHashModal(entries) {
+  hashEntries = entries;
+  const list = document.getElementById("hash-list");
+  list.replaceChildren(...entries.map((entry) => {
+    const li = document.createElement("li");
+    li.className = `hash-row${entry.hash ? "" : " is-failed"}`;
+    const name = document.createElement("div");
+    name.className = "hash-name";
+    name.textContent = entry.name;
+    const value = document.createElement("div");
+    value.className = "hash-value";
+    value.textContent = entry.hash || t("sftp.hash_unreadable");
+    li.append(name, value);
+    return li;
+  }));
+  document.getElementById("hash-compare").value = "";
+  document.getElementById("hash-copy").disabled = !entries.some((e) => e.hash);
+  updateHashVerdict();
+  document.getElementById("hash-overlay").classList.remove("hidden");
+}
+
+function closeHashModal() {
+  document.getElementById("hash-overlay")?.classList.add("hidden");
+}
+
+/** Marca los ficheros cuyo hash es el pegado y lo dice con palabras. */
+function updateHashVerdict() {
+  const pasted = document.getElementById("hash-compare").value;
+  const verdict = document.getElementById("hash-verdict");
+  const results = hashEntries.map((e) => hashMatches(pasted, e.hash));
+  [...document.getElementById("hash-list").children].forEach((li, i) => {
+    li.classList.toggle("is-match", results[i] === true);
+  });
+  const compared = results.some((r) => r !== null);
+  const match = hashEntries.filter((_, i) => results[i] === true).map((e) => e.name);
+  verdict.classList.toggle("is-ok", match.length > 0);
+  verdict.classList.toggle("is-bad", compared && match.length === 0);
+  if (match.length) verdict.textContent = t("sftp.hash_match", { name: match.join(", ") });
+  else if (compared) verdict.textContent = t("sftp.hash_mismatch");
+  else verdict.textContent = pasted.trim() ? t("sftp.hash_incomplete") : "";
+}
+
+function initHashModal() {
+  document.getElementById("hash-close")?.addEventListener("click", closeHashModal);
+  document.getElementById("hash-overlay")?.addEventListener("mousedown", (e) => {
+    if (e.target === e.currentTarget) closeHashModal();
+  });
+  document.getElementById("hash-compare")?.addEventListener("input", updateHashVerdict);
+  document.getElementById("hash-copy")?.addEventListener("click", async () => {
+    await writeSystemClipboardText(hashListText(hashEntries));
+    toast(t("sftp.hash_copied"), "success", 2500);
+  });
 }
 
 function setupSftpContextMenus(panel, sessionId) {
@@ -31169,10 +31408,7 @@ function bindUIEvents() {
   document.getElementById("btn-settings")
     ?.addEventListener("click", openSettingsModal);
   document.getElementById("sidebar-sync-status")
-    ?.addEventListener("click", () => {
-      prefsActiveTab = "data";
-      openSettingsModal();
-    });
+    ?.addEventListener("click", openSyncFromSidebar);
   document.getElementById("sidebar-sync-now")
     ?.addEventListener("click", () => {
       // La barra lateral usa lo guardado, nunca los controles del modal oculto.
@@ -31365,10 +31601,14 @@ function bindUIEvents() {
     ?.addEventListener("click", () => syncOAuthConnectNow());
   document.getElementById("btn-sync-oauth-disconnect")
     ?.addEventListener("click", () => syncOAuthDisconnectNow());
-  document.getElementById("btn-sync-snapshots-refresh")
-    ?.addEventListener("click", () => refreshSyncSnapshots());
-  document.getElementById("btn-sync-restore")
-    ?.addEventListener("click", () => syncRestoreSnapshot());
+  document.getElementById("btn-sync-versions")
+    ?.addEventListener("click", openSyncVersions);
+  document.getElementById("sync-versions-config")
+    ?.addEventListener("click", () => {
+      const overPrefs = !document.getElementById("modal-prefs-overlay").classList.contains("hidden");
+      syncVersionsDialog?.close();
+      if (!overPrefs) openSyncPrefs();
+    });
   document.getElementById("btn-sync-wipe")
     ?.addEventListener("click", () => syncWipeRemoteNow());
   document.getElementById("btn-sync-pass-generate")
@@ -31830,6 +32070,7 @@ function bindUIEvents() {
   // Acciones del menú contextual
   initBlocksPanel();
   initTrashModal();
+  initHashModal();
   initFirstRunCenter();
   applyTerminalBackground();
   initTerminalBgPause();
@@ -33850,6 +34091,14 @@ function registerDialogs() {
   dialogs.register("localcmd", { overlay: "localcmd-edit-overlay", close: closeLocalCmdEditor });
   dialogs.register("cred_edit", { overlay: "cred-edit-overlay", close: closeCredEditModal });
   dialogs.register("import", { overlay: "import-wizard-overlay", close: closeImportWizard });
+  dialogs.register("sync_versions", {
+    overlay: "sync-versions-overlay", close: () => syncVersionsDialog?.close(),
+    initialFocus: () => document.getElementById("sync-versions-list"),
+  });
+  dialogs.register("hash", {
+    overlay: "hash-overlay", close: closeHashModal,
+    initialFocus: () => document.getElementById("hash-copy"),
+  });
   dialogs.register("trash", { overlay: "trash-modal-overlay", close: click("trash-close") });
   dialogs.register("cluster_edit", {
     overlay: "cluster-edit-overlay", close: closeClusterEditor,

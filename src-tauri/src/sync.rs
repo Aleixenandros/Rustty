@@ -2093,8 +2093,16 @@ impl SyncBackend for WebDavBackend {
             "webdav snapshots PROPFIND",
         )
         .await?;
-        if !resp.status().is_success() {
+        // Sin carpeta de histórico todavía no hay versiones; cualquier otro
+        // fallo se cuenta como fallo y no como «no hay copias».
+        if resp.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(Vec::new());
+        }
+        if !resp.status().is_success() {
+            return Err(AppError::Sync(format!(
+                "webdav snapshots PROPFIND status: {}",
+                resp.status()
+            )));
         }
         let body = resp
             .text()
@@ -3100,7 +3108,10 @@ impl SyncBackend for GoogleDriveBackend {
         )
         .await?;
         if !resp.status().is_success() {
-            return Ok(Vec::new());
+            return Err(AppError::Sync(format!(
+                "google snapshots list status: {}",
+                resp.status()
+            )));
         }
         let value: serde_json::Value = resp
             .json()

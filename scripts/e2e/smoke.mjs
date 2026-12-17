@@ -585,6 +585,10 @@ async function main() {
       else check("hay sshd para la sección de clusters", false);
       return;
     }
+    if (process.env.E2E_ONLY === "prefs-sync") {
+      await checkPrefsSync(app, workDir, check);
+      return;
+    }
     if (process.env.E2E_ONLY === "ssh-drop") {
       await runSshTerminalDrop(app, home);
       return;

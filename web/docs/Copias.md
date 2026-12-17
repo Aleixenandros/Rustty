@@ -75,9 +75,17 @@ Guardar la configuración del proveedor o cambiar un ajuste local no cuenta como
 
 ## Restaurar una copia previa
 
-En **Preferencias → Copias de seguridad** hay un desplegable **Restaurar copia** con todos los snapshots disponibles en el backend remoto, ordenados por fecha. Al elegir uno y pulsar **Restaurar**, Rustty descarga el blob, lo descifra con tu passphrase y aplica el estado al frontend con la misma rutina que **Importar fichero**.
+Pulsa el **estado de la sincronización** en el pie de la barra lateral (o **Ver y restaurar…** en **Preferencias → Copias de seguridad**) para abrir las **versiones de la sincronización**, de la más reciente a la más antigua. Cada versión es lo que había guardado justo antes de una sincronización con cambios.
 
-La acción pide confirmación porque sustituye perfiles, preferencias, temas, notas y atajos por los de la copia seleccionada.
+Al elegir una, Rustty la descarga, la descifra con tu passphrase y enseña **en qué se diferencia de lo que tienes ahora**: qué vuelve, qué cambia y qué se borra. Marca lo que quieras recuperar y pulsa **Restaurar lo marcado**:
+
+- Las conexiones se eligen una a una; preferencias, temas, atajos, notas, scripts, snippets y credenciales, por apartado.
+- Las contraseñas aparecen sin marcar, porque las de ahora pueden ser más nuevas.
+- Lo que has creado **después** de esa versión no se toca.
+
+Lo restaurado cuenta como un cambio nuevo, así que llega a tus demás equipos en la siguiente sincronización.
+
+Si prefieres que la tarjeta del pie abra las preferencias, cámbialo en **Preferencias → Copias de seguridad → Al pulsar el estado de la sincronización**.
 
 ## Proveedores disponibles
 

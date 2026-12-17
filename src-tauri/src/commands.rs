@@ -1283,6 +1283,20 @@ pub async fn ssh_kill_process(
     ssh_state.kill_process(&session_id, pid, force).await
 }
 
+/// Acción sobre ficheros remotos que SFTP no sabe hacer (SHA-256, comprimir,
+/// extraer, cambiar propietario), por un `exec` sobre la sesión SSH del panel
+/// de archivos. La orden se compone en `remote_file_ops`: el renderer solo manda
+/// la operación y las rutas. `elevated` = el panel está en modo sudo.
+#[tauri::command]
+pub async fn ssh_file_op(
+    ssh_state: State<'_, SshManager>,
+    session_id: String,
+    op: crate::remote_file_ops::RemoteFileOp,
+    elevated: bool,
+) -> Result<crate::remote_file_ops::RemoteFileOpResult, String> {
+    ssh_state.file_op(&session_id, op, elevated).await
+}
+
 // ─── Comandos RDP ────────────────────────────────────────────────────────────
 
 /// Lanza el cliente RDP nativo y devuelve el session_id.
@@ -3271,6 +3285,13 @@ pub async fn sync_rotate_passphrase(
         .backend(&config, webdav_password.as_deref().unwrap_or(""))
         .map_err(|e| e.to_string())?;
 
+    // El histórico se lista ANTES de tocar nada: si no se puede leer, la
+    // rotación falla sin haber cambiado la passphrase del estado remoto.
+    let snapshots = if reencrypt_history {
+        backend.list_snapshots().await.map_err(|e| e.to_string())?
+    } else {
+        Vec::new()
+    };
     let blobs = backend.read_all().await.map_err(|e| e.to_string())?;
     if !blobs.is_empty() {
         let mut remote = SyncState::default();
@@ -3283,7 +3304,6 @@ pub async fn sync_rotate_passphrase(
 
     let mut reencrypted = 0usize;
     if reencrypt_history {
-        let snapshots = backend.list_snapshots().await.map_err(|e| e.to_string())?;
         for snap in snapshots {
             let Some(bytes) = backend
                 .read_snapshot(&snap.id)

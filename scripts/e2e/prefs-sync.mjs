@@ -302,6 +302,7 @@ export async function checkPrefsSync(app, workDir, check) {
     await app.jsClick("#sidebar-sync-now");
     await waitSync(received._lastSyncAt);
     await app.waitFor("#sidebar-sync-dot.success");
+    await checkSyncVersions(app, check, { invoke, readPrefs });
   } finally {
     await app.exec("window.__e2eSidebarSync?.release?.(); delete window.__e2eSidebarSync; return true;");
     await invoke("sync_save_config", { config: originalConfig });
@@ -311,4 +312,62 @@ export async function checkPrefsSync(app, workDir, check) {
       await app.exec('return document.getElementById("sidebar-sync-now").disabled;'));
     await app.exec("window.fetch = window.__e2eSyncFetch; delete window.__e2eSyncFetch; return true;");
   }
+}
+
+/**
+ * Pulsar el estado del pie abre las versiones: se elige una, se restaura una
+ * sola conexión de dos y lo demás se queda como estaba.
+ */
+async function checkSyncVersions(app, check, { invoke, readPrefs }) {
+  // Dos cambios locales que la versión anterior a la próxima subida no tiene.
+  const before = await invoke("get_profiles");
+  const edited = before.filter((p) => p.id.startsWith("e2e-sync")).map((p) => ({
+    ...p, host: "198.51.100.9", updated_at: new Date().toISOString(),
+  }));
+  await invoke("save_profiles", { profiles: edited });
+  const passphrase = "rustty-e2e-sync-only";
+  const cloud = await invoke("sync_peek_remote", { passphrase });
+  for (const p of edited) {
+    cloud.items[`profile:${p.id}`] = { data: p, updated_at: p.updated_at, device_id: "linux" };
+  }
+  await invoke("sync_run", { current: cloud, passphrase });
+
+  const last = (await readPrefs())._lastSyncAt;
+  await app.jsClick("#sidebar-sync-now"); // el renderer recibe los dos cambios
+  for (let i = 0; i < 100 && (await readPrefs())._lastSyncAt === last; i++) await sleep(150);
+
+  await app.jsClick("#sidebar-sync-status");
+  await app.waitFor("#sync-versions-overlay:not(.hidden)");
+  check("pulsar el estado abre las versiones y no las preferencias",
+    await app.exec('return document.getElementById("modal-prefs-overlay").classList.contains("hidden");'));
+  await app.waitFor('#sync-versions-detail [data-section="profile"]');
+  const view = await app.exec(`
+    const names = [...document.querySelectorAll('#sync-versions-detail [data-section="profile"] li .sync-entry-name')].map((e) => e.textContent);
+    const changes = [...document.querySelectorAll('#sync-versions-detail [data-section="profile"] .sync-entry-change')].map((e) => e.textContent);
+    return { versions: document.querySelectorAll(".sync-version").length, names, changes };
+  `);
+  check("la versión más reciente enseña las dos conexiones que cambian",
+    view.versions > 1 && view.names.length === 2 && view.changes.every((c) => c === "Cambia"), JSON.stringify(view));
+  if (process.env.E2E_SHOT_DIR) await app.screenshot(path.join(process.env.E2E_SHOT_DIR, "versiones.png"));
+
+  await app.jsClick('#sync-versions-detail [data-profile-key="profile:e2e-sync-b"]');
+  await app.jsClick("#sync-versions-restore");
+  await app.waitFor("#credential-modal-overlay:not(.hidden)");
+  await app.jsClick("#btn-credential-submit");
+  let hosts = {};
+  for (let i = 0; i < 60 && hosts["e2e-sync"] !== "192.0.2.1"; i++) {
+    await sleep(150);
+    hosts = Object.fromEntries((await invoke("get_profiles")).map((p) => [p.id, p.host]));
+  }
+  check("restaurar una sola conexión no toca la otra",
+    hosts["e2e-sync"] === "192.0.2.1" && hosts["e2e-sync-b"] === "198.51.100.9", JSON.stringify(hosts));
+  await app.waitFor("#sync-versions-overlay.hidden");
+  await app.waitFor("#sidebar-sync-now:not(:disabled)");
+  const prev = (await readPrefs())._lastSyncAt;
+  await app.jsClick("#sidebar-sync-now");
+  for (let i = 0; i < 100 && (await readPrefs())._lastSyncAt === prev; i++) await sleep(150);
+  const after = await invoke("sync_peek_remote", { passphrase });
+  check("lo restaurado gana en la siguiente sincronización",
+    after.items["profile:e2e-sync"].data.host === "192.0.2.1"
+    && after.items["profile:e2e-sync-b"].data.host === "198.51.100.9");
 }
