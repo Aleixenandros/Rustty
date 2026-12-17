@@ -11,6 +11,7 @@
 // webview como eventos `tauri://drag-*` con las rutas y la posición física, y
 // aquí se emiten esos mismos eventos por el IPC (`plugin:event|emit`).
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -311,7 +312,7 @@ export async function checkSshTerminalDrop(app, check, { sshd, workDir, home, ch
 }
 
 /**
- * SHA-256, comprimir y extraer desde el menú del panel de archivos: van por un
+ * SHA-256, comprimir, extraer, propietario y seguir un log desde el menú del panel de archivos: van por un
  * `exec` sobre la conexión SSH, en una carpeta con espacio y comilla.
  */
 async function checkFileOps(app, check, { sid, oddDir, openMenu }) {
@@ -401,4 +402,59 @@ async function checkFileOps(app, check, { sid, oddDir, openMenu }) {
     text = await app.exec("return document.getElementById('toast-container')?.textContent || '';");
   }
   check("extraer otra vez avisa de que la carpeta ya existe", text.includes("Ya existe algo con ese nombre"), text.slice(-200));
+
+  // Propietario: sin ser root solo se puede pasar a otro grupo propio.
+  const own = (flag) => execFileSync("id", [flag], { encoding: "utf8" }).trim().split(" ");
+  const primary = own("-gn")[0];
+  const group = own("-Gn").find((g) => g !== primary) || primary;
+  const gid = Number(own("-G")[own("-Gn").indexOf(group)]);
+  const target = path.join(oddDir, "a.txt");
+  const chown = async (owner) => {
+    await select("a.txt");
+    await openMenu();
+    await app.jsClick('#sftp-context-menu [data-sftpctx="chown"]');
+    await prompt(owner);
+  };
+  await chown(`:${group}`);
+  for (let i = 0; i < 40 && fs.statSync(target).gid !== gid; i++) await sleep(150);
+  check("cambiar propietario cambia el grupo en el servidor", fs.statSync(target).gid === gid,
+    `${group}${group === primary ? " (único grupo: sin cambio real)" : ""}`);
+  await sleep(600);
+  await chown("grupo-que-no-existe-e2e");
+  text = "";
+  for (let i = 0; i < 40 && !text.includes("grupo-que-no-existe-e2e"); i++) {
+    await sleep(150);
+    text = await app.exec("return document.getElementById('toast-container')?.textContent || '';");
+  }
+  check("un propietario que no existe da el error del servidor",
+    text.includes("grupo-que-no-existe-e2e") && fs.statSync(target).gid === gid, text.slice(-200));
+
+  // Seguir: pestaña nueva con `tail -F` de verdad sobre la ruta citada, que
+  // muere al cerrarla.
+  const following = () => fs.readdirSync("/proc").filter((pid) => /^\d+$/.test(pid)).some((pid) => {
+    try {
+      const argv = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
+      return path.basename(argv[0]) === "tail" && argv.includes("-F") && argv.includes(target);
+    } catch { return false; } // el proceso acabó entre medias
+  });
+  const tabs = await app.exec("return [...document.querySelectorAll('.tab[data-session]')].map((t) => t.dataset.session);");
+  await select("a.txt");
+  await openMenu();
+  await app.jsClick('#sftp-context-menu [data-sftpctx="follow"]');
+  for (let i = 0; i < 80 && !following(); i++) await sleep(150);
+  const tailSid = await app.exec(`
+    const tab = [...document.querySelectorAll('.tab[data-session]')].find((t) => !arguments[0].includes(t.dataset.session));
+    return tab ? tab.dataset.session : null;
+  `, [tabs]);
+  check("seguir un log abre una pestaña con tail -F sobre la ruta citada", following() && Boolean(tailSid));
+  if (process.env.E2E_SHOT_DIR) {
+    fs.appendFileSync(target, "línea nueva\n");
+    await sleep(1500); // `tail -F` sondea una vez por segundo
+    await app.screenshot(path.join(process.env.E2E_SHOT_DIR, "seguir.png"));
+  }
+  await app.invoke("ssh_disconnect", { sessionId: tailSid });
+  for (let i = 0; i < 40 && following(); i++) await sleep(150);
+  check("al cerrar esa sesión termina el tail del servidor", !following());
+  await app.jsClick(`.tab[data-session="${sid}"]`);
+  await sleep(400);
 }
