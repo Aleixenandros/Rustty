@@ -26,7 +26,9 @@ use sha2::{Digest, Sha256};
 use suppaftp::rustls::client::danger::{
     HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier,
 };
-use suppaftp::rustls::crypto::{ring, verify_tls12_signature, verify_tls13_signature};
+use suppaftp::rustls::crypto::{
+    ring, verify_tls12_signature, verify_tls13_signature, CryptoProvider,
+};
 use suppaftp::rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use suppaftp::rustls::{DigitallySignedStruct, Error as TlsError, SignatureScheme};
 use tauri::{AppHandle, Emitter};
@@ -47,6 +49,19 @@ static APP: OnceLock<AppHandle> = OnceLock::new();
 /// contexto bloqueante.
 static PENDING: LazyLock<Mutex<HashMap<String, std::sync::mpsc::Sender<bool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Proveedor criptográfico de las conexiones TLS propias (FTPS y RDP), siempre
+/// explícito: en el árbol conviven `ring` y `aws-lc-rs`, y con dos instalables
+/// `rustls` entra en pánico en vez de elegir.
+///
+/// `rustls` 0.23.47+ marca el de `ring` como obsoleto porque no trae intercambio
+/// de claves poscuántico; no es un fallo de seguridad. Sigue siendo el elegido,
+/// y este es el único sitio que habría que tocar para cambiarlo.
+#[allow(deprecated)]
+#[must_use]
+pub fn crypto_provider() -> CryptoProvider {
+    ring::default_provider()
+}
 
 /// Plazo para que el usuario conteste. Agotado, se rechaza: preferimos no
 /// conectar a aceptar una huella que nadie miró.
@@ -229,7 +244,7 @@ impl TofuServerCertVerifier {
             host,
             port,
             store,
-            algs: ring::default_provider().signature_verification_algorithms,
+            algs: crypto_provider().signature_verification_algorithms,
         }
     }
 }

@@ -144,10 +144,10 @@ tauri-plugin-single-instance = "2.4.2"
 # y activa el volcado de claves de `SSLKEYLOGFILE`. Así, además, el TOFU de
 # certificados usa la misma huella SHA-256 que el de FTPS.
 ironrdp-connector = { version = "0.12", optional = true }
-ironrdp-session = { version = "0.13", optional = true }
+ironrdp-session = { version = "0.14", optional = true }
 ironrdp-tokio = { version = "0.12", optional = true }
 ironrdp-dvc = { version = "0.10", optional = true }
-ironrdp-displaycontrol = { version = "0.10", optional = true }
+ironrdp-displaycontrol = { version = "0.11", optional = true }
 ironrdp-egfx = { version = "0.5", optional = true }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"], optional = true }
 ironrdp-pdu = { version = "0.11", optional = true }
@@ -207,5 +207,5 @@ rustls = { version = "0.23.42", default-features = false, features = ["ring", "s
 # arrastrar `aws-lc` (toolchain C), Prometheus y proxy-protocol; alinea el
 # proveedor TLS con el `rustls-ring` del cliente. Dev-only: no entra en el binario
 # ni en la cadena de suministro de release.
-libunftp = { version = "0.25.1", default-features = false, features = ["ring"] }
+libunftp = { version = "0.27.1", default-features = false, features = ["ring"] }
 unftp-sbe-fs = "0.4.0"

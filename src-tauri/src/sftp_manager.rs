@@ -1870,7 +1870,7 @@ impl FtpConnection {
             // puede autodeterminar el proveedor de proceso y entra en pánico al
             // conectar. Fijarlo aquí lo hace determinista.
             let config = rustls::ClientConfig::builder_with_provider(Arc::new(
-                rustls::crypto::ring::default_provider(),
+                crate::ftps_certs::crypto_provider(),
             ))
             .with_safe_default_protocol_versions()
             .map_err(|e| format!("No se pudo inicializar TLS FTPS: {e}"))?

@@ -106,7 +106,7 @@ fn server_config() -> rustls::ServerConfig {
 
     // Proveedor explícito: en el árbol conviven `ring` y `aws-lc-rs`, y con dos
     // instalables rustls exige elegir en vez de adivinar.
-    rustls::ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+    rustls::ServerConfig::builder_with_provider(Arc::new(crate::ftps_certs::crypto_provider()))
         .with_safe_default_protocol_versions()
         .expect("versiones de protocolo por defecto")
         .with_no_client_auth()
