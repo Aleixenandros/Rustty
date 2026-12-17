@@ -2601,6 +2601,7 @@
     "compress_label": "File name",
     "compress_submit": "Compress",
     "compress_done": "{name} is ready",
+    "compress_download": "Download",
     "extract_title": "Extract to a new folder",
     "extract_msg": "The contents of {name} go to a new folder; nothing existing is touched.",
     "extract_label": "Folder",

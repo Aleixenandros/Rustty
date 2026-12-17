@@ -2601,6 +2601,7 @@
     "compress_label": "檔名",
     "compress_submit": "壓縮",
     "compress_done": "{name} 已完成",
+    "compress_download": "下載",
     "extract_title": "解壓縮到新資料夾",
     "extract_msg": "{name} 的內容會放入新資料夾，不會更動既有檔案。",
     "extract_label": "資料夾",

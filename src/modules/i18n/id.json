@@ -2601,6 +2601,7 @@
     "compress_label": "Nama berkas",
     "compress_submit": "Kompres",
     "compress_done": "{name} siap",
+    "compress_download": "Unduh",
     "extract_title": "Ekstrak ke folder baru",
     "extract_msg": "Isi {name} masuk ke folder baru, tanpa menyentuh yang sudah ada.",
     "extract_label": "Folder",

@@ -27724,7 +27724,7 @@ async function compressRemote(sessionId, rows) {
   if (!result) return;
   await revealRemoteResult(sessionId, dir, archive);
   toast(t("sftp.compress_done", { name: archive }), "success", 8000, {
-    actionLabel: t("sftp.direction_download"),
+    actionLabel: t("sftp.compress_download"),
     onAction: () => {
       if (!sessions.get(sessionId)?.sftp) return;
       transferRows(sessionId, "download", [{

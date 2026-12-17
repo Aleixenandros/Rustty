@@ -2601,6 +2601,7 @@
     "compress_label": "Nome do ficheiro",
     "compress_submit": "Comprimir",
     "compress_done": "{name} está pronto",
+    "compress_download": "Transferir",
     "extract_title": "Extrair para uma pasta nova",
     "extract_msg": "O conteúdo de {name} vai para uma pasta nova, sem tocar no que já existe.",
     "extract_label": "Pasta",

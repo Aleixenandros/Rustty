@@ -2601,6 +2601,7 @@
     "compress_label": "Nom du fichier",
     "compress_submit": "Compresser",
     "compress_done": "{name} est prêt",
+    "compress_download": "Télécharger",
     "extract_title": "Extraire dans un nouveau dossier",
     "extract_msg": "Le contenu de {name} va dans un nouveau dossier, sans toucher à l'existant.",
     "extract_label": "Dossier",
