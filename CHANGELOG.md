@@ -2,12 +2,16 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
-## [Sin publicar]
+## [2.38.1] - 2026-12-17
 
 ### Corregido
 
 - Versiones de la sincronización: el apartado «Contraseñas» salía en todas las versiones con todas las guardadas, aunque no hubiera cambiado ninguna. Ahora solo aparecen las que difieren de las de este equipo, con el nombre de su conexión, y se eligen una a una.
 - Panel de archivos: el aviso de un comprimido listo ofrece «Descargar» en lugar de «Descarga».
+
+### Cambiado
+
+- Dependencias al día, entre ellas las del escritorio RDP integrado y las conexiones cifradas de FTPS.
 
 ## [2.38.0] - 2026-12-17
 
