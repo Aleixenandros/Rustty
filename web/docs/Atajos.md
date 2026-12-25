@@ -2,6 +2,8 @@
 
 Todos los atajos son **configurables** desde **Preferencias → Atajos**. Pulsa **Editar** sobre cualquier acción para asignarle una nueva combinación, o **Desactivar** para quitarla.
 
+![Editor de atajos en Preferencias](img/atajos.png)
+
 ## Globales
 
 | Atajo          | Acción                                              |

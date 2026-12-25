@@ -25,6 +25,8 @@ Si al importar `~/.ssh/config` un `ProxyJump` apunta a otro `Host` del mismo fic
 
 Con un salto activo, **cada conexión nueva** sale por él: SSH, el panel de archivos SFTP, las conexiones SFTP, RDP, VNC y Telnet. Las sesiones que ya estaban abiertas siguen por donde iban.
 
+![Preferencias → Saltos](img/salto.png)
+
 Para ponerlo:
 
 - Pulsa la **píldora de ruta** de la barra lateral (encima del estado de la sincronización) y elige una conexión, o **Elegir conexión…** para buscarla.

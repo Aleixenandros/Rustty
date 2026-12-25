@@ -12,6 +12,8 @@ Antes de aplicar, Rustty muestra un resumen con los perfiles **nuevos**, los que
 
 El botón **Importar datos de otros programas…** (en su propia sección de **Preferencias → Copias de seguridad**) abre un **asistente por pasos**. En el primer paso eliges el origen y, según cuál sea, el fichero a leer. Debajo del desplegable, una línea recuerda dónde guarda cada programa ese fichero o cómo se exporta.
 
+![Primer paso del asistente para importar conexiones](img/importar.png)
+
 | Origen | Fichero | Qué trae | Contraseñas |
 |---|---|---|---|
 | **mRemoteNG** | `confCons.xml` o un export `.xml` | SSH y RDP, con sus carpetas | Sí, con tu contraseña maestra |

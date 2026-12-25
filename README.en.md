@@ -57,6 +57,22 @@ Grid split view: four panels in the same tab with the *layout* selector in the t
 
 ![Grid split view](images/Captura5.png)
 
+**SFTP** panel docked to the session, with the server on one side and your computer on the other:
+
+![SFTP panel](images/en/sftp.png)
+
+**Resource monitor** for the server, with nothing to install on it:
+
+![Resource monitor](images/en/monitor.png)
+
+Active and saved **SSH tunnels**, in a single window:
+
+![SSH tunnels](images/en/tunnels.png)
+
+**Command palette**: actions, connections, snippets and scripts from the keyboard:
+
+![Command palette](images/en/palette.png)
+
 Preferences → **Appearance**: global interface theme and an independent terminal theme (with the "Same as UI" *swatch* for inheritance):
 
 ![Theme selector](images/Captura4.png)

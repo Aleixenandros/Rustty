@@ -6,6 +6,8 @@ Rustty separa el tema de la interfaz del tema del terminal. Puedes usar una UI c
 
 Rustty incluye una biblioteca amplia de temas listos para usar. Además de los temas base (Oscuro, Claro, Dracula, Nord, Solarized, Gruvbox, Tokyo Night, Monokai, Tango, xterm clásico y VS Code Dark+), carga un pack ampliado desde `bundled-themes.json` con variantes claras, oscuras y de alto contraste.
 
+![Selector de temas en Preferencias → Apariencia](img/temas.png)
+
 Hasta la 2.38, «Oscuro» y «Claro» eran Catppuccin Mocha y Catppuccin Latte. Siguen en la biblioteca con esos nombres.
 
 En **Preferencias → Apariencia** puedes buscar por nombre, filtrar por **Todos / Oscuros / Claros / Alto contraste** y restablecer el tema al sistema. El tema activo aparece marcado con un check. Cada tema se previsualiza con un **mini terminal real**: prompt, comando con selección y salida pintados con la paleta exacta de ese tema, para comparar de un vistazo sin aplicarlo.

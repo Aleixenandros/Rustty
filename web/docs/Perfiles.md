@@ -2,6 +2,8 @@
 
 Los perfiles guardan los datos necesarios para abrir una conexión: nombre, host, puerto, usuario, tipo de conexión y método de autenticación. Las contraseñas no se guardan dentro del perfil.
 
+![Formulario para editar una conexión](img/perfil.png)
+
 ## Perfiles-contenedor (workspaces)
 
 Además del modelo "perfil = conexión", Rustty admite **perfiles-contenedor** (workspaces) que agrupan árboles independientes de carpetas y conexiones. La cabecera de la barra lateral muestra una barra fina con el contexto activo y un botón **≡** que abre un popover compacto con tres bloques:
@@ -75,6 +77,8 @@ Cada perfil puede declarar su **entorno** en el formulario de conexión. El badg
 correspondiente aparece en la pestaña, la barra lateral, el dashboard y la barra
 de estado, de modo que producción se distingue de un vistazo. El texto del badge
 transmite el entorno; el color solo lo refuerza (también en modo daltónico).
+
+![Sesión marcada como PROD en la pestaña, la barra lateral y la barra de estado](img/entorno.png)
 
 ## Papelera y Deshacer
 

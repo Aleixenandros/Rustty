@@ -14,6 +14,8 @@ También puedes hacer clic derecho sobre un perfil SSH en la sidebar y usar **Nu
 
 El rail lateral incluye un botón **⇄ Túneles SSH**. Desde ahí puedes:
 
+![Ventana de túneles SSH con un túnel activo y dos guardados](img/tuneles.png)
+
 - Crear un túnel eligiendo el perfil SSH de destino.
 - Ver todos los túneles activos de las sesiones abiertas.
 - Arrancar túneles guardados de cualquier perfil SSH.

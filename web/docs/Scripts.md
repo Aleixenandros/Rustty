@@ -159,6 +159,8 @@ Para escribir un marcador literal sin resolver, usa el escape `$${...}`.
 
 Pulsa `Ctrl+Shift+P` para abrir la paleta global. Desde ahí puedes buscar y lanzar:
 
+![Paleta de comandos](img/paleta.png)
+
 - Acciones de la app, como **Nueva conexión**, **Nueva conexión desde plantilla**, **Abrir consola local** o **Abrir preferencias**, más acciones contextuales (panel SFTP y nota de la conexión activa, túneles, comprobación de salud).
 - Perfiles guardados.
 - Snippets.

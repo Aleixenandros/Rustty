@@ -57,6 +57,22 @@ Vista dividida en rejilla: cuatro paneles en la misma pestaña con el selector d
 
 ![Vista dividida en rejilla](images/Captura5.png)
 
+Panel **SFTP** acoplado a la sesión, con el servidor a un lado y tu equipo al otro:
+
+![Panel SFTP](web/docs/img/sftp.png)
+
+**Monitor de recursos** del servidor, sin instalar nada en él:
+
+![Monitor de recursos](web/docs/img/monitor.png)
+
+**Túneles SSH** activos y guardados, en una sola ventana:
+
+![Túneles SSH](web/docs/img/tuneles.png)
+
+**Paleta de comandos**: acciones, conexiones, snippets y scripts desde el teclado:
+
+![Paleta de comandos](web/docs/img/paleta.png)
+
 Preferencias → **Apariencia**: tema global de la interfaz y tema independiente del terminal (con el *swatch* "Igual que la interfaz" para herencia):
 
 ![Selector de temas](images/Captura4.png)

@@ -2,7 +2,11 @@
 
 **Rustty** es un cliente de terminal y gestor de conexiones multiplataforma. Soporta **SSH**, **SFTP**, **FTP/FTPS**, **RDP**, **VNC** y **Telnet** en la misma aplicación, con una implementación 100 % Rust del backend SSH/SFTP (sin dependencia de `libssh2`) y una interfaz moderna sobre **Tauri** + **xterm.js**. RDP, VNC y Telnet se abren mediante [clientes externos](?page=ClientesExternos) del sistema.
 
+![Pantalla de inicio de Rustty, con las conexiones en la barra lateral](img/inicio.png)
+
 ## ¿Qué puede hacer?
+
+![Cuatro sesiones SSH en una vista dividida en rejilla](img/dividida.png)
 
 - Abrir varias sesiones SSH a la vez y organizarlas en pestañas o vistas divididas.
 - Listar, abrir conexiones SSH guardadas y ejecutar comandos remotos desde terminal con el [CLI SSH](?page=CLI), sin abrir la interfaz gráfica.

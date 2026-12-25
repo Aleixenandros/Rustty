@@ -6,6 +6,8 @@ Rustty está diseñado como aplicación local-first: no requiere cuenta propia, 
 
 **Preferencias → Seguridad** reúne las opciones sensibles en un solo lugar bajo un principio claro: Rustty **nunca bloquea** una acción; siempre ofrece opciones y deja que tú elijas el comportamiento. Allí encontrarás el ajuste de pegado de contraseña con broadcast, la confirmación de pegados peligrosos, el guardado de pantalla para restaurar, la gestión de `known_hosts` y la retención de logs de sesión.
 
+![Preferencias → Seguridad](img/seguridad.png)
+
 ## Credenciales
 
 - Las contraseñas guardadas van al keyring del sistema operativo.

@@ -2,6 +2,8 @@
 
 Rustty agrupa las copias en **Preferencias → Copias de seguridad**. Desde ahí puedes sincronizar entre equipos, exportar un backup cifrado o mover datos locales en JSON.
 
+![Preferencias → Copias de seguridad, con los proveedores de sincronización](img/sincronizacion.png)
+
 ## Qué se sincroniza
 
 - Perfiles de conexión.
