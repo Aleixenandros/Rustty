@@ -78,7 +78,6 @@ export const BULK_FIELD_KEYS = Object.freeze([
 ]);
 
 export const AUTH_TYPES = Object.freeze(["password", "public_key", "agent", "keyboard_interactive"]);
-export const ENVIRONMENTS = Object.freeze(["prod", "stage", "dev"]);
 export const KEEP_ALIVE_MAX_SECS = 3600;
 export const AUTO_RECONNECT_MAX = 20;
 
@@ -282,7 +281,7 @@ export function validateBulkPatch(patch) {
   }
   if (has("keep_alive_secs") && patch.keep_alive_secs !== null && !isIntBetween(patch.keep_alive_secs, 1, KEEP_ALIVE_MAX_SECS)) bad.push("keep_alive_secs");
   if (has("auto_reconnect") && patch.auto_reconnect !== null && !isIntBetween(patch.auto_reconnect, 1, AUTO_RECONNECT_MAX)) bad.push("auto_reconnect");
-  if (has("environment") && patch.environment !== null && !ENVIRONMENTS.includes(String(patch.environment))) bad.push("environment");
+  if (has("environment") && patch.environment !== null && typeof patch.environment !== "string") bad.push("environment");
   for (const k of ["legacy", "session_log", "open_read_only"]) {
     if (has(k) && typeof (/** @type {Record<string, unknown>} */ (patch))[k] !== "boolean") bad.push(k);
   }

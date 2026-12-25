@@ -56,6 +56,16 @@ describe("opensReadOnly", () => {
     expect(opensReadOnly({ environment: "prod" }, {})).toBe(false);
   });
 
+  it("vale para los entornos que el usuario trata como producción, y solo para esos", () => {
+    const environments = [
+      { id: "prod", name: "PROD", color: "red", critical: false },
+      { id: "prod-eu", name: "PROD-EU", color: "red", critical: true },
+    ];
+    expect(opensReadOnly({ environment: "prod-eu" }, { readOnlyProd: true }, environments)).toBe(true);
+    expect(opensReadOnly({ environment: "prod" }, { readOnlyProd: true }, environments)).toBe(false);
+    expect(opensReadOnly({ environment: "borrado" }, { readOnlyProd: true }, environments)).toBe(false);
+  });
+
   it("sin perfil (o perfil antiguo sin el campo) se abre normal", () => {
     expect(opensReadOnly(null, { readOnlyProd: true })).toBe(false);
     expect(opensReadOnly({}, null)).toBe(false);

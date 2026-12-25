@@ -71,12 +71,29 @@ Detalles a saber:
   misma sesión, el espacio lo limita él (Rustty lo avisa). La selección y la
   búsqueda son las nativas del terminal de Rustty, no el copy-mode de tmux.
 
-## Entorno del perfil (PROD / STAGE / DEV)
+## Entorno del perfil (PROD, STAGE, DEV y los tuyos)
 
-Cada perfil puede declarar su **entorno** en el formulario de conexión. El badge
-correspondiente aparece en la pestaña, la barra lateral, el dashboard y la barra
-de estado, de modo que producción se distingue de un vistazo. El texto del badge
+Cada perfil puede declarar su **entorno** en el formulario de conexión. La
+insignia correspondiente aparece en la pestaña, la barra lateral, el inicio y la
+barra de estado, de modo que producción se distingue de un vistazo. El texto
 transmite el entorno; el color solo lo refuerza (también en modo daltónico).
+
+Rustty trae PROD, STAGE y DEV, y puedes tener los que necesites:
+
+- **Desde el formulario de conexión**: el botón **+** junto a *Entorno* crea uno
+  (nombre, color y si se trata como producción) y lo deja elegido. Queda guardado
+  aunque canceles la conexión.
+- **Desde Preferencias → Seguridad → Entornos**: añadir, renombrar, cambiar el
+  color, ordenar y borrar, también los tres de serie. Si borras uno en uso, dice
+  cuántas conexiones lo tienen y eliges a cuál pasan. Nada cambia hasta **Guardar**.
+
+**Tratar como producción** añade la franja de aviso de la barra de estado. Si
+además activas *Abrir en solo lectura las conexiones de producción*, sus sesiones
+se abren sin aceptar teclado hasta que las desbloqueas.
+
+La lista viaja con la sincronización. Un equipo con una versión anterior a la
+2.40.0 no muestra los entornos nuevos, y si editas y guardas allí una de esas
+conexiones, la deja sin entorno: actualiza antes todos tus equipos.
 
 ![Sesión marcada como PROD en la pestaña, la barra lateral y la barra de estado](img/entorno.png)
 

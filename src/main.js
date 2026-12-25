@@ -161,6 +161,11 @@ import {
 } from "./modules/terminal/osc.js";
 import { opensReadOnly, readOnlyInputDecision, readOnlyKeyAction } from "./modules/terminal/read-only.js";
 import {
+  ENVIRONMENT_COLORS, MAX_ENVIRONMENTS, MAX_ENVIRONMENT_NAME, addEnvironment, duplicatedRowKeys,
+  environmentRows, environmentUsage, moveProfileEnvironments, normalizeEnvironmentName, normalizeEnvironments,
+  resolveEnvironment, resolveEnvironmentRows, suggestEnvironmentColor,
+} from "./modules/environments.js";
+import {
   formatBytesPerSec, formatKib, usagePct, usageLevel, summaryDisk, pushHistory, sparklinePath, computeMetricAlerts,
   defaultProcView, procTableRows, nextProcSort, procSortAria,
 } from "./modules/metrics-view.js";
@@ -2193,6 +2198,7 @@ function openSettingsModal() {
   const _localCmdOutput = document.getElementById("pref-localcmd-output");
   if (_localCmdOutput) _localCmdOutput.value = String(localCmdMaxOutputKb());
   renderHighlightRulesEditor();
+  openEnvironmentsEditor();
   const _qsBuiltins = document.getElementById("pref-quick-select-builtins");
   if (_qsBuiltins) _qsBuiltins.checked = prefs.quickSelectBuiltins !== false;
   renderQuickSelectPatternsEditor();
@@ -2933,6 +2939,7 @@ async function runSyncWithCurrentState({ persistConfig = false, announce = false
         applyTheme(prefs.theme);
         applyPrefsToAllTerminals();
       }
+      refreshOpenEnvBadges();
       if (summary.credsChanged) renderCredList().catch(() => {});
       if (summary.scriptsChanged) refreshScriptsAfterSync();
     }
@@ -4593,6 +4600,7 @@ function readPrefsFromModal() {
     autostart:          !!document.getElementById("pref-autostart")?.checked,
     autostartMinimized: !!document.getElementById("pref-autostart-minimized")?.checked,
     highlightRules:  readHighlightRulesFromEditor(),
+    environments:    resolveEnvironmentRows(environmentEditorRows).list,
     quickSelectBuiltins: document.getElementById("pref-quick-select-builtins")?.checked ?? true,
     quickSelectPatterns: readQuickSelectPatternsFromEditor(),
   };
@@ -4600,8 +4608,10 @@ function readPrefsFromModal() {
 
 function savePrefsFromModal() {
   if (!_prefsFormSnapshot) return;
+  const environmentMoves = resolveEnvironmentRows(environmentEditorRows).moves;
   applyPrefsForm(prefs, _prefsFormSnapshot, readPrefsFromModal());
   savePrefs();
+  applyEnvironmentMoves(environmentMoves);
   // Reajusta el vigilante de KeePass al nuevo intervalo (o lo para si se ha
   // puesto en «Nunca» y tampoco se bloquea al suspender).
   startKeepassAutoLock();
@@ -4686,6 +4696,7 @@ function savePrefsFromModal() {
   applyScrollbarStyle();
   applyPrefsToAllTerminals();
   renderConnectionList();
+  refreshOpenEnvBadges();
   updateAllTabStates();
   closeSettingsModal();
   toast(t("toast.prefs_saved"), "success");
@@ -10038,6 +10049,7 @@ function openNewConnectionModal(preselectedFolder = null, workspaceId = getActiv
   document.getElementById("form-connection").reset();
   setPasswordVisible(false);
   clearExtraCredRows();
+  fillEnvironmentSelect(document.getElementById("f-environment"), null);
   document.getElementById("f-conn-type").value = initialType;
   document.getElementById("f-notes").value = "";
   setupModalNotePane();
@@ -10351,7 +10363,7 @@ function openEditConnectionModal(profileId) {
   const _fPromptRegex = document.getElementById("f-prompt-regex");
   if (_fPromptRegex) _fPromptRegex.value = profile.prompt_regex || "";
   const _fEnvironment = document.getElementById("f-environment");
-  if (_fEnvironment) _fEnvironment.value = PROFILE_ENVIRONMENTS.includes(profile.environment) ? profile.environment : "";
+  if (_fEnvironment) fillEnvironmentSelect(_fEnvironment, profile.environment);
   const _fOpenReadOnly = document.getElementById("f-open-read-only");
   if (_fOpenReadOnly) _fOpenReadOnly.checked = !!profile.open_read_only;
   document.getElementById("f-allow-legacy").checked = !!profile.allow_legacy_algorithms;
@@ -10439,16 +10451,19 @@ function addExtraCredRow(cred = null, { focus = true } = {}) {
   row.dataset.credId = cred?.id || crypto.randomUUID();
   row.dataset.existing = existing ? "1" : "0";
 
-  // ── Línea 1: usuario · credencial principal · eliminar ──
+  // ── Línea 2: usuario · credencial · passphrase (clave) ──
   // El usuario y su credencial (contraseña / credencial maestra / clave) van
-  // a la misma altura para leerse como un par.
-  const line1 = document.createElement("div");
-  line1.className = "extra-cred-line1";
+  // a la misma altura para leerse como un par. Debajo de la elección de cómo
+  // entra (línea 1), como en el usuario principal: primero el tipo y después
+  // solo los campos que ese tipo pide.
+  const line2 = document.createElement("div");
+  line2.className = "extra-cred-line2";
 
   const userInput = document.createElement("input");
   userInput.type = "text";
   userInput.className = "extra-cred-user";
-  userInput.placeholder = t("modal_conn.user_ph");
+  const connType = document.getElementById("f-conn-type").value;
+  userInput.placeholder = userPlaceholder(connType);
   userInput.value = cred?.username || "";
 
   const credSlot = document.createElement("div");
@@ -10486,11 +10501,9 @@ function addExtraCredRow(cred = null, { focus = true } = {}) {
     renderConnectionSummary();
   });
 
-  line1.append(userInput, credSlot, removeBtn);
-
-  // ── Línea 2: tipo de auth · origen (contraseña) / passphrase (clave) ──
-  const line2 = document.createElement("div");
-  line2.className = "extra-cred-line2";
+  // ── Línea 1: tipo de autenticación · origen de la contraseña · eliminar ──
+  const line1 = document.createElement("div");
+  line1.className = "extra-cred-line1";
 
   const authSel = document.createElement("select");
   authSel.className = "extra-cred-auth";
@@ -10505,6 +10518,7 @@ function addExtraCredRow(cred = null, { focus = true } = {}) {
     authSel.appendChild(opt);
   }
   authSel.value = cred?.auth_type || "password";
+  authSel.setAttribute("aria-label", t("modal_conn.auth"));
 
   const srcSel = document.createElement("select");
   srcSel.className = "extra-cred-source";
@@ -10518,6 +10532,7 @@ function addExtraCredRow(cred = null, { focus = true } = {}) {
     srcSel.appendChild(opt);
   }
   srcSel.value = cred?.password_source === "master" ? "master" : "own";
+  srcSel.setAttribute("aria-label", t("modal_conn.password_source"));
 
   const ppWrap = document.createElement("div");
   ppWrap.className = "password-field extra-cred-ppwrap";
@@ -10527,7 +10542,8 @@ function addExtraCredRow(cred = null, { focus = true } = {}) {
   ppInput.placeholder = existing ? "••••••••" : t("modal_conn.passphrase");
   ppWrap.appendChild(ppInput);
 
-  line2.append(authSel, srcSel, ppWrap);
+  line1.append(authSel, srcSel, removeBtn);
+  line2.append(userInput, credSlot, ppWrap);
 
   row.append(line1, line2);
   list.appendChild(row);
@@ -10541,7 +10557,12 @@ function addExtraCredRow(cred = null, { focus = true } = {}) {
   srcSel.addEventListener("change", () => renderExtraCredFields(row));
 
   renderExtraCredFields(row);
-  if (focus) userInput.focus();
+  // Al añadir, el foco va a la primera decisión: cómo entra ese usuario.
+  if (focus) {
+    const visible = [...line1.querySelectorAll(".custom-select, select")].find((el) => el.getClientRects().length);
+    (visible?.querySelector?.(".custom-select-display") || visible || userInput).focus({ preventScroll: true });
+    row.scrollIntoView({ block: "nearest" });
+  }
 }
 
 /**
@@ -10551,7 +10572,11 @@ function addExtraCredRow(cred = null, { focus = true } = {}) {
  * cada desplegable se conserva.
  */
 function renderExtraCredFields(row) {
-  const authType = row.querySelector(".extra-cred-auth").value;
+  // Fuera de SSH solo se entra con contraseña: ni clave ni agente que ofrecer.
+  const passwordOnly = isPasswordOnlyConnectionType(document.getElementById("f-conn-type").value);
+  const authSel = row.querySelector(".extra-cred-auth");
+  if (passwordOnly && authSel.value !== "password") authSel.value = "password";
+  const authType = authSel.value;
   const source = row.querySelector(".extra-cred-source").value;
   const isPwd = authType === "password";
   const isKey = authType === "public_key";
@@ -10561,11 +10586,14 @@ function renderExtraCredFields(row) {
     const el = row.querySelector(sel);
     if (el) (el.closest(".custom-select") || el).classList.toggle("hidden", !on);
   };
+  show(".extra-cred-auth", !passwordOnly);
   show(".extra-cred-source", isPwd);
   show(".extra-cred-passwrap", isPwd && !isMaster);
   show(".extra-cred-master", isMaster);
   show(".extra-cred-keypath", isKey);
   show(".extra-cred-ppwrap", isKey);
+  // Con el agente no hay credencial que pedir: el usuario ocupa la fila.
+  show(".extra-cred-cred", isPwd || isKey);
 }
 
 /** Rellena las filas de identidades extra desde un perfil. */
@@ -10850,6 +10878,7 @@ function updateKeepassEntryValidation() {
 
 function closeModal() {
   document.getElementById("modal-overlay").classList.add("hidden");
+  closeEnvironmentQuickAdd();
   document.getElementById("form-connection").reset();
   setPasswordVisible(false);
   resetConnectionTestPanel();
@@ -11352,6 +11381,26 @@ function updateAuthFields(authType) {
   updateKeepassEntryValidation();
 }
 
+/** ¿Ese tipo de conexión entra siempre con contraseña (todo lo que no es SSH)? */
+function isPasswordOnlyConnectionType(type) {
+  return isExternalLauncherType(type) || isFileTransferConnectionType(type);
+}
+
+/** Usuario de ejemplo fuera de Windows; es un nombre de cuenta, no se traduce. */
+// i18n-exempt: nombre de cuenta, igual en todos los idiomas.
+const UNIX_USER_EXAMPLE = "root";
+
+/** Usuario de ejemplo de un tipo de conexión: «Administrador» solo para Windows (RDP). */
+function userPlaceholder(type) {
+  return type === "rdp" ? t("modal_conn.user_ph") : UNIX_USER_EXAMPLE;
+}
+
+/** Pone el usuario de ejemplo en el campo principal y en los usuarios adicionales. */
+function updateUserPlaceholders(type) {
+  document.querySelectorAll("#f-user, #extra-creds-list .extra-cred-user")
+    .forEach((input) => { input.placeholder = userPlaceholder(type); });
+}
+
 /**
  * Muestra/oculta campos según el tipo de conexión.
  * RDP y FTP/FTPS usan contraseña; SSH mantiene clave/agente y opciones avanzadas.
@@ -11360,9 +11409,8 @@ function updateConnTypeFields(type, adjustPort = false) {
   const isRdp = type === "rdp";
   const isVnc = type === "vnc";
   const isTelnet = type === "telnet";
-  const isExternal = isRdp || isVnc || isTelnet;
   const isFileTransfer = isFileTransferConnectionType(type);
-  const isPasswordOnly = isExternal || isFileTransfer;
+  const isPasswordOnly = isPasswordOnlyConnectionType(type);
   document.getElementById("field-domain").classList.toggle("hidden", !isRdp);
   document.getElementById("field-rdp-display").classList.toggle("hidden", !isRdp);
   // Solo lectura: solo tiene sentido con un terminal (SSH).
@@ -11379,6 +11427,8 @@ function updateConnTypeFields(type, adjustPort = false) {
     tab.classList.remove("hidden");
   });
   updateBastionFields();
+  updateUserPlaceholders(type);
+  document.querySelectorAll("#extra-creds-list .extra-cred-row").forEach(renderExtraCredFields);
 
   if (isPasswordOnly) {
     document.getElementById("f-auth-type").value = "password";
@@ -12247,6 +12297,7 @@ async function saveAndClose(shouldConnect) {
     else profiles.push(profile);
 
     renderConnectionList();
+    refreshOpenEnvBadges();
     scheduleProfileAutoSync();
     closeModal();
 
@@ -16199,6 +16250,316 @@ function readHighlightRulesFromEditor() {
     .filter((r) => r.pattern);
 }
 
+/* ─── Entornos de las conexiones (PROD, STAGE, DEV y los del usuario) ─── */
+// El modelo vive en `modules/environments.js`. `prefs.environments` solo se
+// escribe tras una edición del usuario: sin ella es `undefined` y no viaja.
+
+/** @type {{ raw: unknown, list: import("./modules/environments.js").Environment[] } | null} */
+let _environmentsCache = null;
+/** Filas del editor de Preferencias mientras está abierto. */
+let environmentEditorRows = [];
+let environmentEditorSeq = 0;
+
+function getEnvironments() {
+  if (!_environmentsCache || _environmentsCache.raw !== prefs.environments) {
+    _environmentsCache = { raw: prefs.environments, list: normalizeEnvironments(prefs.environments) };
+  }
+  return _environmentsCache.list;
+}
+
+/** Clases de la insignia: el color sigue al tema y «crítico» enciende la franja. */
+function envBadgeClass(env) {
+  return `env-badge env-c-${env.color}${env.critical ? " env-critical" : ""}`;
+}
+
+/**
+ * HTML de la insignia de entorno de un perfil (vacío si no tiene entorno).
+ * @param {any} profile
+ */
+function envBadgeHtml(profile) {
+  const env = resolveEnvironment(getEnvironments(), profile?.environment);
+  return env ? `<span class="${envBadgeClass(env)}" translate="no">${escHtml(env.name)}</span>` : "";
+}
+
+function paintEnvBadge(el, env) {
+  el.className = env ? envBadgeClass(env) : "env-badge hidden";
+  el.textContent = env ? env.name : "";
+}
+
+/** Repinta la insignia de las pestañas abiertas y la de la barra de estado. */
+function refreshOpenEnvBadges() {
+  document.querySelectorAll("#tabs-container .tab[data-session]").forEach((tab) => {
+    const s = sessions.get(tab.dataset.session);
+    if (!s?.profileId) return;
+    const html = envBadgeHtml(profiles.find((p) => p.id === s.profileId));
+    const old = tab.querySelector(":scope > .env-badge");
+    if ((old?.outerHTML ?? "") === html) return;
+    old?.remove();
+    if (html) tab.querySelector(":scope > .tab-name")?.insertAdjacentHTML("afterend", html);
+  });
+  updateStatusBar();
+}
+
+/**
+ * Opciones de un selector de entorno. Uno que ya no está en la lista se ofrece
+ * igualmente: sin él, guardar la conexión le quitaría el entorno en silencio.
+ */
+function fillEnvironmentSelect(select, current) {
+  const list = getEnvironments();
+  const env = resolveEnvironment(list, current);
+  const options = [["", t("modal_conn.environment_none")], ...list.map((e) => [e.id, e.name])];
+  if (env?.unknown) options.push([env.id, env.name]);
+  select.replaceChildren(...options.map(([value, label]) => new Option(label, value)));
+  select.value = env?.id ?? "";
+}
+
+/** Opciones de color, con el nombre traducido. */
+function environmentColorOptions(selected) {
+  return ENVIRONMENT_COLORS.map((color) =>
+    `<option value="${color}"${color === selected ? " selected" : ""}>${escHtml(t(`environments.color_${color}`))}</option>`).join("");
+}
+
+// ── «+» del formulario de conexión ──
+
+function updateEnvironmentQuickPreview() {
+  const name = normalizeEnvironmentName(document.getElementById("env-new-name").value);
+  paintEnvBadge(document.getElementById("env-new-preview"), name
+    ? { name, color: document.getElementById("env-new-color").value, critical: false }
+    : null);
+}
+
+function setEnvironmentQuickError(message) {
+  const el = document.getElementById("env-new-error");
+  el.textContent = message;
+  el.classList.toggle("hidden", !message);
+  document.getElementById("env-new-name").setAttribute("aria-invalid", String(!!message));
+}
+
+function openEnvironmentQuickAdd() {
+  document.getElementById("env-new-name").value = "";
+  document.getElementById("env-new-critical").checked = false;
+  document.getElementById("env-new-color").innerHTML = environmentColorOptions(suggestEnvironmentColor(getEnvironments()));
+  setEnvironmentQuickError("");
+  updateEnvironmentQuickPreview();
+  document.getElementById("env-quick-add").classList.remove("hidden");
+  document.getElementById("btn-env-add").setAttribute("aria-expanded", "true");
+  document.getElementById("env-new-name").focus({ preventScroll: true });
+  document.getElementById("env-quick-add").scrollIntoView({ block: "nearest" });
+}
+
+function closeEnvironmentQuickAdd({ focus = false } = {}) {
+  document.getElementById("env-quick-add")?.classList.add("hidden");
+  const btn = document.getElementById("btn-env-add");
+  btn?.setAttribute("aria-expanded", "false");
+  if (focus) btn?.focus();
+}
+
+/** Crea el entorno en el momento (no espera a guardar la conexión) y lo deja elegido. */
+function saveEnvironmentQuickAdd() {
+  const res = addEnvironment(getEnvironments(), {
+    name: document.getElementById("env-new-name").value,
+    color: document.getElementById("env-new-color").value,
+    critical: document.getElementById("env-new-critical").checked,
+  });
+  if ("error" in res) {
+    setEnvironmentQuickError(t(`environments.error_${res.error}`, { max: MAX_ENVIRONMENTS }));
+    document.getElementById("env-new-name").focus();
+    return;
+  }
+  prefs.environments = res.list;
+  prefs._prefsUpdatedAt = new Date().toISOString();
+  savePrefs();
+  fillEnvironmentSelect(document.getElementById("f-environment"), res.env.id);
+  closeEnvironmentQuickAdd({ focus: true });
+  // Una conexión que ya llevaba ese id (de otro equipo) deja de verse en gris.
+  renderConnectionList();
+  refreshOpenEnvBadges();
+  scheduleProfileAutoSync();
+}
+
+function initEnvironmentQuickAdd() {
+  document.getElementById("btn-env-add")?.addEventListener("click", () => {
+    if (document.getElementById("env-quick-add").classList.contains("hidden")) openEnvironmentQuickAdd();
+    else closeEnvironmentQuickAdd();
+  });
+  document.getElementById("btn-env-new-save")?.addEventListener("click", saveEnvironmentQuickAdd);
+  document.getElementById("btn-env-new-cancel")?.addEventListener("click", () => closeEnvironmentQuickAdd({ focus: true }));
+  document.getElementById("env-new-name")?.addEventListener("input", () => {
+    setEnvironmentQuickError("");
+    updateEnvironmentQuickPreview();
+  });
+  document.getElementById("env-new-color")?.addEventListener("change", updateEnvironmentQuickPreview);
+  document.getElementById("env-quick-add")?.addEventListener("keydown", (e) => {
+    // Intro crea el entorno en vez de guardar la conexión a medias, y Escape
+    // cierra solo este recuadro, no el formulario.
+    if (e.key === "Enter" && e.target.id === "env-new-name") {
+      e.preventDefault();
+      saveEnvironmentQuickAdd();
+    } else if (e.key === "Escape" && !e.defaultPrevented) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeEnvironmentQuickAdd({ focus: true });
+    }
+  });
+}
+
+// ── Editor de Preferencias → Seguridad ──
+// Todo vive en el formulario hasta Guardar, también el traslado de las
+// conexiones de un entorno borrado.
+
+function openEnvironmentsEditor() {
+  environmentEditorRows = environmentRows(getEnvironments());
+  renderEnvironmentsEditor();
+}
+
+function renderEnvironmentsEditor() {
+  const body = document.getElementById("environments-body");
+  if (!body) return;
+  body.querySelectorAll("select").forEach((sel) => sel._destroyEnhanced?.());
+  const live = environmentEditorRows.filter((row) => !row.removed);
+  body.innerHTML = environmentEditorRows.map((row) => {
+    const key = escHtml(row.key);
+    if (row.removed) {
+      const targets = live.filter((r) => normalizeEnvironmentName(r.name) || r.previousName);
+      const label = t("environments.move_to", { name: row.previousName, n: environmentUsage(profiles, row.id) });
+      return `<tr class="env-row-removed" data-env-key="${key}"><td colspan="5"><div class="env-removed">
+        <span>${escHtml(label)}</span>
+        <select class="env-move" aria-label="${escHtml(label)}">
+          <option value="">${escHtml(t("modal_conn.environment_none"))}</option>
+          ${targets.map((r) => `<option value="${escHtml(r.key)}"${r.key === row.moveTo ? " selected" : ""}>${escHtml(normalizeEnvironmentName(r.name) || r.previousName)}</option>`).join("")}
+        </select>
+        <button type="button" class="btn-secondary env-undo">${escHtml(t("trash.undo"))}</button>
+      </div></td></tr>`;
+    }
+    const at = live.indexOf(row);
+    const name = row.name || row.previousName;
+    const button = (cls, icon, text, disabled = false) =>
+      `<button type="button" class="btn-icon-sm ${cls}" title="${escHtml(text)}" aria-label="${escHtml(`${text}: ${name}`)}"${disabled ? " disabled" : ""}><svg class="icon-x-svg" aria-hidden="true"><use href="#${icon}"/></svg></button>`;
+    return `<tr data-env-key="${key}">
+      <td><span class="env-badge env-c-${row.color}" aria-hidden="true">${escHtml(normalizeEnvironmentName(name))}</span></td>
+      <td><input type="text" class="hl-pattern env-name" value="${escHtml(row.name)}" maxlength="${MAX_ENVIRONMENT_NAME}" placeholder="${escHtml(row.previousName)}" aria-label="${escHtml(t("environments.col_name"))}" spellcheck="false" autocomplete="off" /></td>
+      <td><select class="env-color" aria-label="${escHtml(`${t("environments.col_color")}: ${name}`)}">${environmentColorOptions(row.color)}</select></td>
+      <td><input type="checkbox" class="env-critical-toggle"${row.critical ? " checked" : ""} aria-label="${escHtml(`${t("environments.critical")}: ${name}`)}" /></td>
+      <td><div class="env-row-actions">
+        ${button("env-up", "ci-arrow-up", t("environments.move_up"), at === 0)}
+        ${button("env-down", "ci-arrow-down", t("environments.move_down"), at === live.length - 1)}
+        ${button("danger env-delete", "ci-x", t("ctx.delete"))}
+      </div></td>
+    </tr>`;
+  }).join("");
+  if (!prefs.nativeSelects) body.querySelectorAll("select").forEach(enhanceSelect);
+  markDuplicatedEnvironments();
+  const add = document.getElementById("btn-environment-add");
+  if (add) add.disabled = live.length >= MAX_ENVIRONMENTS;
+}
+
+function markDuplicatedEnvironments() {
+  const bad = duplicatedRowKeys(environmentEditorRows);
+  document.querySelectorAll("#environments-body tr[data-env-key] .env-name").forEach((input) => {
+    const dup = bad.has(input.closest("tr").dataset.envKey);
+    input.classList.toggle("input-invalid", dup);
+    input.setAttribute("aria-invalid", String(dup));
+    input.title = dup ? t("environments.error_duplicate") : "";
+  });
+}
+
+function environmentRowOf(el) {
+  const key = el.closest("tr[data-env-key]")?.dataset.envKey;
+  return environmentEditorRows.find((row) => row.key === key) ?? null;
+}
+
+function focusEnvironmentRow(key, selector) {
+  const tr = [...document.querySelectorAll("#environments-body tr[data-env-key]")].find((el) => el.dataset.envKey === key);
+  const el = tr?.querySelector(`${selector}:not(:disabled)`) ?? tr?.querySelector("input, button:not(:disabled)");
+  (el ?? document.getElementById("btn-environment-add"))?.focus();
+}
+
+/** Intercambia la fila con su vecina visible (las borradas no cuentan). */
+function moveEnvironmentRow(row, delta) {
+  const rows = environmentEditorRows;
+  const from = rows.indexOf(row);
+  let to = from + delta;
+  while (rows[to]?.removed) to += delta;
+  if (!rows[to]) return;
+  [rows[from], rows[to]] = [rows[to], rows[from]];
+  renderEnvironmentsEditor();
+  focusEnvironmentRow(row.key, delta < 0 ? ".env-up" : ".env-down");
+}
+
+function initEnvironmentsEditor() {
+  document.getElementById("btn-environment-add")?.addEventListener("click", () => {
+    const key = `new:${++environmentEditorSeq}`;
+    environmentEditorRows.push({
+      key, id: null, name: "", previousName: "",
+      color: suggestEnvironmentColor(environmentEditorRows.filter((row) => !row.removed)),
+      critical: false, removed: false, moveTo: "",
+    });
+    renderEnvironmentsEditor();
+    focusEnvironmentRow(key, ".env-name");
+  });
+  const body = document.getElementById("environments-body");
+  body?.addEventListener("input", (e) => {
+    const row = environmentRowOf(e.target);
+    if (!row || !e.target.classList.contains("env-name")) return;
+    row.name = e.target.value;
+    const badge = e.target.closest("tr").querySelector(".env-badge");
+    badge.textContent = normalizeEnvironmentName(row.name) || row.previousName;
+    markDuplicatedEnvironments();
+  });
+  body?.addEventListener("change", (e) => {
+    const row = environmentRowOf(e.target);
+    if (!row) return;
+    if (e.target.classList.contains("env-color")) {
+      row.color = e.target.value;
+      e.target.closest("tr").querySelector(".env-badge").className = `env-badge env-c-${row.color}`;
+    } else if (e.target.classList.contains("env-critical-toggle")) row.critical = e.target.checked;
+    else if (e.target.classList.contains("env-move")) row.moveTo = e.target.value;
+    // Un nombre nuevo cambia lo que ofrecen los selectores de traslado.
+    else if (e.target.classList.contains("env-name") && environmentEditorRows.some((r) => r.removed)) renderEnvironmentsEditor();
+  });
+  body?.addEventListener("click", (e) => {
+    const row = environmentRowOf(e.target);
+    const btn = e.target.closest("button");
+    if (!row || !btn) return;
+    if (btn.classList.contains("env-up")) moveEnvironmentRow(row, -1);
+    else if (btn.classList.contains("env-down")) moveEnvironmentRow(row, 1);
+    else if (btn.classList.contains("env-undo")) {
+      row.removed = false;
+      renderEnvironmentsEditor();
+      focusEnvironmentRow(row.key, ".env-name");
+    } else if (btn.classList.contains("env-delete")) {
+      // Con conexiones dentro, la fila pregunta a dónde van; sin ellas, se quita.
+      if (row.id && environmentUsage(profiles, row.id)) {
+        row.removed = true;
+        renderEnvironmentsEditor();
+        focusEnvironmentRow(row.key, ".env-undo");
+      } else {
+        environmentEditorRows = environmentEditorRows.filter((r) => r !== row);
+        renderEnvironmentsEditor();
+        document.getElementById("btn-environment-add")?.focus();
+      }
+    }
+  });
+}
+
+/** Cambia de entorno las conexiones de los que se acaban de borrar. */
+async function applyEnvironmentMoves(moves) {
+  const moved = moveProfileEnvironments(profiles, moves, new Date().toISOString());
+  if (!moved.length) return;
+  try {
+    await invoke("save_profiles", { profiles: moved });
+  } catch (err) {
+    toast(t("bulk_edit.save_error", { err }), "error");
+    return;
+  }
+  const byId = new Map(moved.map((p) => [p.id, p]));
+  profiles = profiles.map((p) => byId.get(p.id) ?? p);
+  renderConnectionList();
+  renderDashboard();
+  refreshOpenEnvBadges();
+  scheduleProfileAutoSync();
+}
+
 /* ─── Editor de patrones propios de la selección rápida ─── */
 // Mismo editor que el resaltado por regex: una fila por patrón. Uno inválido
 // o demasiado largo se marca y se ignora al usar la selección; no rompe nada.
@@ -17964,10 +18325,7 @@ function updateStatusBar() {
   if (userHostEl) userHostEl.textContent = userHost;
   const envEl = document.getElementById("status-env");
   if (envEl) {
-    const env = String(profile.environment || "").toLowerCase();
-    const valid = PROFILE_ENVIRONMENTS.includes(env);
-    envEl.className = valid ? `env-badge env-${env}` : "env-badge hidden";
-    envEl.textContent = valid ? env.toUpperCase() : "";
+    paintEnvBadge(envEl, resolveEnvironment(getEnvironments(), profile.environment));
   }
 
   renderStatusRoute(s);
@@ -18783,7 +19141,7 @@ function createTerminalTab(sessionId, profile, initialStatus, opts = {}) {
     private: isPrivate,
     // Solo lectura desde el primer byte si lo pide el perfil («Abrir en solo
     // lectura») o la preferencia de las conexiones PROD.
-    readOnly: opensReadOnly(profile, prefs),
+    readOnly: opensReadOnly(profile, prefs, getEnvironments()),
     // Marcas de tiempo por línea: apagadas no registran nada en el terminal.
     // La preferencia decide cómo nace la sesión; después manda su conmutador.
     lineStamps: attachLineStamps(terminal),
@@ -20730,6 +21088,9 @@ function populateBulkEditOptions() {
   const targets = bulkEditTargets();
   const targetIds = new Set(bulkEditTargetIds);
 
+  const environment = document.getElementById("bulk-environment");
+  if (environment) fillEnvironmentSelect(environment, null);
+
   const bastion = document.getElementById("bulk-bastion");
   if (bastion) {
     for (const opt of [...bastion.options]) if (opt.value.startsWith("profile:")) opt.remove();
@@ -20894,6 +21255,7 @@ async function applyBulkEditFromModal() {
   }
   renderConnectionList();
   renderDashboard();
+  refreshOpenEnvBadges();
   scheduleProfileAutoSync();
   closeBulkEditModal();
   toast(t("bulk_edit.applied", { fields: result.summary.fields, n: result.changed }), "success", 8000, {
@@ -31518,6 +31880,9 @@ function bindUIEvents() {
       }
     });
 
+  initEnvironmentsEditor();
+  initEnvironmentQuickAdd();
+
   // Editor de patrones de la selección rápida: lo añadido o borrado vive en
   // el formulario hasta Guardar (no toca `prefs` antes de tiempo).
   document.getElementById("btn-quick-select-add")
@@ -34677,19 +35042,6 @@ const NOTE_ICON_SVG = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidd
 // glifos ⇅ / ⇄ / ✕ para mantener grosor y tamaño coherentes con el resto del chrome.
 const TAB_SFTP_ICON_SVG = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13V3M5 3L3 5M5 3l2 2"/><path d="M11 3v10M11 13l2-2M11 13l-2-2"/></svg>`;
 const TAB_TUNNELS_ICON_SVG = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H3M3 5l2-2M3 5l2 2"/><path d="M3 11h10M13 11l-2-2M13 11l-2 2"/></svg>`;
-/** Entornos con badge de identidad visual. El texto transmite el entorno. */
-const PROFILE_ENVIRONMENTS = ["prod", "stage", "dev"];
-
-/**
- * HTML del badge de entorno de un perfil (cadena vacía si no tiene entorno).
- * @param {any} profile
- */
-function envBadgeHtml(profile) {
-  const env = String(profile?.environment || "").toLowerCase();
-  if (!PROFILE_ENVIRONMENTS.includes(env)) return "";
-  return `<span class="env-badge env-${env}">${env.toUpperCase()}</span>`;
-}
-
 const TAB_CLOSE_ICON_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
 
 // Iconos monocromo de los backends de sincronización (tarjetas de Preferencias

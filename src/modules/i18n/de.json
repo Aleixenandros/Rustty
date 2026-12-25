@@ -1104,7 +1104,9 @@
     "test_port_ok": "{proto}-Port erreichbar ({ms} ms)",
     "test_ok_activity": "{proto}-Test OK: {name}",
     "test_failed_activity": "Test fehlgeschlagen: {name}",
-    "title_duplicate": "Verbindung duplizieren"
+    "title_duplicate": "Verbindung duplizieren",
+    "section_access": "Zugang",
+    "section_organize": "Organisation und Optionen"
   },
   "modal_credential": {
     "close": "Schließen",
@@ -1595,8 +1597,8 @@
     "host_key_change_prompt_hint": "Ändert sich der Schlüssel eines bekannten Servers (das klassische Zeichen eines Man-in-the-Middle, aber auch einer Neuinstallation), wird eine Warnung mit beiden Fingerabdrücken angezeigt: Akzeptieren ersetzt den alten Eintrag und die Verbindung läuft weiter; Ablehnen ändert nichts. Wenn deaktiviert, wird die Änderung immer abgelehnt und known_hosts muss von Hand bearbeitet werden.",
     "strict_ftps_cert": "FTPS-Zertifikat bei der ersten Verbindung bestätigen",
     "strict_ftps_cert_hint": "FTPS-Server mit selbstsigniertem Zertifikat (ein NAS, ein internes Gerät) werden per Fingerabdruck akzeptiert wie SSH-Schlüssel: beim ersten Mal wird der Zertifikat-Fingerabdruck angezeigt und um Bestätigung gebeten; danach wird ein Zertifikatwechsel abgelehnt. Wenn du das deaktivierst, wird der erste Fingerabdruck automatisch gemerkt.",
-    "read_only_prod": "PROD-Verbindungen schreibgeschützt öffnen",
-    "read_only_prod_hint": "Sitzungen von als PROD markierten Verbindungen öffnen sich, ohne Tastatur, Einfügen oder Broadcast anzunehmen. Entsperren kannst du sie im Tab-Menü, über das Schloss in der Statusleiste oder mit dem Hinweis, der beim Tippen erscheint.",
+    "read_only_prod": "Produktionsverbindungen schreibgeschützt öffnen",
+    "read_only_prod_hint": "Sitzungen in Umgebungen mit „Als Produktion behandeln“ öffnen sich, ohne Tastatur, Einfügen oder Broadcast anzunehmen. Entsperren kannst du sie im Tab-Menü, über das Schloss in der Statusleiste oder mit dem Hinweis, der beim Tippen erscheint.",
     "broadcast_ask_title": "Passwort im Broadcast einfügen",
     "broadcast_ask_message": "Der Broadcast-Modus ist in {n} Bereichen aktiv. Wo möchten Sie das Passwort einfügen?"
   },
@@ -2919,5 +2921,30 @@
     "sec_secret": "Passwörter",
     "confirm_title": "Diese Version wiederherstellen",
     "confirm_message": "Wird durch diese Version ersetzt: {sections}. Dein zuletzt synchronisierter Stand bleibt als weitere Version in dieser Liste, sobald die Änderung hochgeladen ist."
+  },
+  "environments": {
+    "title": "Umgebungen",
+    "hint": "Badges, die auf einen Blick zeigen, wo du bist: auf Tab, Seitenleiste, Dashboard und Statusleiste. Jede Verbindung wählt ihre Umgebung im Formular.",
+    "col_preview": "Badge",
+    "col_name": "Name",
+    "col_color": "Farbe",
+    "critical": "Als Produktion behandeln",
+    "critical_hint": "Warnstreifen in der Statusleiste und, wenn du es unter Einstellungen → Sicherheit einschaltest, schreibgeschütztes Öffnen.",
+    "add": "Umgebung hinzufügen",
+    "name_ph": "QA, PRE, UAT…",
+    "move_up": "Nach oben",
+    "move_down": "Nach unten",
+    "move_to": "{name} wird gelöscht. Verbindungen ({n}) verschieben nach:",
+    "error_empty": "Gib einen Namen ein.",
+    "error_duplicate": "Es gibt bereits eine Umgebung mit diesem Namen.",
+    "error_full": "Mehr als {max} Umgebungen sind nicht möglich.",
+    "color_red": "Rot",
+    "color_peach": "Orange",
+    "color_yellow": "Gelb",
+    "color_green": "Grün",
+    "color_teal": "Türkis",
+    "color_blue": "Blau",
+    "color_mauve": "Violett",
+    "color_pink": "Rosa"
   }
 }

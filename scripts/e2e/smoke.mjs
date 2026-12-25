@@ -95,6 +95,7 @@ import { checkQuickSelect } from "./quick-select.mjs";
 import { checkTranscript } from "./transcript.mjs";
 import { checkJump } from "./jump.mjs";
 import { checkBulkEdit } from "./bulk-edit.mjs";
+import { checkEnvironments } from "./environments.mjs";
 import { checkDesign } from "./design.mjs";
 import { checkNotesAndText } from "./notes.mjs";
 import { checkActivityCenter } from "./activity.mjs";
@@ -668,6 +669,7 @@ async function main() {
     await checkTranscript(app, check);
     await checkJump(app, check, artifactsDir);
     await checkBulkEdit(app, check);
+    await checkEnvironments(app, check, artifactsDir ? (name) => app.screenshot(path.join(artifactsDir, `${name}.png`)) : null);
     await checkDesign(app, check, {
       shot: artifactsDir ? (name) => app.screenshot(path.join(artifactsDir, `${name}.png`)) : null,
     });

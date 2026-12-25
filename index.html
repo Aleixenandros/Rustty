@@ -1043,29 +1043,6 @@
             <input id="f-name" type="text" data-i18n-placeholder="modal_conn.name_ph" placeholder="Mi servidor" required />
           </div>
 
-          <div class="form-row" data-modal-pane="general">
-            <label for="f-environment" data-i18n="modal_conn.environment">Entorno</label>
-            <select id="f-environment">
-              <option value="" data-i18n="modal_conn.environment_none">Sin entorno</option>
-              <option value="prod" translate="no">PROD</option>
-              <option value="stage" translate="no">STAGE</option>
-              <option value="dev" translate="no">DEV</option>
-            </select>
-            <p class="form-hint" data-i18n="modal_conn.environment_hint">
-              Muestra un badge del entorno en la pestaña, la barra lateral, el dashboard y la barra de estado, para distinguir producción de un vistazo.
-            </p>
-          </div>
-
-          <div class="form-row" id="field-open-read-only" data-modal-pane="general">
-            <label class="checkbox-label">
-              <input id="f-open-read-only" type="checkbox" />
-              <span data-i18n="modal_conn.open_read_only">Abrir en solo lectura</span>
-            </label>
-            <p class="form-hint" data-i18n="modal_conn.open_read_only_hint">
-              Las sesiones de esta conexión se abren sin aceptar teclado, pegado ni broadcast, para vigilar un log o un proceso largo sin riesgo. Se desbloquean desde el menú de la pestaña.
-            </p>
-          </div>
-
           <div class="form-row form-row-split" data-modal-pane="general">
             <div class="form-group">
               <label for="f-host" data-i18n="modal_conn.host">Host / IP</label>
@@ -1084,79 +1061,36 @@
             <input id="f-domain" type="text" data-i18n-placeholder="modal_conn.domain_ph" placeholder="WORKGROUP" />
           </div>
 
-          <!-- Cómo abre la ventana el cliente RDP. Vacío = preferencia global. -->
-          <div class="form-row hidden" id="field-rdp-display" data-modal-pane="general">
-            <label for="f-rdp-display" data-i18n="modal_conn.rdp_display">Ventana del escritorio remoto</label>
-            <select id="f-rdp-display">
-              <option value="" data-i18n="modal_conn.rdp_display_inherit">Usar la preferencia global</option>
-              <option value="window" data-i18n="rdp_display.window">Ventana redimensionable</option>
-              <option value="fullscreen" data-i18n="rdp_display.fullscreen">Pantalla completa</option>
-              <option value="workarea" data-i18n="rdp_display.workarea">Área de trabajo</option>
-              <option value="fixed" data-i18n="rdp_display.fixed">Tamaño fijo (servidores antiguos)</option>
-            </select>
-            <p class="form-hint" data-i18n="modal_conn.rdp_display_hint">La ventana redimensionable y la pantalla completa necesitan Windows 8 / Server 2012 o superior.</p>
-          </div>
-
-          <!-- Selector de perfil contenedor (workspace). Solo visible si hay >1. -->
-          <div class="form-row hidden" id="field-workspace" data-modal-pane="general">
-            <label for="f-workspace" data-i18n="modal_conn.workspace">Perfil</label>
-            <select id="f-workspace"></select>
-          </div>
-
-          <!-- Selector de carpeta: árbol navegable (reemplaza al campo "Grupo") -->
-          <div class="form-row" data-modal-pane="general">
-            <label><span data-i18n="modal_conn.folder">Carpeta</span> <span class="optional" data-i18n="modal_conn.optional">(opcional)</span></label>
-            <div class="folder-picker-row">
-              <div class="folder-tree-picker" id="f-folder-picker" data-mode="select" data-value="">
-                <button type="button" class="folder-tree-trigger" id="f-folder-trigger"
-                        aria-haspopup="tree" aria-expanded="false">
-                  <svg class="folder-tree-trigger-icon" aria-hidden="true"><use href="#ci-folder"/></svg>
-                  <span class="folder-tree-trigger-label" id="f-folder-label" data-i18n="modal_conn.folder_none">Sin carpeta (raíz)</span>
-                  <span class="folder-tree-trigger-caret" aria-hidden="true"><svg class="ctx-icon-svg ui-chevron ui-chevron--down" aria-hidden="true"><use href="#ci-chevron"/></svg></span>
-                </button>
-                <div class="folder-tree-popover hidden" id="f-folder-popover" role="dialog"
-                     data-i18n-aria-label="modal_conn.folder_pick" aria-label="Seleccionar carpeta">
-                  <input type="text" class="folder-tree-search" id="f-folder-search" autocomplete="off"
-                         data-i18n-placeholder="modal_conn.folder_search_ph" placeholder="Buscar carpeta…" />
-                  <div class="folder-tree-list" id="f-folder-tree" role="tree"></div>
-                  <div class="folder-tree-footer">
-                    <button type="button" class="folder-tree-newbtn" id="f-folder-newbtn">
-                      <span aria-hidden="true">+</span>&nbsp;<span data-i18n="modal_conn.folder_new_short">Nueva carpeta…</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <input id="f-folder-input" type="text" class="hidden"
-                     data-i18n-placeholder="modal_conn.folder_ph" placeholder="ej: Producción/Web" />
+          <!-- Acceso: primero cómo se entra y de dónde sale la contraseña; después,
+               solo los campos que pide esa elección. -->
+          <h3 class="form-section-title" data-modal-pane="general" data-i18n="modal_conn.section_access">Acceso</h3>
+          <div class="form-row form-row-split" id="field-access" data-modal-pane="general">
+            <div class="form-group" id="field-auth-type">
+              <label for="f-auth-type" data-i18n="modal_conn.auth">Autenticación</label>
+              <select id="f-auth-type">
+                <option value="password" data-i18n="modal_conn.auth_password">Contraseña</option>
+                <option value="public_key" data-i18n="modal_conn.auth_publickey">Clave pública / privada</option>
+                <option value="agent" data-i18n="modal_conn.auth_agent">Agente SSH</option>
+                <option value="keyboard_interactive" data-i18n="modal_conn.auth_keyboard_interactive">Interactiva (código de verificación)</option>
+              </select>
             </div>
-          </div>
-
-          <div class="form-row" data-modal-pane="notes">
-            <label><span data-i18n="modal_conn.notes">Notas</span> <span class="optional">(Markdown)</span></label>
-            <p class="form-hint" data-i18n="notes.modal_hint">Nota Markdown del perfil, guardada como archivo `.md` y sincronizable. Evita guardar secretos.</p>
-            <div id="modal-note-preview" class="note-modal-preview markdown-body" hidden></div>
-            <div class="note-modal-actions">
-              <button type="button" class="btn-secondary" id="modal-note-edit-btn" data-i18n="notes.open_editor">Abrir editor de notas…</button>
+            <div class="form-group auth-field" id="field-password-source">
+              <label for="f-password-source" data-i18n="modal_conn.password_source">Origen de la contraseña</label>
+              <select id="f-password-source">
+                <option value="own" data-i18n="modal_conn.password_source_own">Propia del perfil</option>
+                <option value="master" data-i18n="modal_conn.password_source_master">Credencial maestra</option>
+                <option value="keepass" data-i18n="modal_conn.password_source_keepass">KeePass</option>
+              </select>
+              <!-- Checkbox histórico: oculto y sincronizado con el selector para
+                   reutilizar toda la lógica KeePass existente que lo consulta. -->
+              <input id="f-use-keepass" type="checkbox" hidden />
             </div>
-            <p class="form-hint warn" id="modal-note-save-first" data-i18n="notes.save_first" hidden>Guarda la conexión antes de añadir una nota.</p>
-            <!-- Campo inline histórico (semilla de migración). Oculto: el .md es la fuente de verdad. -->
-            <textarea id="f-notes" hidden></textarea>
-          </div>
-
-          <div class="form-row" id="field-auth-type" data-modal-pane="general">
-            <label for="f-auth-type" data-i18n="modal_conn.auth">Autenticación</label>
-            <select id="f-auth-type">
-              <option value="password" data-i18n="modal_conn.auth_password">Contraseña</option>
-              <option value="public_key" data-i18n="modal_conn.auth_publickey">Clave pública / privada</option>
-              <option value="agent" data-i18n="modal_conn.auth_agent">Agente SSH</option>
-              <option value="keyboard_interactive" data-i18n="modal_conn.auth_keyboard_interactive">Interactiva (código de verificación)</option>
-            </select>
           </div>
 
           <div class="form-row form-row-split" data-modal-pane="general">
             <div class="form-group">
               <label for="f-user" data-i18n="modal_conn.user">Usuario</label>
-              <input id="f-user" type="text" data-i18n-placeholder="modal_conn.user_ph" placeholder="Administrador" required />
+              <input id="f-user" type="text" required />
             </div>
             <div class="form-group auth-field" id="field-password">
               <label for="f-password" data-i18n="modal_conn.password">Contraseña</label>
@@ -1174,21 +1108,6 @@
                 ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
               </div>
             </div>
-          </div>
-
-          <div class="form-row auth-field" id="field-password-source" data-modal-pane="general">
-            <label for="f-password-source" data-i18n="modal_conn.password_source">Origen de la contraseña</label>
-            <select id="f-password-source">
-              <option value="own" data-i18n="modal_conn.password_source_own">Propia del perfil</option>
-              <option value="master" data-i18n="modal_conn.password_source_master">Credencial maestra</option>
-              <option value="keepass" data-i18n="modal_conn.password_source_keepass">KeePass</option>
-            </select>
-            <!-- Checkbox histórico: oculto y sincronizado con el selector para
-                 reutilizar toda la lógica KeePass existente que lo consulta. -->
-            <input id="f-use-keepass" type="checkbox" hidden />
-            <p class="form-hint warn" id="keepass-hint-locked" data-i18n="modal_conn.keepass_locked" style="display:none;">
-              La base KeePass está bloqueada. Desbloquéala en Preferencias.
-            </p>
           </div>
 
           <div class="form-row auth-field hidden" id="field-master-cred" data-modal-pane="general">
@@ -1234,6 +1153,9 @@
                 data-i18n-aria-label="modal_conn.keepass_list_label"
               ></div>
             </div>
+            <p class="form-hint warn" id="keepass-hint-locked" data-i18n="modal_conn.keepass_locked" style="display:none;">
+              La base KeePass está bloqueada. Desbloquéala en Preferencias.
+            </p>
             <p class="form-hint keepass-entry-status hidden" id="keepass-entry-status"></p>
           </div>
 
@@ -1284,6 +1206,105 @@
             <button type="button" class="btn-secondary" id="btn-add-extra-cred">
               <span class="ctx-icon"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-plus"/></svg></span><span data-i18n="modal_conn.add_user">Añadir otro usuario</span>
             </button>
+          </div>
+
+          <h3 class="form-section-title" data-modal-pane="general" data-i18n="modal_conn.section_organize">Organización y opciones</h3>
+          <!-- Selector de perfil contenedor (workspace). Solo visible si hay >1. -->
+          <div class="form-row hidden" id="field-workspace" data-modal-pane="general">
+            <label for="f-workspace" data-i18n="modal_conn.workspace">Perfil</label>
+            <select id="f-workspace"></select>
+          </div>
+
+          <!-- Selector de carpeta: árbol navegable (reemplaza al campo "Grupo") -->
+          <div class="form-row" data-modal-pane="general">
+            <label><span data-i18n="modal_conn.folder">Carpeta</span> <span class="optional" data-i18n="modal_conn.optional">(opcional)</span></label>
+            <div class="folder-picker-row">
+              <div class="folder-tree-picker" id="f-folder-picker" data-mode="select" data-value="">
+                <button type="button" class="folder-tree-trigger" id="f-folder-trigger"
+                        aria-haspopup="tree" aria-expanded="false">
+                  <svg class="folder-tree-trigger-icon" aria-hidden="true"><use href="#ci-folder"/></svg>
+                  <span class="folder-tree-trigger-label" id="f-folder-label" data-i18n="modal_conn.folder_none">Sin carpeta (raíz)</span>
+                  <span class="folder-tree-trigger-caret" aria-hidden="true"><svg class="ctx-icon-svg ui-chevron ui-chevron--down" aria-hidden="true"><use href="#ci-chevron"/></svg></span>
+                </button>
+                <div class="folder-tree-popover hidden" id="f-folder-popover" role="dialog"
+                     data-i18n-aria-label="modal_conn.folder_pick" aria-label="Seleccionar carpeta">
+                  <input type="text" class="folder-tree-search" id="f-folder-search" autocomplete="off"
+                         data-i18n-placeholder="modal_conn.folder_search_ph" placeholder="Buscar carpeta…" />
+                  <div class="folder-tree-list" id="f-folder-tree" role="tree"></div>
+                  <div class="folder-tree-footer">
+                    <button type="button" class="folder-tree-newbtn" id="f-folder-newbtn">
+                      <span aria-hidden="true">+</span>&nbsp;<span data-i18n="modal_conn.folder_new_short">Nueva carpeta…</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <input id="f-folder-input" type="text" class="hidden"
+                     data-i18n-placeholder="modal_conn.folder_ph" placeholder="ej: Producción/Web" />
+            </div>
+          </div>
+
+          <div class="form-row" data-modal-pane="general">
+            <label for="f-environment" data-i18n="modal_conn.environment">Entorno</label>
+            <div class="env-picker">
+              <select id="f-environment"></select>
+              <button type="button" class="btn-icon env-picker-add" id="btn-env-add" aria-expanded="false" aria-controls="env-quick-add"
+                      data-i18n-title="environments.add" data-i18n-aria-label="environments.add" title="Añadir entorno" aria-label="Añadir entorno"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-plus"/></svg></button>
+            </div>
+            <div class="env-quick-add hidden" id="env-quick-add" role="group" data-i18n-aria-label="environments.add" aria-label="Añadir entorno">
+              <div class="env-quick-add-fields">
+                <input id="env-new-name" type="text" maxlength="12" autocomplete="off" spellcheck="false" aria-describedby="env-new-error" data-i18n-aria-label="environments.col_name" aria-label="Nombre" data-i18n-placeholder="environments.name_ph" placeholder="QA, PRE, UAT…" />
+                <select id="env-new-color" data-i18n-aria-label="environments.col_color" aria-label="Color"></select>
+                <span id="env-new-preview" class="env-badge" aria-hidden="true"></span>
+              </div>
+              <p class="form-error hidden" id="env-new-error" role="alert"></p>
+              <label class="checkbox-label">
+                <input id="env-new-critical" type="checkbox" />
+                <span data-i18n="environments.critical">Tratar como producción</span>
+              </label>
+              <p class="form-hint" data-i18n="environments.critical_hint">Franja de aviso en la barra de estado y, si lo activas en Preferencias → Seguridad, apertura en solo lectura.</p>
+              <div class="env-quick-add-actions">
+                <button type="button" class="btn-secondary" id="btn-env-new-cancel" data-i18n="modal_conn.cancel">Cancelar</button>
+                <button type="button" class="btn-primary" id="btn-env-new-save" data-i18n="environments.add">Añadir entorno</button>
+              </div>
+            </div>
+            <p class="form-hint" data-i18n="modal_conn.environment_hint">
+              Muestra un badge del entorno en la pestaña, la barra lateral, el dashboard y la barra de estado, para distinguir producción de un vistazo.
+            </p>
+          </div>
+
+          <div class="form-row" id="field-open-read-only" data-modal-pane="general">
+            <label class="checkbox-label">
+              <input id="f-open-read-only" type="checkbox" />
+              <span data-i18n="modal_conn.open_read_only">Abrir en solo lectura</span>
+            </label>
+            <p class="form-hint" data-i18n="modal_conn.open_read_only_hint">
+              Las sesiones de esta conexión se abren sin aceptar teclado, pegado ni broadcast, para vigilar un log o un proceso largo sin riesgo. Se desbloquean desde el menú de la pestaña.
+            </p>
+          </div>
+
+          <!-- Cómo abre la ventana el cliente RDP. Vacío = preferencia global. -->
+          <div class="form-row hidden" id="field-rdp-display" data-modal-pane="general">
+            <label for="f-rdp-display" data-i18n="modal_conn.rdp_display">Ventana del escritorio remoto</label>
+            <select id="f-rdp-display">
+              <option value="" data-i18n="modal_conn.rdp_display_inherit">Usar la preferencia global</option>
+              <option value="window" data-i18n="rdp_display.window">Ventana redimensionable</option>
+              <option value="fullscreen" data-i18n="rdp_display.fullscreen">Pantalla completa</option>
+              <option value="workarea" data-i18n="rdp_display.workarea">Área de trabajo</option>
+              <option value="fixed" data-i18n="rdp_display.fixed">Tamaño fijo (servidores antiguos)</option>
+            </select>
+            <p class="form-hint" data-i18n="modal_conn.rdp_display_hint">La ventana redimensionable y la pantalla completa necesitan Windows 8 / Server 2012 o superior.</p>
+          </div>
+
+          <div class="form-row" data-modal-pane="notes">
+            <label><span data-i18n="modal_conn.notes">Notas</span> <span class="optional">(Markdown)</span></label>
+            <p class="form-hint" data-i18n="notes.modal_hint">Nota Markdown del perfil, guardada como archivo `.md` y sincronizable. Evita guardar secretos.</p>
+            <div id="modal-note-preview" class="note-modal-preview markdown-body" hidden></div>
+            <div class="note-modal-actions">
+              <button type="button" class="btn-secondary" id="modal-note-edit-btn" data-i18n="notes.open_editor">Abrir editor de notas…</button>
+            </div>
+            <p class="form-hint warn" id="modal-note-save-first" data-i18n="notes.save_first" hidden>Guarda la conexión antes de añadir una nota.</p>
+            <!-- Campo inline histórico (semilla de migración). Oculto: el .md es la fuente de verdad. -->
+            <textarea id="f-notes" hidden></textarea>
           </div>
 
           <!-- Bastión: perfil guardado (con SUS credenciales) o dirección manual
@@ -1763,12 +1784,7 @@
               <span id="bulk-lbl-environment" data-i18n="modal_conn.environment">Entorno</span>
             </label>
             <div class="bulk-control">
-              <select id="bulk-environment" aria-labelledby="bulk-lbl-environment" disabled>
-                <option value="" data-i18n="modal_conn.environment_none">Sin entorno</option>
-                <option value="prod" translate="no">PROD</option>
-                <option value="stage" translate="no">STAGE</option>
-                <option value="dev" translate="no">DEV</option>
-              </select>
+              <select id="bulk-environment" aria-labelledby="bulk-lbl-environment" disabled></select>
             </div>
             <span class="bulk-skip hidden" data-bulk-skip="environment"></span>
           </div>
@@ -3938,18 +3954,37 @@
 
               <div class="settings-row">
                 <label class="checkbox-label">
-                  <input type="checkbox" id="pref-read-only-prod" />
-                  <span data-i18n="prefs_security.read_only_prod">Abrir en solo lectura las conexiones PROD</span>
-                </label>
-                <p class="settings-hint" data-i18n="prefs_security.read_only_prod_hint">Las sesiones de las conexiones marcadas como PROD se abren sin aceptar teclado, pegado ni broadcast. Se desbloquean desde el menú de la pestaña, el candado de la barra inferior o el aviso que aparece al teclear.</p>
-              </div>
-
-              <div class="settings-row">
-                <label class="checkbox-label">
                   <input type="checkbox" id="pref-capture-screen" />
                   <span data-i18n="prefs_terminal.capture_screen">Guardar pantalla para restaurar</span>
                 </label>
                 <p class="settings-hint" data-i18n="prefs_terminal.capture_screen_hint">Guarda en disco la salida de cada sesión SSH (no privada) para «Conectar y restaurar pantalla anterior». Puede contener datos sensibles; no se sincroniza.</p>
+              </div>
+
+              <h3 class="prefs-panel-title" style="margin-top: 1.5rem;" data-i18n="environments.title">Entornos</h3>
+              <p class="prefs-panel-hint" data-i18n="environments.hint">Insignias para distinguir de un vistazo dónde estás: salen en la pestaña, la barra lateral, el inicio y la barra de estado. Cada conexión elige la suya en su formulario.</p>
+
+              <div class="settings-row">
+                <table class="highlight-rules-table env-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="environments.col_preview">Insignia</th>
+                      <th data-i18n="environments.col_name">Nombre</th>
+                      <th data-i18n="environments.col_color">Color</th>
+                      <th data-i18n="environments.critical">Tratar como producción</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="environments-body"></tbody>
+                </table>
+                <button type="button" class="btn-secondary" id="btn-environment-add"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-plus"/></svg><span data-i18n="environments.add">Añadir entorno</span></button>
+              </div>
+
+              <div class="settings-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="pref-read-only-prod" />
+                  <span data-i18n="prefs_security.read_only_prod">Abrir en solo lectura las conexiones de producción</span>
+                </label>
+                <p class="settings-hint" data-i18n="prefs_security.read_only_prod_hint">Las sesiones de los entornos marcados como «Tratar como producción» se abren sin aceptar teclado, pegado ni broadcast. Se desbloquean desde el menú de la pestaña, el candado de la barra inferior o el aviso que aparece al teclear.</p>
               </div>
 
               <h3 class="prefs-panel-title" style="margin-top: 1.5rem;" data-i18n="prefs_known_hosts.title">Claves de host conocidas</h3>

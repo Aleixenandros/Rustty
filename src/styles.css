@@ -1455,28 +1455,71 @@ body:not(.native-scrollbars) #connection-list::-webkit-scrollbar-thumb:hover {
 }
 
 .sidebar-sync-footer {
+  position: relative;
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  padding-right: 8px;
-  border-top: 1px solid var(--border-subtle);
+  margin: 6px 8px;
+  padding-right: 6px;
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  overflow: hidden;
+  transition: border-color var(--motion-fast) var(--motion-ease);
+}
+
+.sidebar-sync-footer:has(.sync-cloud.success) { border-left-color: var(--green); }
+.sidebar-sync-footer:has(.sync-cloud.busy)    { border-left-color: var(--blue); }
+.sidebar-sync-footer:has(.sync-cloud.error)   { border-left-color: var(--red); }
+
+/* Barrido superior animado (estilo S2) mientras la sincronización trabaja. */
+.sidebar-sync-footer:has(.sync-cloud.busy)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38%;
+  height: 2px;
+  background: var(--blue);
+  pointer-events: none;
+  animation: sync-footer-scan 1.4s var(--motion-ease) infinite;
+}
+
+@keyframes sync-footer-scan {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+body.no-pulse .sidebar-sync-footer:has(.sync-cloud.busy)::before,
+body.reduce-motion .sidebar-sync-footer:has(.sync-cloud.busy)::before {
+  animation: none;
+  width: 100%;
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-sync-footer:has(.sync-cloud.busy)::before {
+    animation: none;
+    width: 100%;
+    opacity: 0.55;
+  }
 }
 
 .sidebar-sync-status {
   display: flex;
   align-items: center;
   flex: 1;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
-  min-height: 48px;
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--text);
   text-align: left;
   cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease);
 }
 
 .sidebar-sync-status:hover {
@@ -1484,23 +1527,25 @@ body:not(.native-scrollbars) #connection-list::-webkit-scrollbar-thumb:hover {
 }
 
 /* Estado de la sincronización como en NoteKat: una nube por estado (sprite
-   `#ci-cloud*`) que late con un halo de su color mientras trabaja y, al
-   terminar al día o con error, entra con un destello que se apaga solo. */
+   `#ci-cloud*`) dentro de un badge técnico tintado con su propio color. */
 .sync-cloud {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 14%, transparent);
   color: var(--subtext0);
-  transition: color var(--motion-normal) var(--motion-ease);
+  transition: color var(--motion-normal) var(--motion-ease),
+    background var(--motion-normal) var(--motion-ease);
 }
 .sync-cloud .ctx-icon-svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   vertical-align: 0;
-  stroke-width: 1.3;
+  stroke-width: 1.5;
 }
 .sync-cloud.busy {
   color: var(--blue);
@@ -1543,16 +1588,21 @@ body.reduce-motion .sync-cloud .ctx-icon-svg {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   padding: 0;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+  background: var(--surface-panel);
   color: var(--subtext0);
+  transition: background var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
 }
 
 .sidebar-sync-now:hover:not(:disabled) {
   background: var(--row-hover-bg);
+  border-color: var(--surface2);
   color: var(--text);
 }
 
@@ -1611,11 +1661,11 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 #sidebar-sync-label {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -1629,7 +1679,8 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 
 #sidebar-sync-meta {
   color: var(--subtext0);
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
   white-space: nowrap;
@@ -2253,16 +2304,12 @@ body.window-maximized .win-ctrl .ico-restore { display: block; }
   box-shadow: 0 1px 8px color-mix(in srgb, var(--blue) 45%, transparent);
 }
 
-/* Sesión de un entorno delicado: la línea de la pestaña activa y el filo de
-   la barra de estado toman el color del entorno, una señal periférica que se
-   ve sin mirar la insignia antes de escribir una orden. */
-.tab.active:has(> .env-badge.env-prod)::after {
-  background: var(--red);
-  box-shadow: 0 1px 8px color-mix(in srgb, var(--red) 55%, transparent);
-}
-.tab.active:has(> .env-badge.env-stage)::after {
-  background: var(--yellow);
-  box-shadow: 0 1px 8px color-mix(in srgb, var(--yellow) 45%, transparent);
+/* Sesión con entorno: la línea de la pestaña activa y el filo de la barra de
+   estado toman su color, una señal periférica que se ve sin mirar la insignia
+   antes de escribir una orden. */
+.tab.active:has(> .env-badge)::after {
+  background: var(--env-color);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--env-color) 50%, transparent);
 }
 
 .tab.has-unread-activity:not(.active) {
@@ -3123,20 +3170,19 @@ body.reduce-motion.terminal-bell-visual::after {
   user-select: none;
 }
 
-#status-bar:has(#status-env.env-prod) {
-  border-top-color: color-mix(in srgb, var(--red) 78%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--red) 40%, transparent);
+#status-bar:has(#status-env:not(.hidden)) {
+  border-top-color: color-mix(in srgb, var(--env-color) 76%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--env-color) 38%, transparent);
+}
+/* Entorno tratado como producción: además del filo, la franja. */
+#status-bar:has(#status-env.env-critical) {
   background:
     repeating-linear-gradient(
       -45deg,
-      color-mix(in srgb, var(--red) 12%, transparent) 0 5px,
+      color-mix(in srgb, var(--env-color) 12%, transparent) 0 5px,
       transparent 5px 10px
     ),
     var(--surface-sunken);
-}
-#status-bar:has(#status-env.env-stage) {
-  border-top-color: color-mix(in srgb, var(--yellow) 75%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--yellow) 35%, transparent);
 }
 
 #status-bar .status-conn {
@@ -5796,8 +5842,19 @@ body.density-spacious #import-wizard-modal > .modal-actions { padding: 12px 24px
   gap: 12px;
 }
 
+/* Título de un bloque del formulario de conexión (Acceso, Organización). */
+.form-section-title {
+  margin: 8px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--subtext1);
+}
+
 .form-group {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -5872,10 +5929,13 @@ select:hover {
 }
 
 .extra-cred-line1 {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  display: flex;
   gap: 6px;
   align-items: center;
+}
+.extra-cred-line1 > * {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Slot de la credencial principal (contraseña / credencial maestra / clave),
@@ -5901,6 +5961,7 @@ select:hover {
 }
 
 .extra-cred-remove {
+  flex: none;
   width: 30px;
   height: 30px;
   display: inline-flex;
@@ -13176,8 +13237,10 @@ html.uitext-xlarge {
   text-align: center;
 }
 
-/* ─── Badge de entorno por perfil (PROD / STAGE / DEV) ─────────
-   El texto transmite el entorno; el color solo lo refuerza. */
+/* ─── Insignia de entorno por perfil (PROD, STAGE, DEV y las del usuario) ──
+   El texto transmite el entorno; el color, un acento del tema, solo lo
+   refuerza. `--env-color` se pone también en la pestaña y en la barra de
+   estado que la llevan, que lo usan para su línea. */
 .env-badge {
   flex-shrink: 0;
   padding: 1px 6px;
@@ -13188,22 +13251,80 @@ html.uitext-xlarge {
   font-weight: 700;
   letter-spacing: 0.5px;
   line-height: 1.4;
+  white-space: nowrap;
+  color: var(--env-color, var(--subtext0));
+  border-color: color-mix(in srgb, var(--env-color, var(--subtext0)) 55%, transparent);
+  background: color-mix(in srgb, var(--env-color, var(--subtext0)) 12%, transparent);
 }
-.env-badge.env-prod {
-  color: var(--red);
-  border-color: color-mix(in srgb, var(--red) 55%, transparent);
-  background: color-mix(in srgb, var(--red) 12%, transparent);
+.env-c-red, .tab:has(> .env-c-red), #status-bar:has(#status-env.env-c-red) { --env-color: var(--red); }
+.env-c-peach, .tab:has(> .env-c-peach), #status-bar:has(#status-env.env-c-peach) { --env-color: var(--peach); }
+.env-c-yellow, .tab:has(> .env-c-yellow), #status-bar:has(#status-env.env-c-yellow) { --env-color: var(--yellow); }
+.env-c-green, .tab:has(> .env-c-green), #status-bar:has(#status-env.env-c-green) { --env-color: var(--green); }
+.env-c-teal, .tab:has(> .env-c-teal), #status-bar:has(#status-env.env-c-teal) { --env-color: var(--teal); }
+.env-c-blue, .tab:has(> .env-c-blue), #status-bar:has(#status-env.env-c-blue) { --env-color: var(--blue); }
+.env-c-mauve, .tab:has(> .env-c-mauve), #status-bar:has(#status-env.env-c-mauve) { --env-color: var(--mauve); }
+.env-c-pink, .tab:has(> .env-c-pink), #status-bar:has(#status-env.env-c-pink) { --env-color: var(--pink); }
+.env-c-gray, .tab:has(> .env-c-gray), #status-bar:has(#status-env.env-c-gray) { --env-color: var(--subtext0); }
+
+/* «+» junto al entorno en el formulario de conexión. */
+.env-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.env-badge.env-stage {
-  color: var(--yellow);
-  border-color: color-mix(in srgb, var(--yellow) 55%, transparent);
-  background: color-mix(in srgb, var(--yellow) 12%, transparent);
+.env-picker > :first-child { flex: 1; min-width: 0; }
+.env-picker-add { flex: none; }
+.env-picker-add[aria-expanded="true"] { background: var(--surface1); color: var(--text); }
+
+.env-quick-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--border-radius);
+  background: color-mix(in srgb, var(--surface0) 30%, transparent);
 }
-.env-badge.env-dev {
-  color: var(--green);
-  border-color: color-mix(in srgb, var(--green) 55%, transparent);
-  background: color-mix(in srgb, var(--green) 12%, transparent);
+.env-quick-add.hidden { display: none; }
+/* Al abrirse se lleva a la vista: que no quede tras los botones fijos del pie. */
+.env-quick-add,
+.extra-cred-row { scroll-margin-bottom: 84px; }
+.env-quick-add-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.env-quick-add-fields > input,
+.env-quick-add-fields > .custom-select,
+.env-quick-add-fields > select { flex: 1; min-width: 0; }
+.env-quick-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Editor de entornos en Preferencias. */
+.env-table .env-name { min-width: 90px; }
+.env-table td:nth-child(4) { text-align: center; }
+.env-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.env-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+  color: var(--text);
+}
+.env-removed > span { flex: 1 1 200px; }
+.env-removed > .custom-select,
+.env-removed > select { flex: 0 1 150px; }
 
 /* ─── SHA-256 de ficheros remotos ──────────────────────────────── */
 .hash-body {

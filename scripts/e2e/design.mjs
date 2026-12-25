@@ -100,10 +100,10 @@ export async function checkDesign(app, check, { shot } = {}) {
     const tabs = document.getElementById("tabs-container");
     const tab = document.createElement("div");
     tab.className = "tab active";
-    tab.innerHTML = '<span class="tab-name">e2e</span><span class="env-badge env-prod">PROD</span>';
+    tab.innerHTML = '<span class="tab-name">e2e</span><span class="env-badge env-c-red env-critical">PROD</span>';
     tabs.appendChild(tab);
     const prodLine = getComputedStyle(tab, "::after").backgroundColor;
-    tab.querySelector(".env-badge").className = "env-badge env-stage";
+    tab.querySelector(".env-badge").className = "env-badge env-c-yellow";
     const stageLine = getComputedStyle(tab, "::after").backgroundColor;
     tab.querySelector(".env-badge").remove();
     const plainLine = getComputedStyle(tab, "::after").backgroundColor;
@@ -121,7 +121,7 @@ export async function checkDesign(app, check, { shot } = {}) {
     const envEl = document.getElementById("status-env");
     const before = envEl.className;
     const plainEdge = getComputedStyle(bar).borderTopColor;
-    envEl.className = "env-badge env-prod";
+    envEl.className = "env-badge env-c-red env-critical";
     const prodEdge = getComputedStyle(bar).borderTopColor;
     envEl.className = before;
     return { prodLine, stageLine, plainLine, plainEdge, prodEdge, activeShadow, lineBottom, progressTop, red: color("--red"), yellow: color("--yellow"), blue: color("--blue") };

@@ -261,10 +261,10 @@ pub struct ConnectionProfile {
     /// defecto. Solo la consume el frontend (panel de bloques).
     #[serde(default)]
     pub prompt_regex: Option<String>,
-    /// Entorno del perfil (`prod` | `stage` | `dev`), para el badge de
-    /// identidad visual en pestañas, sidebar, dashboard y barra de estado.
-    /// `None` = sin badge. El texto del badge transmite el entorno; el color
-    /// solo lo refuerza.
+    /// Id del entorno del perfil (`prod`, `stage`, `dev` o uno del usuario),
+    /// para la insignia de pestañas, sidebar, inicio y barra de estado. `None`
+    /// = sin insignia. Nombre, color y si se trata como producción los pone el
+    /// frontend (`modules/environments.js`); aquí no se valida.
     #[serde(default)]
     pub environment: Option<String>,
     /// Si true, las sesiones de este perfil se abren en solo lectura: la

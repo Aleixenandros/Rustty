@@ -1104,7 +1104,9 @@
     "test_port_ok": "{proto} port reachable ({ms} ms)",
     "test_ok_activity": "{proto} test OK: {name}",
     "test_failed_activity": "Test failed: {name}",
-    "title_duplicate": "Duplicate connection"
+    "title_duplicate": "Duplicate connection",
+    "section_access": "Access",
+    "section_organize": "Organization and options"
   },
   "modal_credential": {
     "close": "Close",
@@ -1595,8 +1597,8 @@
     "host_key_change_prompt_hint": "If the key of a known server changes (the classic sign of a man-in-the-middle, but also of a reinstall), show a warning with both fingerprints and let you decide: accepting replaces the old entry and the connection continues; rejecting changes nothing. If you turn this off, the change is always rejected and known_hosts must be edited by hand.",
     "strict_ftps_cert": "Confirm the FTPS certificate on first connection",
     "strict_ftps_cert_hint": "FTPS servers with a self-signed certificate (a NAS, an internal machine) are accepted by fingerprint just like SSH keys: the first time the certificate fingerprint is shown and confirmation is asked; afterwards, a certificate change is rejected. If you turn this off, the first fingerprint is remembered automatically.",
-    "read_only_prod": "Open PROD connections read-only",
-    "read_only_prod_hint": "Sessions of connections marked PROD open without accepting keyboard, paste or broadcast input. Unlock them from the tab menu, the lock in the status bar or the notice shown when you type.",
+    "read_only_prod": "Open production connections read-only",
+    "read_only_prod_hint": "Sessions in environments marked “Treat as production” open without accepting keyboard, paste or broadcast input. Unlock them from the tab menu, the lock in the status bar or the notice shown when you type.",
     "broadcast_ask_title": "Paste password in broadcast",
     "broadcast_ask_message": "Broadcast mode is active on {n} panes. Where do you want to paste the password?"
   },
@@ -2919,5 +2921,30 @@
     "sec_secret": "Passwords",
     "confirm_title": "Restore this version",
     "confirm_message": "This will be replaced with that version: {sections}. What you last synced will stay in this list as one more version once the change is uploaded."
+  },
+  "environments": {
+    "title": "Environments",
+    "hint": "Badges that tell you at a glance where you are: they show on the tab, the sidebar, the dashboard and the status bar. Each connection picks its own in its form.",
+    "col_preview": "Badge",
+    "col_name": "Name",
+    "col_color": "Color",
+    "critical": "Treat as production",
+    "critical_hint": "Warning stripes on the status bar and, if you turn it on in Preferences → Security, read-only opening.",
+    "add": "Add environment",
+    "name_ph": "QA, PRE, UAT…",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "move_to": "{name} will be deleted. Move its connections ({n}) to:",
+    "error_empty": "Enter a name.",
+    "error_duplicate": "There is already an environment with that name.",
+    "error_full": "No more than {max} environments are allowed.",
+    "color_red": "Red",
+    "color_peach": "Orange",
+    "color_yellow": "Yellow",
+    "color_green": "Green",
+    "color_teal": "Teal",
+    "color_blue": "Blue",
+    "color_mauve": "Purple",
+    "color_pink": "Pink"
   }
 }

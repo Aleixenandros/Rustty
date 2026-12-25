@@ -1104,7 +1104,9 @@
     "test_port_ok": "Port {proto} accessible ({ms} ms)",
     "test_ok_activity": "Test {proto} OK : {name}",
     "test_failed_activity": "Échec du test : {name}",
-    "title_duplicate": "Dupliquer la connexion"
+    "title_duplicate": "Dupliquer la connexion",
+    "section_access": "Accès",
+    "section_organize": "Organisation et options"
   },
   "modal_credential": {
     "close": "Fermer",
@@ -1595,8 +1597,8 @@
     "host_key_change_prompt_hint": "Si la clé d'un serveur connu change (signe classique d'un intermédiaire, mais aussi d'une réinstallation), affiche un avertissement avec les empreintes et laisse décider : accepter remplace l'ancienne entrée et la connexion continue ; refuser ne modifie rien. Si vous désactivez, le changement est toujours refusé et known_hosts doit être modifié à la main.",
     "strict_ftps_cert": "Confirmer le certificat FTPS à la première connexion",
     "strict_ftps_cert_hint": "Les serveurs FTPS avec un certificat auto-signé (un NAS, une machine interne) sont acceptés par empreinte comme les clés SSH : la première fois, l’empreinte du certificat est affichée et une confirmation est demandée ; ensuite, un changement de certificat est rejeté. Si vous désactivez, la première empreinte est mémorisée automatiquement.",
-    "read_only_prod": "Ouvrir les connexions PROD en lecture seule",
-    "read_only_prod_hint": "Les sessions des connexions marquées PROD s'ouvrent sans accepter clavier, collage ni broadcast. Vous les déverrouillez depuis le menu de l'onglet, le cadenas de la barre d'état ou l'avis qui apparaît lorsque vous tapez.",
+    "read_only_prod": "Ouvrir les connexions de production en lecture seule",
+    "read_only_prod_hint": "Les sessions des environnements marqués « Traiter comme production » s'ouvrent sans accepter clavier, collage ni broadcast. Vous les déverrouillez depuis le menu de l'onglet, le cadenas de la barre d'état ou l'avis qui apparaît lorsque vous tapez.",
     "broadcast_ask_title": "Coller le mot de passe en broadcast",
     "broadcast_ask_message": "Le mode broadcast est actif sur {n} panneaux. Où voulez-vous coller le mot de passe ?"
   },
@@ -2919,5 +2921,30 @@
     "sec_secret": "Mots de passe",
     "confirm_title": "Restaurer cette version",
     "confirm_message": "Sera remplacé par cette version : {sections}. Votre dernière synchronisation restera dans cette liste comme une version de plus une fois le changement envoyé."
+  },
+  "environments": {
+    "title": "Environnements",
+    "hint": "Des badges pour savoir d'un coup d'œil où vous êtes : ils s'affichent sur l'onglet, la barre latérale, le tableau de bord et la barre d'état. Chaque connexion choisit le sien dans son formulaire.",
+    "col_preview": "Badge",
+    "col_name": "Nom",
+    "col_color": "Couleur",
+    "critical": "Traiter comme production",
+    "critical_hint": "Bandes d'avertissement sur la barre d'état et, si vous l'activez dans Préférences → Sécurité, ouverture en lecture seule.",
+    "add": "Ajouter un environnement",
+    "name_ph": "QA, PRE, UAT…",
+    "move_up": "Monter",
+    "move_down": "Descendre",
+    "move_to": "{name} sera supprimé. Déplacer ses connexions ({n}) vers :",
+    "error_empty": "Saisissez un nom.",
+    "error_duplicate": "Un environnement porte déjà ce nom.",
+    "error_full": "Pas plus de {max} environnements.",
+    "color_red": "Rouge",
+    "color_peach": "Orange",
+    "color_yellow": "Jaune",
+    "color_green": "Vert",
+    "color_teal": "Turquoise",
+    "color_blue": "Bleu",
+    "color_mauve": "Violet",
+    "color_pink": "Rose"
   }
 }

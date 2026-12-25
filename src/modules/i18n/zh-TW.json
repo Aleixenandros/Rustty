@@ -1104,7 +1104,9 @@
     "test_port_ok": "{proto} 連接埠可連線（{ms} 毫秒）",
     "test_ok_activity": "{proto} 測試成功：{name}",
     "test_failed_activity": "測試失敗：{name}",
-    "title_duplicate": "複製連線"
+    "title_duplicate": "複製連線",
+    "section_access": "存取",
+    "section_organize": "整理與選項"
   },
   "modal_credential": {
     "close": "關閉",
@@ -1595,8 +1597,8 @@
     "host_key_change_prompt_hint": "若已知伺服器的金鑰變更（這是中間人攻擊的典型徵兆，但重新安裝也會如此），會顯示含兩個指紋的警告並讓你決定：接受會取代舊項目並繼續連線；拒絕則不會有任何變更。若關閉此選項，變更一律會被拒絕，必須手動編輯 known_hosts。",
     "strict_ftps_cert": "首次連線時確認 FTPS 憑證",
     "strict_ftps_cert_hint": "使用自簽憑證的 FTPS 伺服器（NAS、內部機器）會像 SSH 金鑰一樣依指紋接受：第一次會顯示憑證指紋並要求確認；之後若憑證變更則會被拒絕。若關閉此選項，第一個指紋會被自動記住。",
-    "read_only_prod": "以唯讀方式開啟 PROD 連線",
-    "read_only_prod_hint": "標記為 PROD 的連線，其工作階段開啟時不接受鍵盤、貼上或廣播輸入。可從分頁選單、狀態列的鎖頭，或輸入時顯示的通知解除鎖定。",
+    "read_only_prod": "以唯讀方式開啟正式環境連線",
+    "read_only_prod_hint": "標記為「視為正式環境」的環境，其工作階段開啟時不接受鍵盤、貼上或廣播輸入。可從分頁選單、狀態列的鎖頭，或輸入時顯示的通知解除鎖定。",
     "broadcast_ask_title": "在廣播中貼上密碼",
     "broadcast_ask_message": "廣播模式正在 {n} 個窗格上啟用。要將密碼貼到哪裡？"
   },
@@ -2919,5 +2921,30 @@
     "sec_secret": "密碼",
     "confirm_title": "還原此版本",
     "confirm_message": "將以該版本取代：{sections}。變更上傳後，您上次同步的內容會以另一個版本保留在此清單中。"
+  },
+  "environments": {
+    "title": "環境",
+    "hint": "一眼就能看出目前所在環境的標章：顯示於分頁、側邊欄、儀表板與狀態列。每個連線可在其表單中選擇。",
+    "col_preview": "標章",
+    "col_name": "名稱",
+    "col_color": "顏色",
+    "critical": "視為正式環境",
+    "critical_hint": "狀態列會顯示警示條紋；若在「偏好設定 → 安全性」中啟用，還會以唯讀方式開啟。",
+    "add": "新增環境",
+    "name_ph": "QA, PRE, UAT…",
+    "move_up": "上移",
+    "move_down": "下移",
+    "move_to": "將刪除 {name}。其連線（{n}）移至：",
+    "error_empty": "請輸入名稱。",
+    "error_duplicate": "已有同名的環境。",
+    "error_full": "最多只能有 {max} 個環境。",
+    "color_red": "紅色",
+    "color_peach": "橘色",
+    "color_yellow": "黃色",
+    "color_green": "綠色",
+    "color_teal": "藍綠色",
+    "color_blue": "藍色",
+    "color_mauve": "紫色",
+    "color_pink": "粉紅色"
   }
 }

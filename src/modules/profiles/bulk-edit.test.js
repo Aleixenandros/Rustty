@@ -343,7 +343,8 @@ describe("validateBulkPatch", () => {
     expect(validateBulkPatch({ keep_alive_secs: 0 })).toEqual(["keep_alive_secs"]);
     expect(validateBulkPatch({ keep_alive_secs: 3601 })).toEqual(["keep_alive_secs"]);
     expect(validateBulkPatch({ auto_reconnect: 21 })).toEqual(["auto_reconnect"]);
-    expect(validateBulkPatch({ environment: "qa" })).toEqual(["environment"]);
+    expect(validateBulkPatch({ environment: "qa" })).toEqual([]); // los entornos los define el usuario
+    expect(validateBulkPatch({ environment: 3 })).toEqual(["environment"]);
     expect(validateBulkPatch({ legacy: "yes" })).toEqual(["legacy"]);
     expect(validateBulkPatch({ group: 3 })).toEqual(["group"]);
     expect(validateBulkPatch({ host_replace: { from: "", to: "x" } })).toEqual(["host_replace"]);

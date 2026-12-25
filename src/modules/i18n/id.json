@@ -1104,7 +1104,9 @@
     "test_port_ok": "Port {proto} dapat dijangkau ({ms} ms)",
     "test_ok_activity": "Uji {proto} OK: {name}",
     "test_failed_activity": "Uji gagal: {name}",
-    "title_duplicate": "Duplikat koneksi"
+    "title_duplicate": "Duplikat koneksi",
+    "section_access": "Akses",
+    "section_organize": "Pengaturan dan opsi"
   },
   "modal_credential": {
     "close": "Tutup",
@@ -1595,8 +1597,8 @@
     "host_key_change_prompt_hint": "Jika kunci server yang dikenal berubah (tanda klasik man-in-the-middle, tetapi juga instal ulang), tampilkan peringatan dengan kedua sidik jari dan biarkan Anda memutuskan: menerima akan menggantikan entri lama dan koneksi dilanjutkan; menolak tidak mengubah apa pun. Jika dimatikan, perubahan selalu ditolak dan known_hosts harus diedit manual.",
     "strict_ftps_cert": "Konfirmasi sertifikat FTPS pada koneksi pertama",
     "strict_ftps_cert_hint": "Server FTPS dengan sertifikat yang ditandatangani sendiri (NAS, mesin internal) diterima berdasarkan sidik jari seperti kunci SSH: pertama kali sidik jari sertifikat ditampilkan dan konfirmasi diminta; setelahnya, perubahan sertifikat ditolak. Jika dimatikan, sidik jari pertama diingat otomatis.",
-    "read_only_prod": "Buka koneksi PROD sebagai hanya baca",
-    "read_only_prod_hint": "Sesi koneksi yang ditandai PROD terbuka tanpa menerima input keyboard, tempel, atau broadcast. Buka kuncinya dari menu tab, gembok di bilah status, atau pemberitahuan yang muncul saat Anda mengetik.",
+    "read_only_prod": "Buka koneksi produksi sebagai hanya baca",
+    "read_only_prod_hint": "Sesi pada lingkungan yang ditandai “Perlakukan sebagai produksi” terbuka tanpa menerima input keyboard, tempel, atau broadcast. Buka kuncinya dari menu tab, gembok di bilah status, atau pemberitahuan yang muncul saat Anda mengetik.",
     "broadcast_ask_title": "Tempel kata sandi saat broadcast",
     "broadcast_ask_message": "Mode broadcast aktif pada {n} panel. Di mana kata sandi akan ditempel?"
   },
@@ -2919,5 +2921,30 @@
     "sec_secret": "Kata sandi",
     "confirm_title": "Pulihkan versi ini",
     "confirm_message": "Akan diganti dengan versi itu: {sections}. Yang terakhir Anda sinkronkan akan tetap ada di daftar ini sebagai satu versi lagi setelah perubahan diunggah."
+  },
+  "environments": {
+    "title": "Lingkungan",
+    "hint": "Lencana untuk mengetahui sekilas di mana Anda berada: tampil pada tab, bilah samping, dasbor, dan bilah status. Setiap koneksi memilih lencananya di formulirnya.",
+    "col_preview": "Lencana",
+    "col_name": "Nama",
+    "col_color": "Warna",
+    "critical": "Perlakukan sebagai produksi",
+    "critical_hint": "Garis peringatan pada bilah status dan, jika diaktifkan di Preferensi → Keamanan, dibuka sebagai hanya baca.",
+    "add": "Tambah lingkungan",
+    "name_ph": "QA, PRE, UAT…",
+    "move_up": "Naikkan",
+    "move_down": "Turunkan",
+    "move_to": "{name} akan dihapus. Pindahkan koneksinya ({n}) ke:",
+    "error_empty": "Masukkan nama.",
+    "error_duplicate": "Sudah ada lingkungan dengan nama itu.",
+    "error_full": "Tidak boleh lebih dari {max} lingkungan.",
+    "color_red": "Merah",
+    "color_peach": "Jingga",
+    "color_yellow": "Kuning",
+    "color_green": "Hijau",
+    "color_teal": "Toska",
+    "color_blue": "Biru",
+    "color_mauve": "Ungu",
+    "color_pink": "Merah muda"
   }
 }

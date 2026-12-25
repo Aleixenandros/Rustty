@@ -1104,7 +1104,9 @@
     "test_port_ok": "Puerto {proto} accesible ({ms} ms)",
     "test_ok_activity": "Prueba {proto} OK: {name}",
     "test_failed_activity": "Prueba fallida: {name}",
-    "title_duplicate": "Duplicar conexión"
+    "title_duplicate": "Duplicar conexión",
+    "section_access": "Acceso",
+    "section_organize": "Organización y opciones"
   },
   "modal_credential": {
     "close": "Cerrar",
@@ -1595,8 +1597,8 @@
     "host_key_change_prompt_hint": "Si la clave de un servidor ya conocido cambia (señal típica de un intermediario, pero también de una reinstalación), muestra un aviso con las huellas y deja decidir: aceptar reemplaza la entrada antigua y la conexión continúa; rechazar no toca nada. Si lo desactivas, el cambio se rechaza siempre y hay que editar known_hosts a mano.",
     "strict_ftps_cert": "Confirmar el certificado FTPS en la primera conexión",
     "strict_ftps_cert_hint": "Los servidores FTPS con certificado autofirmado (un NAS, un equipo interno) se aceptan por huella igual que las claves SSH: la primera vez se muestra la huella del certificado y se pide confirmación; después, un cambio de certificado se rechaza. Si lo desactivas, la primera huella se recuerda automáticamente.",
-    "read_only_prod": "Abrir en solo lectura las conexiones PROD",
-    "read_only_prod_hint": "Las sesiones de las conexiones marcadas como PROD se abren sin aceptar teclado, pegado ni broadcast. Se desbloquean desde el menú de la pestaña, el candado de la barra inferior o el aviso que aparece al teclear.",
+    "read_only_prod": "Abrir en solo lectura las conexiones de producción",
+    "read_only_prod_hint": "Las sesiones de los entornos marcados como «Tratar como producción» se abren sin aceptar teclado, pegado ni broadcast. Se desbloquean desde el menú de la pestaña, el candado de la barra inferior o el aviso que aparece al teclear.",
     "broadcast_ask_title": "Pegar contraseña en broadcast",
     "broadcast_ask_message": "El modo broadcast está activo en {n} panes. ¿Dónde quieres pegar la contraseña?"
   },
@@ -2919,5 +2921,30 @@
     "sec_secret": "Contraseñas",
     "confirm_title": "Restaurar esta versión",
     "confirm_message": "Se cambiará por lo de esa versión: {sections}. Lo último que hayas sincronizado quedará en esta lista como una versión más cuando se suba el cambio."
+  },
+  "environments": {
+    "title": "Entornos",
+    "hint": "Insignias para distinguir de un vistazo dónde estás: salen en la pestaña, la barra lateral, el inicio y la barra de estado. Cada conexión elige la suya en su formulario.",
+    "col_preview": "Insignia",
+    "col_name": "Nombre",
+    "col_color": "Color",
+    "critical": "Tratar como producción",
+    "critical_hint": "Franja de aviso en la barra de estado y, si lo activas en Preferencias → Seguridad, apertura en solo lectura.",
+    "add": "Añadir entorno",
+    "name_ph": "QA, PRE, UAT…",
+    "move_up": "Subir",
+    "move_down": "Bajar",
+    "move_to": "{name} se borra. Pasar sus conexiones ({n}) a:",
+    "error_empty": "Escribe un nombre.",
+    "error_duplicate": "Ya hay un entorno con ese nombre.",
+    "error_full": "No caben más de {max} entornos.",
+    "color_red": "Rojo",
+    "color_peach": "Naranja",
+    "color_yellow": "Amarillo",
+    "color_green": "Verde",
+    "color_teal": "Turquesa",
+    "color_blue": "Azul",
+    "color_mauve": "Morado",
+    "color_pink": "Rosa"
   }
 }

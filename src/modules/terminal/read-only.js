@@ -11,6 +11,8 @@
  * ratón antes de llegar a `onData`.
  */
 
+import { DEFAULT_ENVIRONMENTS, resolveEnvironment } from "../environments.js";
+
 /**
  * Origen de lo que se quiere enviar:
  * - `user`: lo que el usuario manda a esa sesión (tecla, pegado, snippet…).
@@ -49,13 +51,15 @@ export function readOnlyKeyAction({ readOnly, status, key }) {
 
 /**
  * ¿Se abre en solo lectura una sesión de este perfil? Por el perfil («Abrir
- * en solo lectura») o por la preferencia global para las conexiones PROD.
+ * en solo lectura») o por la preferencia global para los entornos que se
+ * tratan como producción (PROD de serie).
  * @param {{ open_read_only?: boolean, environment?: string | null } | null | undefined} profile
  * @param {{ readOnlyProd?: boolean } | null | undefined} prefs
+ * @param {ReadonlyArray<import("../environments.js").Environment>} [environments]
  * @returns {boolean}
  */
-export function opensReadOnly(profile, prefs) {
+export function opensReadOnly(profile, prefs, environments = DEFAULT_ENVIRONMENTS) {
   if (!profile) return false;
   if (profile.open_read_only === true) return true;
-  return prefs?.readOnlyProd === true && String(profile.environment || "").toLowerCase() === "prod";
+  return prefs?.readOnlyProd === true && resolveEnvironment(environments, profile.environment)?.critical === true;
 }

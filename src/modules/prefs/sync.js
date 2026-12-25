@@ -13,6 +13,9 @@ export const SYNCED_PREF_KEYS = [
   // defecto A PROPÓSITO: hasta que el usuario crea uno es `undefined` y no
   // viaja, así que un equipo nuevo nunca pisa los clusters de la nube.
   "connectionClusters",
+  // Entornos (`modules/environments.js`): también sin valor por defecto, y por
+  // la misma razón; los tres de serie los pone el módulo al leer.
+  "environments",
 ];
 
 /**

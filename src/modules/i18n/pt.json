@@ -1104,7 +1104,9 @@
     "test_port_ok": "Porta {proto} acessível ({ms} ms)",
     "test_ok_activity": "Teste {proto} OK: {name}",
     "test_failed_activity": "Teste falhou: {name}",
-    "title_duplicate": "Duplicar conexão"
+    "title_duplicate": "Duplicar conexão",
+    "section_access": "Acesso",
+    "section_organize": "Organização e opções"
   },
   "modal_credential": {
     "close": "Fechar",
@@ -1595,8 +1597,8 @@
     "host_key_change_prompt_hint": "Se a chave de um servidor conhecido mudar (sinal clássico de um intermediário, mas também de uma reinstalação), mostra um aviso com as impressões digitais e deixa decidir: aceitar substitui a entrada antiga e a ligação continua; rejeitar não altera nada. Se desativares, a mudança é sempre rejeitada e o known_hosts tem de ser editado à mão.",
     "strict_ftps_cert": "Confirmar o certificado FTPS na primeira ligação",
     "strict_ftps_cert_hint": "Os servidores FTPS com certificado autoassinado (um NAS, um equipamento interno) são aceites por impressão digital tal como as chaves SSH: a primeira vez mostra-se a impressão do certificado e pede-se confirmação; depois, uma mudança de certificado é rejeitada. Se desativares, a primeira impressão é memorizada automaticamente.",
-    "read_only_prod": "Abrir as ligações PROD só de leitura",
-    "read_only_prod_hint": "As sessões das ligações marcadas como PROD abrem sem aceitar teclado, colagem nem broadcast. Desbloqueiam-se no menu do separador, no cadeado da barra de estado ou no aviso que aparece ao escrever.",
+    "read_only_prod": "Abrir as ligações de produção só de leitura",
+    "read_only_prod_hint": "As sessões dos ambientes marcados como «Tratar como produção» abrem sem aceitar teclado, colagem nem broadcast. Desbloqueiam-se no menu do separador, no cadeado da barra de estado ou no aviso que aparece ao escrever.",
     "broadcast_ask_title": "Colar palavra-passe em broadcast",
     "broadcast_ask_message": "O modo broadcast está ativo em {n} painéis. Onde quer colar a palavra-passe?"
   },
@@ -2919,5 +2921,30 @@
     "sec_secret": "Palavras-passe",
     "confirm_title": "Restaurar esta versão",
     "confirm_message": "Será substituído por essa versão: {sections}. O que sincronizou por último ficará nesta lista como mais uma versão quando a alteração for enviada."
+  },
+  "environments": {
+    "title": "Ambientes",
+    "hint": "Insígnias para saber num relance onde está: aparecem no separador, na barra lateral, no dashboard e na barra de estado. Cada ligação escolhe a sua no formulário.",
+    "col_preview": "Insígnia",
+    "col_name": "Nome",
+    "col_color": "Cor",
+    "critical": "Tratar como produção",
+    "critical_hint": "Faixa de aviso na barra de estado e, se o ativar em Preferências → Segurança, abertura só de leitura.",
+    "add": "Adicionar ambiente",
+    "name_ph": "QA, PRE, UAT…",
+    "move_up": "Subir",
+    "move_down": "Descer",
+    "move_to": "{name} será eliminado. Passar as suas ligações ({n}) para:",
+    "error_empty": "Escreva um nome.",
+    "error_duplicate": "Já existe um ambiente com esse nome.",
+    "error_full": "Não cabem mais de {max} ambientes.",
+    "color_red": "Vermelho",
+    "color_peach": "Laranja",
+    "color_yellow": "Amarelo",
+    "color_green": "Verde",
+    "color_teal": "Turquesa",
+    "color_blue": "Azul",
+    "color_mauve": "Roxo",
+    "color_pink": "Rosa"
   }
 }

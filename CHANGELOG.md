@@ -2,6 +2,27 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.40.0] - 2026-12-26
+
+### Añadido
+
+- Entornos a tu medida: además de PROD, STAGE y DEV puedes crear los tuyos (QA, PRE, UAT…) con su nombre y su color, renombrarlos, ordenarlos y borrarlos en Preferencias → Seguridad, o crear uno sobre la marcha con el botón «+» del formulario de conexión. Al borrar uno en uso eliges a cuál pasan sus conexiones. La lista se sincroniza entre equipos.
+- «Tratar como producción»: cualquier entorno puede llevar la franja de aviso de la barra de estado y abrirse en solo lectura, no solo PROD.
+
+### Cambiado
+
+- Formulario de conexión reordenado: primero el servidor, después cómo se entra (tipo de autenticación y origen de la contraseña) y solo entonces los campos que pide esa elección; la carpeta, el entorno y las opciones van al final. Los usuarios adicionales siguen el mismo orden.
+- La pestaña activa y la barra de estado toman el color de cualquier entorno, también el de DEV.
+
+### Corregido
+
+- El usuario de ejemplo es «root» en SSH, FTP y demás; «Administrador» queda solo para el escritorio remoto de Windows.
+- Los usuarios adicionales de conexiones RDP, FTP y similares ya no ofrecen clave ni agente SSH, que ahí no sirven.
+
+### Mantenimiento
+
+- Dependencias y herramientas de compilación al día.
+
 ## [2.39.1] - 2026-12-25
 
 ### Cambiado
