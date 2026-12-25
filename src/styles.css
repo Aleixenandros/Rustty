@@ -710,6 +710,10 @@ body.window-maximized .window-resize-handle {
 
 #sidebar-resize-handle {
   width: 6px;
+  margin-left: -3px;
+  margin-right: -3px;
+  position: relative;
+  z-index: 20;
   cursor: ew-resize;
   background: transparent;
   flex-shrink: 0;
@@ -726,8 +730,7 @@ body.window-maximized .window-resize-handle {
 
 #sidebar-resize-handle:hover,
 body.sidebar-resizing #sidebar-resize-handle {
-  background: var(--blue);
-  opacity: 0.5;
+  background: linear-gradient(90deg, transparent 2px, color-mix(in srgb, var(--blue) 75%, transparent) 2px 4px, transparent 4px);
 }
 
 body.sidebar-resizing {
@@ -6853,8 +6856,14 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
   justify-content: center;
   width: 15px;
   height: 15px;
-  color: var(--yellow);
+  color: var(--subtext0);
   flex-shrink: 0;
+  transition: color var(--motion-fast) var(--motion-ease);
+}
+
+.folder-header:has(.folder-arrow.open) .folder-icon,
+.folder-header:hover .folder-icon {
+  color: var(--blue);
 }
 
 .folder-icon-svg {
@@ -6877,7 +6886,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
   justify-content: center;
   width: 15px;
   height: 15px;
-  color: var(--yellow);
+  color: var(--subtext0);
   flex-shrink: 0;
 }
 
@@ -6896,8 +6905,9 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 }
 
 .folder-count {
-  font-size: 11px;
-  color: var(--overlay0);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--overlay1);
   flex-shrink: 0;
   /* Cifras de ancho fijo: al plegar/desplegar carpetas el contador cambia y
      con la fuente proporcional el nombre de al lado se movía. */
@@ -8705,14 +8715,14 @@ ol.prefs-panel-hint { padding-left: 1.6em; }
 .theme-preview-sidebar { background: #0f1015; }
 .theme-preview-main    { background: #0a0b0f; }
 
-.theme-preview.light .theme-preview-sidebar { background: #e9ebf0; }
-.theme-preview.light .theme-preview-main    { background: #f4f5f8; }
+.theme-preview.light .theme-preview-sidebar { background: #f8fafc; }
+.theme-preview.light .theme-preview-main    { background: #ffffff; }
 
 .theme-preview.system .theme-preview-sidebar {
-  background: linear-gradient(135deg, #0f1015 50%, #e9ebf0 50%);
+  background: linear-gradient(135deg, #0f1015 50%, #f8fafc 50%);
 }
 .theme-preview.system .theme-preview-main {
-  background: linear-gradient(135deg, #0a0b0f 50%, #f4f5f8 50%);
+  background: linear-gradient(135deg, #0a0b0f 50%, #ffffff 50%);
 }
 
 .theme-preview.dracula .theme-preview-sidebar { background: #21222c; }
@@ -9114,22 +9124,22 @@ ol.prefs-panel-hint { padding-left: 1.6em; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   TEMA CLARO (Braun Técnico, en gris frío)
+   TEMA CLARO (Arctic Slate — blanco limpio y luminoso)
    Se activa añadiendo la clase .theme-light al <html>
 ════════════════════════════════════════════════════════════════ */
 html.theme-light {
-  --crust:    #dfe2e8;
-  --mantle:   #e9ebf0;
-  --base:     #f4f5f8;
-  --surface0: #d8dbe3;
-  --surface1: #c4c8d3;
-  --surface2: #adb2c0;
-  --text:     #12141a;
-  --subtext0: #4c515e;
-  --subtext1: #353a45;
-  --overlay0: #6a6f7e;
-  --overlay1: #555a68;
-  --blue:     #1d4ed8;
+  --crust:    #f1f5f9;
+  --mantle:   #f8fafc;
+  --base:     #ffffff;
+  --surface0: #e2e8f0;
+  --surface1: #cbd5e1;
+  --surface2: #94a3b8;
+  --text:     #0f172a;
+  --subtext0: #475569;
+  --subtext1: #334155;
+  --overlay0: #708096;
+  --overlay1: #5a6a80;
+  --blue:     #2563eb;
   --lavender: #4f46e5;
   --green:    #15803d;
   --yellow:   #b45309;

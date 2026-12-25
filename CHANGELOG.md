@@ -2,6 +2,16 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.40.1] - 2026-12-26
+
+### Cambiado
+
+- Tema claro renovado (*Arctic Slate*): superficies limpias y luminosas en blanco puro y blanco-hielo en lugar de tonos grisáceos, y carpetas en pizarra neutro que pasan a azul al abrirse o pasar el ratón (respetando los colores personalizados).
+
+### Corregido
+
+- Eliminado el hueco blanco entre la barra lateral y el área de terminales: el tirador de redimensionado se superpone ahora sobre el borde de 1 px manteniendo su zona de agarre.
+
 ## [2.40.0] - 2026-12-26
 
 ### Añadido

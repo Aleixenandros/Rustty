@@ -443,19 +443,19 @@ const TERMINAL_THEMES = {
     brightBlue:    "#60a5fa", brightMagenta:"#c4b5fd",
     brightCyan:    "#7dd3fc", brightWhite: "#f1f3f8",
   },
-  // Braun Técnico (claro, en gris frío)
+  // Arctic Slate (claro, blanco limpio y luminoso)
   light: {
-    background:          "#fafbfc",
-    foreground:          "#12141a",
-    cursor:              "#1d4ed8",
-    cursorAccent:        "#fafbfc",
-    selectionBackground: "rgba(29,78,216,0.18)",
-    black:   "#353a45", red:     "#dc2626", green:   "#15803d", yellow:  "#b45309",
-    blue:    "#1d4ed8", magenta: "#7c3aed", cyan:    "#0f766e", white:   "#adb2c0",
-    brightBlack:   "#555a68", brightRed:   "#ef4444",
+    background:          "#ffffff",
+    foreground:          "#0f172a",
+    cursor:              "#2563eb",
+    cursorAccent:        "#ffffff",
+    selectionBackground: "rgba(37,99,235,0.16)",
+    black:   "#334155", red:     "#dc2626", green:   "#15803d", yellow:  "#b45309",
+    blue:    "#2563eb", magenta: "#7c3aed", cyan:    "#0f766e", white:   "#94a3b8",
+    brightBlack:   "#64748b", brightRed:   "#ef4444",
     brightGreen:   "#16a34a", brightYellow:"#d97706",
-    brightBlue:    "#2563eb", brightMagenta:"#8b5cf6",
-    brightCyan:    "#0284c7", brightWhite: "#12141a",
+    brightBlue:    "#3b82f6", brightMagenta:"#8b5cf6",
+    brightCyan:    "#0284c7", brightWhite: "#0f172a",
   },
   // Dracula (https://draculatheme.com)
   dracula: {
