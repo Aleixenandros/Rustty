@@ -2,6 +2,12 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [Sin publicar]
+
+### Cambiado
+
+- 98 temas de la biblioteca se leen mejor: el texto de los paneles y las zonas más oscuras llega ahora al contraste mínimo recomendado (AA).
+
 ## [2.39.0] - 2026-12-25
 
 ### Añadido
