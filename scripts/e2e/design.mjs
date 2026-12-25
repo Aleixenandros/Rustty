@@ -107,6 +107,15 @@ export async function checkDesign(app, check, { shot } = {}) {
     const stageLine = getComputedStyle(tab, "::after").backgroundColor;
     tab.querySelector(".env-badge").remove();
     const plainLine = getComputedStyle(tab, "::after").backgroundColor;
+    // En la vista y activa, sin un segundo filo; y con progreso, en el otro borde.
+    tab.classList.add("in-view");
+    const activeShadow = getComputedStyle(tab).boxShadow;
+    const progress = document.createElement("span");
+    progress.className = "tab-progress";
+    tab.appendChild(progress);
+    const line = getComputedStyle(tab, "::after");
+    const lineBottom = tab.getBoundingClientRect().top + parseFloat(line.top) + parseFloat(line.height);
+    const progressTop = progress.getBoundingClientRect().top;
     tab.remove();
     const bar = document.getElementById("status-bar");
     const envEl = document.getElementById("status-env");
@@ -115,12 +124,17 @@ export async function checkDesign(app, check, { shot } = {}) {
     envEl.className = "env-badge env-prod";
     const prodEdge = getComputedStyle(bar).borderTopColor;
     envEl.className = before;
-    return { prodLine, stageLine, plainLine, plainEdge, prodEdge, red: color("--red"), yellow: color("--yellow"), blue: color("--blue") };
+    return { prodLine, stageLine, plainLine, plainEdge, prodEdge, activeShadow, lineBottom, progressTop, red: color("--red"), yellow: color("--yellow"), blue: color("--blue") };
   `);
   check(
     "una sesión PROD tiñe de rojo la línea de su pestaña activa (STAGE, de amarillo)",
     env.prodLine === env.red && env.stageLine === env.yellow && env.plainLine === env.blue,
     JSON.stringify(env),
+  );
+  check(
+    "la pestaña activa lleva un solo filo, el del entorno, y no tapa el progreso del servidor",
+    env.activeShadow === "none" && env.progressTop >= env.lineBottom,
+    JSON.stringify({ shadow: env.activeShadow, lineBottom: env.lineBottom, progressTop: env.progressTop }),
   );
   check(
     "y el filo de la barra de estado cambia con ella",

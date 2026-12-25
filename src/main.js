@@ -424,33 +424,33 @@ let sftpCtxTarget = null;
 // ═══════════════════════════════════════════════════════════════
 
 const TERMINAL_THEMES = {
-  // Catppuccin Mocha
+  // Obsidian Forge Blue (tema por defecto)
   dark: {
-    background:          "#1e1e2e",
-    foreground:          "#cdd6f4",
-    cursor:              "#f5e0dc",
-    cursorAccent:        "#1e1e2e",
-    selectionBackground: "rgba(137,180,250,0.3)",
-    black:   "#45475a", red:     "#f38ba8", green:   "#a6e3a1", yellow:  "#f9e2af",
-    blue:    "#89b4fa", magenta: "#cba6f7", cyan:    "#94e2d5", white:   "#bac2de",
-    brightBlack:   "#585b70", brightRed:   "#f38ba8",
-    brightGreen:   "#a6e3a1", brightYellow:"#f9e2af",
-    brightBlue:    "#89b4fa", brightMagenta:"#cba6f7",
-    brightCyan:    "#94e2d5", brightWhite: "#a6adc8",
+    background:          "#07080c",
+    foreground:          "#f1f3f8",
+    cursor:              "#3b82f6",
+    cursorAccent:        "#07080c",
+    selectionBackground: "rgba(59,130,246,0.32)",
+    black:   "#262936", red:     "#f87171", green:   "#22c55e", yellow:  "#f59e0b",
+    blue:    "#3b82f6", magenta: "#a78bfa", cyan:    "#38bdf8", white:   "#c7cde0",
+    brightBlack:   "#4b5268", brightRed:   "#fca5a5",
+    brightGreen:   "#4ade80", brightYellow:"#fbbf24",
+    brightBlue:    "#60a5fa", brightMagenta:"#c4b5fd",
+    brightCyan:    "#7dd3fc", brightWhite: "#f1f3f8",
   },
-  // Catppuccin Latte
+  // Braun Técnico (claro, en gris frío)
   light: {
-    background:          "#eff1f5",
-    foreground:          "#4c4f69",
-    cursor:              "#dc8a78",
-    cursorAccent:        "#eff1f5",
-    selectionBackground: "rgba(30,102,245,0.2)",
-    black:   "#5c5f77", red:     "#d20f39", green:   "#40a02b", yellow:  "#df8e1d",
-    blue:    "#1e66f5", magenta: "#8839ef", cyan:    "#179299", white:   "#acb0be",
-    brightBlack:   "#6c6f85", brightRed:   "#d20f39",
-    brightGreen:   "#40a02b", brightYellow:"#df8e1d",
-    brightBlue:    "#1e66f5", brightMagenta:"#8839ef",
-    brightCyan:    "#179299", brightWhite: "#bcc0cc",
+    background:          "#fafbfc",
+    foreground:          "#12141a",
+    cursor:              "#1d4ed8",
+    cursorAccent:        "#fafbfc",
+    selectionBackground: "rgba(29,78,216,0.18)",
+    black:   "#353a45", red:     "#dc2626", green:   "#15803d", yellow:  "#b45309",
+    blue:    "#1d4ed8", magenta: "#7c3aed", cyan:    "#0f766e", white:   "#adb2c0",
+    brightBlack:   "#555a68", brightRed:   "#ef4444",
+    brightGreen:   "#16a34a", brightYellow:"#d97706",
+    brightBlue:    "#2563eb", brightMagenta:"#8b5cf6",
+    brightCyan:    "#0284c7", brightWhite: "#12141a",
   },
   // Dracula (https://draculatheme.com)
   dracula: {
@@ -1256,7 +1256,7 @@ function appendCustomSwatch(picker, theme) {
     if (picker === "ui") selectUiTheme(theme.id);
     else selectTerminalTheme(theme.id);
   });
-  // Solo esta tarjeta: al registrar los 221 temas del bundle, refiltrar la
+  // Solo esta tarjeta: al registrar los 223 temas del bundle, refiltrar la
   // galería entera por cada uno era cuadrático.
   applyThemeOptionFilter(root, label);
   updateThemePickerButton(picker, picker === "ui" ? prefs.theme : (prefs.terminalTheme || "inherit"));
@@ -1352,7 +1352,7 @@ function themePickerQuery(root) {
 /**
  * Enseña u oculta una tarjeta según la búsqueda y el chip de tono de su
  * galería. El tono es el anotado al crearla (`data-theme-tone`): aquí no se
- * mide nada, que con 221 tarjetas cada `getComputedStyle` se notaba al abrir
+ * mide nada, que con 223 tarjetas cada `getComputedStyle` se notaba al abrir
  * y al teclear.
  */
 function applyThemeOptionFilter(root, option, query = themePickerQuery(root)) {
@@ -33422,6 +33422,7 @@ function initCommandsAndPalette() {
   document.getElementById("f-template")?.addEventListener("change", (e) => applyProfileTemplate(e.target.value));
 
   const paletteInput = document.getElementById("command-palette-input");
+  document.getElementById("btn-tab-palette")?.addEventListener("click", () => openCommandPalette());
   paletteInput?.addEventListener("keydown", paletteInputKeydown);
   paletteInput?.addEventListener("input", (e) => { _paletteActive = 0; renderPaletteResults(e.target.value); });
   document.getElementById("command-palette-list")?.addEventListener("mousedown", (e) => {

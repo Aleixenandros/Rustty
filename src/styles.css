@@ -1,39 +1,38 @@
 /* ═══════════════════════════════════════════════════════════════
    Rustty – Estilos globales
-   Tema: Catppuccin Mocha (oscuro)
-   https://catppuccin.com/palette
+   Tema por defecto: Obsidian Forge Blue (Swiss Telemetry C1+C2)
 ════════════════════════════════════════════════════════════════ */
 
 /* ─── Variables de color ─────────────────────────────────────── */
 :root {
   /* Superficies */
-  --crust:   #11111b;
-  --mantle:  #181825;
-  --base:    #1e1e2e;
+  --crust:   #070709;
+  --mantle:  #0f1015;
+  --base:    #0a0b0f;
   /* Fondo del terminal xterm (lo refresca applyPrefsToAllTerminals según el
      tema de terminal activo; este valor por defecto evita un flash claro). */
-  --xterm-bg: #1e1e2e;
-  --surface0: #313244;
-  --surface1: #45475a;
-  --surface2: #585b70;
+  --xterm-bg: #07080c;
+  --surface0: #22252f;
+  --surface1: #2f3342;
+  --surface2: #434860;
 
   /* Texto */
-  --text:      #cdd6f4;
-  --subtext0:  #a6adc8;
-  --subtext1:  #bac2de;
-  --overlay0:  #6c7086;
-  --overlay1:  #7f849c;
+  --text:      #f1f3f8;
+  --subtext0:  #9da6bf;
+  --subtext1:  #c7cde0;
+  --overlay0:  #6c7690;
+  --overlay1:  #848ea8;
 
   /* Colores de acento */
-  --blue:    #89b4fa;
-  --lavender:#b4befe;
-  --green:   #a6e3a1;
-  --yellow:  #f9e2af;
-  --red:     #f38ba8;
-  --peach:   #fab387;
-  --teal:    #94e2d5;
-  --sky:     #89dceb;
-  --mauve:   #cba6f7;
+  --blue:    #3b82f6;
+  --lavender:#818cf8;
+  --green:   #22c55e;
+  --yellow:  #f59e0b;
+  --red:     #f87171;
+  --peach:   #fb923c;
+  --teal:    #2dd4bf;
+  --sky:     #38bdf8;
+  --mauve:   #a78bfa;
   /* Rosa derivado (no es un token de paleta): sigue a cualquier tema, también
      a los del bundle y los personalizados, que no lo definen. */
   --pink:    color-mix(in srgb, var(--red) 55%, var(--mauve));
@@ -84,11 +83,11 @@
   --panel-py: 8px;      /* cuerpo de paneles laterales (monitor) */
   --card-pad: 14px;     /* tarjetas del dashboard */
 
-  /* Radios — escala única 6/8/12 (xs=4 para marcas diminutas) */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* Radios — geometría técnica suiza (2/4/6/8) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-pill: 999px;
 
   /* Sombras (oscuras por defecto; los temas claros las suavizan).
@@ -249,7 +248,7 @@
    (con el tono guardado o el que diga el id) y applyTheme() tras medir
    `--base`/`--text` del tema aplicado (`modules/themes/tone.js`). De él
    cuelga lo que antes solo tenían los dos temas claros de la hoja y ahora
-   alcanza a los 221 del bundle y a los personalizados:
+   alcanza a los 223 del bundle y a los personalizados:
    - `color-scheme`: los controles nativos (casillas, barras del sistema, el
      aspa de los campos de búsqueda, desplegables) se pintan en el esquema
      del tema. Sin declararlo, WebKit los pintaba claros sobre temas oscuros.
@@ -555,17 +554,20 @@ a:focus-visible,
 
 .rail-btn.active {
   color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 40%, transparent);
 }
 
 .rail-btn.active::before {
   content: "";
   position: absolute;
   left: -6px;
-  top: 6px;
-  bottom: 6px;
+  top: 5px;
+  bottom: 5px;
   width: 2px;
   background: var(--blue);
   border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--blue) 55%, transparent);
 }
 
 /* Contador de túneles activos sobre el botón del rail. Va anclado a la esquina
@@ -609,17 +611,19 @@ a:focus-visible,
   color: var(--red);
 }
 
-/* «Nueva conexión»: la acción más frecuente lleva el acento, en contorno para
-   no competir con el indicador de la vista activa. Preferencias, la menos
-   frecuente, va neutra como el resto. */
+/* «Nueva conexión»: botón táctil de acento principal en el rail. */
 .rail-btn-accent {
-  color: var(--blue);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent);
+  background: var(--blue);
+  color: var(--on-blue);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--blue) 38%, transparent);
 }
 
+/* Al pasar el ratón gana presencia, como el botón primario: conserva el
+   relleno y la tinta (el `:hover` neutro del rail se los quitaría). */
 .rail-btn-accent:hover {
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
+  background: var(--blue);
+  color: var(--on-blue);
+  filter: brightness(1.1);
 }
 
 .rail-sep {
@@ -755,9 +759,10 @@ body.sidebar-collapsed #sidebar-resize-handle {
 .app-logo {
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 15px;
-  color: var(--blue);
-  letter-spacing: 0;
+  font-size: 13px;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   line-height: 1;
   /* Zona de arrastre de la ventana: evitar selección del texto al arrastrar. */
   user-select: none;
@@ -831,10 +836,12 @@ body.sidebar-collapsed #sidebar-resize-handle {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  font-size: 11px;
+  padding: 5px 12px;
+  /* Sin mayúsculas forzadas: el nombre del perfil lo escribe el usuario. */
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   color: var(--overlay1);
-  background: var(--surface-panel);
+  background: var(--surface-sunken);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -2088,6 +2095,33 @@ body.sidebar-collapsed #btn-toggle-sidebar .chevron { transform: none; }
   -webkit-app-region: drag;
 }
 
+#btn-tab-palette {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 28px;
+  height: 26px;
+  margin: 0 4px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--subtext0);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+
+#btn-tab-palette:hover {
+  background: var(--surface0);
+  border-color: var(--border-subtle);
+  color: var(--text);
+}
+
 #window-controls {
   flex: 0 0 auto;
   display: flex;
@@ -2205,23 +2239,31 @@ body.window-maximized .win-ctrl .ico-restore { display: block; }
 .tab.active {
   background: var(--base);
   color: var(--text);
+  font-weight: var(--font-weight-semibold);
 }
 
 .tab.active::after {
   content: "";
   position: absolute;
-  bottom: 0;
+  top: 0;
   left: 0;
   right: 0;
   height: 2px;
   background: var(--blue);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--blue) 45%, transparent);
 }
 
 /* Sesión de un entorno delicado: la línea de la pestaña activa y el filo de
    la barra de estado toman el color del entorno, una señal periférica que se
    ve sin mirar la insignia antes de escribir una orden. */
-.tab.active:has(> .env-badge.env-prod)::after { background: var(--red); }
-.tab.active:has(> .env-badge.env-stage)::after { background: var(--yellow); }
+.tab.active:has(> .env-badge.env-prod)::after {
+  background: var(--red);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--red) 55%, transparent);
+}
+.tab.active:has(> .env-badge.env-stage)::after {
+  background: var(--yellow);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--yellow) 45%, transparent);
+}
 
 .tab.has-unread-activity:not(.active) {
   color: var(--text);
@@ -2460,17 +2502,19 @@ body.has-session-tabs .tab-home .tab-name {
 .tab:has(.tab-remote-title) { max-width: 260px; }
 
 /* ─── Progreso que informa el servidor (OSC 9;4) ────────────────
-   Barra fina en el borde superior (el inferior es el de la pestaña activa).
+   Barra fina en el borde inferior (el superior es el de la pestaña activa).
+   El carril es opaco: ahí abajo también se pintan los filos de actividad y de
+   vista múltiple, y translúcido se confundiría con ellos.
    Indeterminado = un tramo que barre; con movimiento reducido, quieto. */
 .tab-progress {
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   height: 2px;
   overflow: hidden;
   pointer-events: none;
-  background: color-mix(in srgb, var(--blue) 18%, transparent);
+  background: color-mix(in srgb, var(--blue) 18%, var(--surface-sunken));
 }
 .tab-progress-fill {
   display: block;
@@ -2479,9 +2523,9 @@ body.has-session-tabs .tab-home .tab-name {
   background: var(--blue);
   transition: width var(--motion-normal) var(--motion-ease);
 }
-.tab-progress[data-state="error"] { background: color-mix(in srgb, var(--red) 18%, transparent); }
+.tab-progress[data-state="error"] { background: color-mix(in srgb, var(--red) 18%, var(--surface-sunken)); }
 .tab-progress[data-state="error"] .tab-progress-fill { background: var(--red); }
-.tab-progress[data-state="paused"] { background: color-mix(in srgb, var(--yellow) 18%, transparent); }
+.tab-progress[data-state="paused"] { background: color-mix(in srgb, var(--yellow) 18%, var(--surface-sunken)); }
 .tab-progress[data-state="paused"] .tab-progress-fill { background: var(--yellow); }
 .tab-progress[data-state="indeterminate"] .tab-progress-fill {
   width: 35%;
@@ -2740,6 +2784,40 @@ body.inspector-resizing .terminal-pane .xterm {
   outline-color: color-mix(in srgb, var(--blue) 55%, transparent);
 }
 
+/* Encuadre técnico (corner brackets) en el pane activo dentro de una vista
+   dividida: resalta el foco en splits sin robar espacio al terminal. */
+.view-part > .terminal-pane.pane-focused {
+  outline-color: color-mix(in srgb, var(--blue) 28%, transparent);
+}
+
+.view-part > .terminal-pane.pane-focused::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: var(--z-terminal-badge);
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(var(--blue), var(--blue)),
+    linear-gradient(var(--blue), var(--blue)),
+    linear-gradient(var(--blue), var(--blue)),
+    linear-gradient(var(--blue), var(--blue)),
+    linear-gradient(var(--blue), var(--blue)),
+    linear-gradient(var(--blue), var(--blue)),
+    linear-gradient(var(--blue), var(--blue)),
+    linear-gradient(var(--blue), var(--blue));
+  background-size:
+    10px 2px, 2px 10px,
+    10px 2px, 2px 10px,
+    10px 2px, 2px 10px,
+    10px 2px, 2px 10px;
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right;
+}
+
 .file-transfer-pane {
   padding: 6px;
 }
@@ -2970,12 +3048,11 @@ body.reduce-motion.terminal-bell-visual::after {
   opacity: 1;
 }
 
-/* Indicador visual en pestañas seleccionadas en la vista múltiple */
+/* Pestañas que acompañan a la activa en la vista múltiple: filo inferior. La
+   activa ya lleva el suyo arriba, que es el que toma el color del entorno
+   (PROD / STAGE): un segundo filo azul debajo lo contradecía. */
 .tab.in-view:not(.active) {
   background: var(--surface0);
-  box-shadow: inset 0 -2px 0 var(--blue);
-}
-.tab.in-view.active {
   box-shadow: inset 0 -2px 0 var(--blue);
 }
 
@@ -3047,12 +3124,19 @@ body.reduce-motion.terminal-bell-visual::after {
 }
 
 #status-bar:has(#status-env.env-prod) {
-  border-top-color: color-mix(in srgb, var(--red) 70%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--red) 35%, transparent);
+  border-top-color: color-mix(in srgb, var(--red) 78%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--red) 40%, transparent);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 12%, transparent) 0 5px,
+      transparent 5px 10px
+    ),
+    var(--surface-sunken);
 }
 #status-bar:has(#status-env.env-stage) {
-  border-top-color: color-mix(in srgb, var(--yellow) 70%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--yellow) 30%, transparent);
+  border-top-color: color-mix(in srgb, var(--yellow) 75%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--yellow) 35%, transparent);
 }
 
 #status-bar .status-conn {
@@ -3568,13 +3652,21 @@ body.metrics-resizing.metrics-resizing-v { cursor: col-resize; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 3px 6px 3px 10px;
+  padding: 5px 8px 5px 10px;
+  background: var(--surface-sunken);
   border-bottom: 1px solid var(--border-subtle);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--subtext1);
   flex: 0 0 auto;
 }
-.metrics-panel-title { font-weight: 600; }
+/* Texto, no acento: sobre el fondo hundido el azul no se lee en muchos temas. */
+.metrics-panel-title {
+  font-weight: 700;
+  color: var(--text);
+}
 .metrics-panel-actions { display: inline-flex; gap: 2px; }
 .metrics-panel-btn {
   display: inline-flex;
@@ -3619,8 +3711,21 @@ body.metrics-resizing.metrics-resizing-v { cursor: col-resize; }
 .metrics-bar-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .metrics-section { min-width: 0; }
 .metrics-bar-sub { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.metrics-bar { height: 6px; border-radius: var(--radius-xs); background: var(--surface0); overflow: hidden; margin-top: 2px; }
-.metrics-bar-fill { height: 100%; background: var(--blue); transition: width var(--motion-slow) var(--motion-ease); }
+.metrics-bar {
+  height: 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface0);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  margin-top: 3px;
+}
+.metrics-bar-fill {
+  height: 100%;
+  background: var(--blue);
+  -webkit-mask-image: repeating-linear-gradient(90deg, var(--mask-solid) 0 6px, transparent 6px 8px);
+  mask-image: repeating-linear-gradient(90deg, var(--mask-solid) 0 6px, transparent 6px 8px);
+  transition: width var(--motion-slow) var(--motion-ease);
+}
 .metrics-summary { display: flex; flex-direction: column; gap: 12px; }
 .metrics-proc-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .metrics-proc-table td { padding: var(--cell-py) 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3776,6 +3881,12 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(0, 0, 0, 0.38) 4px 8px);
 }
 
+/* Los segmentos de la barra cortarían la trama: en modo daltónico manda ella. */
+body.color-blind-safe .metrics-bar-fill:is([data-level="warn"], [data-level="crit"]) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* Terminar proceso: botón por fila, discreto hasta pasar por encima. */
 .metrics-proc-act { width: 22px; }
 .metrics-proc-kill {
@@ -3919,8 +4030,10 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   inset: 0;
   overflow: auto;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--crust) 45%, transparent), transparent 34%),
+    radial-gradient(color-mix(in srgb, var(--overlay0) 24%, transparent) 1px, transparent 1px),
+    linear-gradient(180deg, color-mix(in srgb, var(--crust) 55%, transparent), transparent 36%),
     var(--base);
+  background-size: 18px 18px, 100% 100%, 100% 100%;
 }
 
 .dashboard-shell {
@@ -3954,22 +4067,25 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 .dashboard-title {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1;
 }
 
 .dashboard-search-wrap {
-  width: min(560px, 100%);
-  height: 42px;
+  width: min(580px, 100%);
+  height: 44px;
   display: grid;
   grid-template-columns: 34px 1fr auto;
   align-items: center;
   gap: 8px;
   padding: 0 10px 0 13px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--mantle) 78%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  box-shadow: var(--shadow-1);
 }
 
 .dashboard-search-wrap:focus-within {
@@ -4062,7 +4178,7 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0;
+  letter-spacing: 0.08em;
 }
 
 .dashboard-section-head h1,
@@ -4090,8 +4206,10 @@ body.color-blind-safe .metrics-core-fill[data-level="crit"] {
 
 .dashboard-card {
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--mantle) 78%, var(--base));
+  border-top: 2px solid color-mix(in srgb, var(--blue) 45%, var(--border-subtle));
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+  box-shadow: var(--shadow-1);
 }
 
 .dashboard-results-list {
@@ -4953,22 +5071,34 @@ body.color-blind-safe .diff-cell.diff-del::before { content: "− "; }
   margin-top: calc(12vh / var(--ui-zoom, 1));
   max-height: calc(70vh / var(--ui-zoom, 1));
   background: var(--surface-panel);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  border-top: 2px solid var(--blue);
+  border-radius: var(--radius-md);
   box-shadow: var(--dialog-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: palette-pop-in var(--motion-fast) var(--motion-ease-out);
+}
+@keyframes palette-pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+body.reduce-motion #command-palette-modal {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #command-palette-modal { animation: none; }
 }
 #command-palette-input {
   width: 100%;
   box-sizing: border-box;
   border: none;
   border-bottom: 1px solid var(--border-subtle);
-  background: transparent;
+  background: var(--surface-sunken);
   color: var(--text);
   font-size: 15px;
-  padding: 16px 18px;
+  padding: 15px 18px;
   outline: 2px solid transparent; /* visible en colores forzados */
 }
 #command-palette-list {
@@ -4994,8 +5124,8 @@ body.color-blind-safe .diff-cell.diff-del::before { content: "− "; }
   border: 1px solid transparent;
 }
 .palette-item.active {
-  background: var(--row-hover-bg);
-  border-color: var(--row-multi-bg);
+  background: var(--row-selected-bg);
+  border-color: color-mix(in srgb, var(--blue) 35%, transparent);
 }
 .palette-item-icon {
   display: flex;
@@ -8463,41 +8593,41 @@ body.density-spacious #modal-prefs > .modal-actions { padding: 12px 22px 14px; }
   color: rgba(255,255,255,0.48);
 }
 
-.theme-preview-sidebar { background: #181825; }
-.theme-preview-main    { background: #1e1e2e; }
+.theme-preview-sidebar { background: #0f1015; }
+.theme-preview-main    { background: #0a0b0f; }
 
-.theme-preview.light .theme-preview-sidebar { background: #dce0e8; }
-.theme-preview.light .theme-preview-main    { background: #eff1f5; }
+.theme-preview.light .theme-preview-sidebar { background: #e9ebf0; }
+.theme-preview.light .theme-preview-main    { background: #f4f5f8; }
 
 .theme-preview.system .theme-preview-sidebar {
-  background: linear-gradient(135deg, #181825 50%, #dce0e8 50%);
+  background: linear-gradient(135deg, #0f1015 50%, #e9ebf0 50%);
 }
 .theme-preview.system .theme-preview-main {
-  background: linear-gradient(135deg, #1e1e2e 50%, #eff1f5 50%);
+  background: linear-gradient(135deg, #0a0b0f 50%, #f4f5f8 50%);
 }
 
 .theme-preview.dracula .theme-preview-sidebar { background: #21222c; }
 .theme-preview.dracula .theme-preview-main    { background: #282a36; }
 
-.theme-preview.nord .theme-preview-sidebar { background: #242933; }
+.theme-preview.nord .theme-preview-sidebar { background: #252b36; }
 .theme-preview.nord .theme-preview-main    { background: #2e3440; }
 
-.theme-preview.xterm .theme-preview-sidebar { background: #000000; }
-.theme-preview.xterm .theme-preview-main    { background: #000000; }
+.theme-preview.xterm .theme-preview-sidebar { background: #0c0c0e; }
+.theme-preview.xterm .theme-preview-main    { background: #050507; }
 
 .theme-preview.vscode-dark .theme-preview-sidebar { background: #252526; }
 .theme-preview.vscode-dark .theme-preview-main    { background: #1e1e1e; }
 
-.theme-preview.tango .theme-preview-sidebar { background: #252a2b; }
+.theme-preview.tango .theme-preview-sidebar { background: #262b2d; }
 .theme-preview.tango .theme-preview-main    { background: #2e3436; }
 
 .theme-preview.solarized-dark .theme-preview-sidebar { background: #073642; }
 .theme-preview.solarized-dark .theme-preview-main    { background: #002b36; }
 
-.theme-preview.solarized-light .theme-preview-sidebar { background: #eee8d5; }
+.theme-preview.solarized-light .theme-preview-sidebar { background: #f7f0dd; }
 .theme-preview.solarized-light .theme-preview-main    { background: #fdf6e3; }
 
-.theme-preview.gruvbox-dark .theme-preview-sidebar { background: #1d2021; }
+.theme-preview.gruvbox-dark .theme-preview-sidebar { background: #1f2223; }
 .theme-preview.gruvbox-dark .theme-preview-main    { background: #282828; }
 
 .theme-preview.tokyo-night .theme-preview-sidebar { background: #16161e; }
@@ -8875,42 +9005,42 @@ body.density-spacious #modal-prefs > .modal-actions { padding: 12px 22px 14px; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   TEMA CLARO (Catppuccin Latte)
+   TEMA CLARO (Braun Técnico, en gris frío)
    Se activa añadiendo la clase .theme-light al <html>
 ════════════════════════════════════════════════════════════════ */
 html.theme-light {
-  --crust:    #dce0e8;
-  --mantle:   #e6e9ef;
-  --base:     #eff1f5;
-  --surface0: #ccd0da;
-  --surface1: #bcc0cc;
-  --surface2: #acb0be;
-  --text:     #4c4f69;
-  --subtext0: #5c5f77;
-  --subtext1: #5c5f77;
-  --overlay0: #7c7f93;
-  --overlay1: #6c6f85;
-  --blue:     #1e66f5;
-  --lavender: #7287fd;
-  --green:    #40a02b;
-  --yellow:   #df8e1d;
-  --red:      #d20f39;
-  --peach:    #fe640b;
-  --teal:     #179299;
-  --sky:      #04a5e5;
-  --mauve:    #8839ef;
-  /* Tinta sobre rellenos: --crust no llega a 4,5:1 en este tema. */
+  --crust:    #dfe2e8;
+  --mantle:   #e9ebf0;
+  --base:     #f4f5f8;
+  --surface0: #d8dbe3;
+  --surface1: #c4c8d3;
+  --surface2: #adb2c0;
+  --text:     #12141a;
+  --subtext0: #4c515e;
+  --subtext1: #353a45;
+  --overlay0: #6a6f7e;
+  --overlay1: #555a68;
+  --blue:     #1d4ed8;
+  --lavender: #4f46e5;
+  --green:    #15803d;
+  --yellow:   #b45309;
+  --red:      #dc2626;
+  --peach:    #c2410c;
+  --teal:     #0f766e;
+  --sky:      #0284c7;
+  --mauve:    #7c3aed;
+  /* Tinta sobre rellenos: blanco puro supera AA en todos los acentos técnicos. */
   --on-blue: #ffffff;
-  --on-green: #000000;
-  --on-yellow: #000000;
-  --on-red: var(--base);
-  --on-peach: #000000;
+  --on-green: #ffffff;
+  --on-yellow: #ffffff;
+  --on-red: #ffffff;
+  --on-peach: #ffffff;
 }
 
 /* ── Dracula ────────────────────────────────────────────────── */
 html.theme-dracula {
-  --crust:    #21222c;
-  --mantle:   #282a36;
+  --crust:    #191a21;
+  --mantle:   #21222c;
   --base:     #282a36;
   --surface0: #44475a;
   --surface1: #4d5066;
@@ -8933,8 +9063,8 @@ html.theme-dracula {
 
 /* ── Nord ───────────────────────────────────────────────────── */
 html.theme-nord {
-  --crust:    #242933;
-  --mantle:   #2e3440;
+  --crust:    #1f242d;
+  --mantle:   #252b36;
   --base:     #2e3440;
   --surface0: #3b4252;
   --surface1: #434c5e;
@@ -8960,8 +9090,8 @@ html.theme-nord {
 /* ── xterm clásico ──────────────────────────────────────────── */
 html.theme-xterm {
   --crust:    #000000;
-  --mantle:   #0a0a0a;
-  --base:     #000000;
+  --mantle:   #0c0c0e;
+  --base:     #050507;
   --surface0: #1f1f1f;
   --surface1: #2e2e2e;
   --surface2: #4a4a4a;
@@ -8985,7 +9115,7 @@ html.theme-xterm {
 
 /* ── VS Code Dark+ ──────────────────────────────────────────── */
 html.theme-vscode-dark {
-  --crust:    #1e1e1e;
+  --crust:    #161618;
   --mantle:   #252526;
   --base:     #1e1e1e;
   --surface0: #2d2d30;
@@ -8994,7 +9124,7 @@ html.theme-vscode-dark {
   --text:     #cccccc;
   --subtext0: #9d9d9d;
   --subtext1: #b5b5b5;
-  --overlay0: #6a6a6a;
+  --overlay0: #707070;
   --overlay1: #858585;
   --blue:     #3b8eea;
   --lavender: #569cd6;
@@ -9009,8 +9139,8 @@ html.theme-vscode-dark {
 
 /* ── Tango ──────────────────────────────────────────────────── */
 html.theme-tango {
-  --crust:    #252a2b;
-  --mantle:   #2e3436;
+  --crust:    #1e2223;
+  --mantle:   #262b2d;
   --base:     #2e3436;
   --surface0: #3f4547;
   --surface1: #555753;
@@ -9035,16 +9165,16 @@ html.theme-tango {
 
 /* ── Solarized Dark ─────────────────────────────────────────── */
 html.theme-solarized-dark {
-  --crust:    #002b36;
+  --crust:    #00212b;
   --mantle:   #073642;
   --base:     #002b36;
-  --surface0: #073642;
+  --surface0: #0a3d4a;
   --surface1: #0e4958;
   --surface2: #155a6c;
   --text:     #93a1a1;
-  --subtext0: #839496;
+  --subtext0: #8c9da0;
   --subtext1: #93a1a1;
-  --overlay0: #657b83;
+  --overlay0: #6a8089;
   --overlay1: #839496;
   --blue:     #268bd2;
   --lavender: #6c71c4;
@@ -9064,16 +9194,18 @@ html.theme-solarized-dark {
 /* ── Solarized Light ────────────────────────────────────────── */
 html.theme-solarized-light {
   --crust:    #eee8d5;
-  --mantle:   #fdf6e3;
+  --mantle:   #f7f0dd;
   --base:     #fdf6e3;
-  --surface0: #eee8d5;
-  --surface1: #e0dac0;
+  --surface0: #e9e2cd;
+  --surface1: #dcd5bc;
   --surface2: #c9c2a4;
-  --text:     #586e75;
-  --subtext0: #586e75;
-  --subtext1: #586e75;
+  /* Algo más oscuros que el base01 original (#586e75), que no llega a 4,5:1
+     sobre el rail, la barra de estado y la cabecera del perfil. */
+  --text:     #495c63;
+  --subtext0: #50656c;
+  --subtext1: #4c6067;
   --overlay0: #657b83;
-  --overlay1: #586e75;
+  --overlay1: #546970;
   --blue:     #268bd2;
   --lavender: #6c71c4;
   --green:    #859900;
@@ -9093,8 +9225,8 @@ html.theme-solarized-light {
 
 /* ── Gruvbox Dark ───────────────────────────────────────────── */
 html.theme-gruvbox-dark {
-  --crust:    #1d2021;
-  --mantle:   #282828;
+  --crust:    #17191a;
+  --mantle:   #1f2223;
   --base:     #282828;
   --surface0: #3c3836;
   --surface1: #504945;
@@ -9117,8 +9249,8 @@ html.theme-gruvbox-dark {
 
 /* ── Tokyo Night ────────────────────────────────────────────── */
 html.theme-tokyo-night {
-  --crust:    #16161e;
-  --mantle:   #1a1b26;
+  --crust:    #12131a;
+  --mantle:   #16161e;
   --base:     #1a1b26;
   --surface0: #292e42;
   --surface1: #3b4261;
@@ -9141,8 +9273,8 @@ html.theme-tokyo-night {
 
 /* ── Monokai ────────────────────────────────────────────────── */
 html.theme-monokai {
-  --crust:    #1f201a;
-  --mantle:   #272822;
+  --crust:    #171813;
+  --mantle:   #1f201a;
   --base:     #272822;
   --surface0: #3e3d32;
   --surface1: #49483e;

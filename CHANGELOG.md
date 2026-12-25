@@ -2,6 +2,27 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.39.0] - 2026-12-25
+
+### Añadido
+
+- Botón de la paleta de comandos en la barra de pestañas, junto a los controles de la ventana.
+- Temas Catppuccin Mocha y Catppuccin Latte en la biblioteca de temas: son los que hasta ahora se llamaban «Oscuro» y «Claro». Para seguir con ellos, elígelos en Preferencias → Apariencia.
+
+### Cambiado
+
+- Diseño renovado: los temas «Oscuro» y «Claro» estrenan paleta, también en el terminal, con esquinas más rectas. Las cabeceras, el inicio, la paleta de comandos y el monitor de recursos se han redibujado a juego.
+- La línea de la pestaña activa pasa al borde superior, y el progreso que informa el servidor, al inferior.
+- Sesiones marcadas como PROD: la barra de estado lleva franjas rojas de fondo, además del filo.
+- Vista dividida: el panel activo se señala con las cuatro esquinas marcadas.
+- «Nueva conexión» va con relleno de color en la barra de iconos.
+- En casi todos los temas base, los paneles y la barra de iconos se distinguen mejor del fondo de trabajo.
+
+### Corregido
+
+- El nombre del perfil de trabajo, en la barra lateral, y el título del monitor de recursos siguen ahora «Tamaño del texto de la interfaz».
+- Solarized Light, Solarized Dark y VS Code Dark+: textos secundarios más legibles en la barra lateral, los diálogos y la barra de estado.
+
 ## [2.38.1] - 2026-12-17
 
 ### Corregido

@@ -16,7 +16,7 @@
 //
 // El problema que resuelve: un color de chrome escrito a mano se ve bien en el
 // tema en el que se escribió y se rompe —o se queda congelado— en los otros
-// doce, en el modo de alto contraste y en los 221 temas precargados. Los tokens
+// doce, en el modo de alto contraste y en los 223 temas precargados. Los tokens
 // existen justo para eso, y una regla que solo vive en la documentación no la
 // cumple nadie.
 //

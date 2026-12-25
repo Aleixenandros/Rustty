@@ -32,6 +32,29 @@ const CHECKS = [
 ];
 
 /**
+ * Los mismos textos sobre los otros dos planos donde se escriben: paneles y
+ * diálogos (`--surface-panel`) y fondos hundidos (`--surface-sunken`: rail,
+ * barra de estado, cabeceras). Mirar solo `--base` dejó pasar un Solarized
+ * Light ilegible en la barra lateral con el control en verde.
+ */
+const SURFACE_CHECKS = [
+  { bg: "--surface-panel", where: "paneles" },
+  { bg: "--surface-sunken", where: "fondo hundido" },
+].flatMap(({ bg, where }) => CHECKS.map((check) => ({ ...check, bg, label: `${check.label} / ${where}` })));
+CHECKS.push(...SURFACE_CHECKS);
+
+/**
+ * En los temas del bundle esos dos planos se derivan de la paleta de cada tema
+ * y no todos dan AA: se exige el suelo de 3:1 al texto que se lee y se informa
+ * de cuántos quedan por debajo de 4,5:1.
+ */
+const BUNDLED_SURFACE_MIN = 3;
+const BUNDLED_SURFACE_CHECKS = ["text", "subtext1", "subtext0"].flatMap((fg) => [
+  { fg, bg: "mantle", label: `Texto / paneles (${fg}/mantle)` },
+  { fg, bg: "crust", label: `Texto / fondo hundido (${fg}/crust)` },
+]);
+
+/**
  * Texto sobre rellenos de acento (botón primario, avisos, ítem resaltado de
  * un menú): la tinta `--on-<acento>` sobre `--<acento>`. En los temas del
  * bundle la tinta no está en el JSON: se calcula como al registrarlos
@@ -53,7 +76,7 @@ const RING_CHECKS = [
 ];
 CHECKS.push(...RING_CHECKS);
 
-const BUNDLED_UI_CHECKS = CHECKS.filter((check) => !FILL_CHECKS.includes(check) && !RING_CHECKS.includes(check)).map((check) => ({
+const BUNDLED_UI_CHECKS = CHECKS.filter((check) => ![FILL_CHECKS, RING_CHECKS, SURFACE_CHECKS].some((group) => group.includes(check))).map((check) => ({
   ...check,
   fg: check.fg.slice(2),
   bg: check.bg.slice(2),
@@ -197,6 +220,7 @@ async function main() {
 
   const bundledFailures = [];
   let bundledChecked = 0;
+  const belowAaOnSurfaces = new Set();
 
   for (const theme of bundledPack.themes || []) {
     for (const check of BUNDLED_UI_CHECKS) {
@@ -211,6 +235,16 @@ async function main() {
           ratio,
           min: check.min,
         });
+      }
+    }
+
+    for (const check of BUNDLED_SURFACE_CHECKS) {
+      const ratio = contrastRatio(theme.ui?.[check.fg], theme.ui?.[check.bg]);
+      bundledChecked++;
+      if (ratio == null || ratio < BUNDLED_SURFACE_MIN) {
+        bundledFailures.push({ id: theme.id, label: check.label, ratio, min: BUNDLED_SURFACE_MIN });
+      } else if (ratio < 4.5) {
+        belowAaOnSurfaces.add(theme.id);
       }
     }
 
@@ -266,6 +300,9 @@ async function main() {
     `${bundledPack.themes?.length || 0} temas (${bundledTones.light} claros, ${bundledTones.dark} oscuros), ` +
     `${bundledChecked} comprobaciones, ${bundledFailures.length} por debajo de AA.`
   );
+  if (belowAaOnSurfaces.size) {
+    console.log(`    Aviso: ${belowAaOnSurfaces.size} temas con algún texto entre 3:1 y 4,5:1 en paneles o fondos hundidos.`);
+  }
   for (const failure of bundledFailures.slice(0, 30)) {
     const ratio = failure.ratio == null ? "valor no hex" : `${fmtRatio(failure.ratio)}:1`;
     console.log(`    ✗  ${failure.id}: ${ratio}  (min ${failure.min})  ${failure.label}`);

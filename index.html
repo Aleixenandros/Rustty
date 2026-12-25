@@ -252,6 +252,10 @@
             <div id="tabs-container" role="tablist" aria-label="Sesiones abiertas" data-i18n-aria-label="tabctx.tablist_label"></div>
           </div>
           <div id="tab-bar-drag" data-tauri-drag-region></div>
+          <button id="btn-tab-palette" type="button" data-i18n-title="palette.title" data-tooltip="Paleta de comandos" data-tooltip-pos="bottom" title="Paleta de comandos" aria-label="Paleta de comandos" data-i18n-aria-label="palette.title">
+            <!-- No es la lupa: esa ya la lleva el buscador de la barra lateral -->
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>
+          </button>
           <button id="btn-tab-overflow" class="hidden" type="button" data-i18n-title="tab_overflow.button_title" title="Pestañas abiertas" aria-label="Pestañas abiertas" data-i18n-aria-label="tab_overflow.button_title" aria-haspopup="true" aria-expanded="false">
             <span class="tab-overflow-icon" aria-hidden="true"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-more"/></svg></span>
           </button>

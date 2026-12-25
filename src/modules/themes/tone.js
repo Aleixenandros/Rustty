@@ -3,7 +3,7 @@
  * Tono de un tema —claro u oscuro— como **dato**, no como lista de nombres.
  *
  * Hasta ahora «tema claro» era `html.theme-light` o `html.theme-solarized-light`
- * en la hoja: los 221 temas del bundle y los personalizados heredaban las
+ * en la hoja: los 223 temas del bundle y los personalizados heredaban las
  * sombras negras del tema oscuro, y ningún tema declaraba `color-scheme`, así
  * que WebKit pintaba en esquema claro los controles nativos (casillas, barras
  * de desplazamiento del sistema, el aspa de `input[type=search]`) sobre un
