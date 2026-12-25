@@ -7,6 +7,14 @@ Todas las novedades reseñables del proyecto Rustty.
 ### Cambiado
 
 - 98 temas de la biblioteca se leen mejor: el texto de los paneles y las zonas más oscuras llega ahora al contraste mínimo recomendado (AA).
+- Diálogos de confirmación más limpios: sin rayas de más, con «Cancelar» a un lado y la decisión al otro. El aviso al cerrar el panel de túneles va al grano y distingue uno de varios.
+
+### Corregido
+
+- Los botones al pie de los diálogos ya no parten su texto en dos líneas, y en el formulario de conexión caben los cuatro en una fila.
+- Barra de estado: con el monitor de recursos encendido, el servidor y la latencia se partían en dos líneas y salían cortados.
+- Monitor de recursos: las velocidades de red ya no pisan el título de la columna de al lado.
+- Preferencias: la lista de pasos de la sincronización y el salto activo quedan alineados con el resto.
 
 ## [2.39.0] - 2026-12-25
 

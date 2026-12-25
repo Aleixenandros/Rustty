@@ -2694,15 +2694,19 @@
     "minimize_title": "Minimalkan panel; tunnel tetap terbuka",
     "close": "Tutup",
     "close_title": "Tutup panel tunnel",
-    "close_question": "Anda memiliki {n} tunnel terbuka. Menutup panel membiarkannya tetap berjalan; untuk menghentikannya harus dinyatakan di sini.",
-    "close_keep": "Biarkan tetap terbuka",
-    "close_stop_all": "Tutup semua tunnel",
+    "close_question_one": "Ada 1 tunnel terbuka. Tunnel tetap berjalan jika panel ditutup.",
+    "close_question": "Ada {n} tunnel terbuka. Semuanya tetap berjalan jika panel ditutup.",
+    "close_keep_one": "Biarkan terbuka",
+    "close_keep": "Biarkan terbuka",
+    "close_stop_all_one": "Hentikan tunnel",
+    "close_stop_all": "Hentikan semua",
     "active_count": "{n} tunnel aktif",
     "connections": "{n} koneksi",
     "connections_title": "Koneksi yang sedang terbuka melalui tunnel ini",
     "copy_address": "Salin alamat",
     "open_browser": "Buka di peramban",
-    "stay_open_note": "{n} tunnel terbuka: tetap berjalan setelah Anda menutup panel ini."
+    "stay_open_note_one": "Ada 1 tunnel terbuka: tetap berjalan setelah Anda menutup panel ini.",
+    "stay_open_note": "Ada {n} tunnel terbuka: semuanya tetap berjalan setelah Anda menutup panel ini."
   },
   "jump": {
     "form_bastion": "Bastion",

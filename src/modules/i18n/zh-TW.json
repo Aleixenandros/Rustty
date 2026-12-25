@@ -2694,15 +2694,19 @@
     "minimize_title": "最小化面板；通道會保持開啟",
     "close": "關閉",
     "close_title": "關閉通道面板",
-    "close_question": "你有 {n} 個通道處於開啟狀態。關閉面板會讓它們繼續執行；若要停止，必須在這裡指定。",
+    "close_question_one": "有 1 個通道處於開啟狀態。關閉面板後它仍會繼續執行。",
+    "close_question": "有 {n} 個通道處於開啟狀態。關閉面板後它們仍會繼續執行。",
+    "close_keep_one": "保持開啟",
     "close_keep": "保持開啟",
-    "close_stop_all": "關閉所有通道",
+    "close_stop_all_one": "停止通道",
+    "close_stop_all": "全部停止",
     "active_count": "{n} 個通道作用中",
     "connections": "{n} 個連線",
     "connections_title": "目前透過此通道開啟的連線",
     "copy_address": "複製位址",
     "open_browser": "在瀏覽器中開啟",
-    "stay_open_note": "{n} 個通道處於開啟狀態：關閉此面板後它們仍會繼續執行。"
+    "stay_open_note_one": "有 1 個通道處於開啟狀態：關閉此面板後它仍會繼續執行。",
+    "stay_open_note": "有 {n} 個通道處於開啟狀態：關閉此面板後它們仍會繼續執行。"
   },
   "jump": {
     "form_bastion": "跳板機",

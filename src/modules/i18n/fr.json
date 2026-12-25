@@ -2694,15 +2694,19 @@
     "minimize_title": "Réduire le panneau ; les tunnels restent ouverts",
     "close": "Fermer",
     "close_title": "Fermer le panneau des tunnels",
-    "close_question": "Vous avez {n} tunnel(s) ouverts. Fermer le panneau les laisse fonctionner ; pour les arrêter, il faut le dire ici.",
-    "close_keep": "Les laisser ouverts",
-    "close_stop_all": "Fermer tous les tunnels",
+    "close_question_one": "Un tunnel est ouvert. Il continuera de fonctionner si vous fermez le panneau.",
+    "close_question": "{n} tunnels sont ouverts. Ils continueront de fonctionner si vous fermez le panneau.",
+    "close_keep_one": "Laisser ouvert",
+    "close_keep": "Laisser ouverts",
+    "close_stop_all_one": "Arrêter le tunnel",
+    "close_stop_all": "Tout arrêter",
     "active_count": "{n} tunnel(s) actifs",
     "connections": "{n} connexion(s)",
     "connections_title": "Connexions ouvertes en ce moment par ce tunnel",
     "copy_address": "Copier l'adresse",
     "open_browser": "Ouvrir dans le navigateur",
-    "stay_open_note": "{n} tunnel(s) ouverts : ils continueront de fonctionner après la fermeture de ce panneau."
+    "stay_open_note_one": "Un tunnel est ouvert : il continuera de fonctionner après la fermeture de ce panneau.",
+    "stay_open_note": "{n} tunnels sont ouverts : ils continueront de fonctionner après la fermeture de ce panneau."
   },
   "jump": {
     "form_bastion": "Bastion",

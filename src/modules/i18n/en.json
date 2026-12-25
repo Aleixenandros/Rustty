@@ -2694,15 +2694,19 @@
     "minimize_title": "Minimise the panel; the tunnels stay open",
     "close": "Close",
     "close_title": "Close the tunnels panel",
-    "close_question": "You have {n} tunnel(s) open. Closing the panel leaves them running; stopping them has to be said here.",
+    "close_question_one": "One tunnel is open. It keeps running if you close the panel.",
+    "close_question": "{n} tunnels are open. They keep running if you close the panel.",
+    "close_keep_one": "Leave it open",
     "close_keep": "Leave them open",
-    "close_stop_all": "Close every tunnel",
+    "close_stop_all_one": "Stop tunnel",
+    "close_stop_all": "Stop all",
     "active_count": "{n} tunnel(s) active",
     "connections": "{n} connection(s)",
     "connections_title": "Connections currently open through this tunnel",
     "copy_address": "Copy address",
     "open_browser": "Open in browser",
-    "stay_open_note": "{n} tunnel(s) open: they keep running after you close this panel."
+    "stay_open_note_one": "One tunnel is open: it keeps running after you close this panel.",
+    "stay_open_note": "{n} tunnels are open: they keep running after you close this panel."
   },
   "jump": {
     "form_bastion": "Bastion",

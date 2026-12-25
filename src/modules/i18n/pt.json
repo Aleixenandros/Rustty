@@ -2694,15 +2694,19 @@
     "minimize_title": "Minimizar o painel; os túneis continuam abertos",
     "close": "Fechar",
     "close_title": "Fechar o painel de túneis",
-    "close_question": "Tens {n} túnel(eis) abertos. Fechar o painel deixa-os a funcionar; para os parar é preciso dizê-lo aqui.",
-    "close_keep": "Deixá-los abertos",
-    "close_stop_all": "Fechar todos os túneis",
+    "close_question_one": "Há um túnel aberto. Continua a funcionar se fechares o painel.",
+    "close_question": "Há {n} túneis abertos. Continuam a funcionar se fechares o painel.",
+    "close_keep_one": "Deixar aberto",
+    "close_keep": "Deixar abertos",
+    "close_stop_all_one": "Parar o túnel",
+    "close_stop_all": "Parar todos",
     "active_count": "{n} túnel(eis) ativos",
     "connections": "{n} ligação(ões)",
     "connections_title": "Ligações abertas neste momento por este túnel",
     "copy_address": "Copiar endereço",
     "open_browser": "Abrir no navegador",
-    "stay_open_note": "{n} túnel(eis) abertos: continuam a funcionar depois de fechares este painel."
+    "stay_open_note_one": "Há um túnel aberto: continua a funcionar depois de fechares este painel.",
+    "stay_open_note": "Há {n} túneis abertos: continuam a funcionar depois de fechares este painel."
   },
   "jump": {
     "form_bastion": "Bastião",

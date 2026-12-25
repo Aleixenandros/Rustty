@@ -3143,10 +3143,26 @@ body.reduce-motion.terminal-bell-visual::after {
   display: flex;
   align-items: center;
   gap: 6px;
+  /* Cede sitio la última: el servidor es lo que más importa de la barra. */
+  flex-shrink: 0.3;
+  min-width: 0;
   color: var(--text);
 }
 
+/* Una sola línea siempre: en una barra de una línea, partir el servidor o la
+   latencia los dejaba cortados por arriba y por abajo. */
+#status-user-host,
+#status-bar .status-latency,
+#status-bar .status-log-trigger {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#status-bar .status-latency { flex-shrink: 0; }
+
 #status-bar .status-dot {
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -3701,6 +3717,9 @@ body.metrics-resizing.metrics-resizing-v { cursor: col-resize; }
 }
 .metrics-section-head { gap: 8px; }
 .metrics-section-head strong { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Las dos velocidades de red no caben siempre junto a su título: bajan de
+   línea dentro de su columna en lugar de pisar la de al lado. */
+.metrics-section-head:has(> [data-m="net-rate"]) { flex-wrap: wrap; row-gap: 0; }
 .metrics-spark { display: block; width: 100%; height: 28px; }
 /* Sin serie todavía: la línea base, sin cambiar la altura del hueco. */
 .metrics-spark-empty { height: 28px; box-sizing: border-box; border-bottom: 1px dashed var(--surface1); }
@@ -4784,9 +4803,9 @@ body.color-blind-safe .dashboard-live-dot.state-error { border-radius: 1px; }
   background: var(--surface-panel);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  width: var(--connection-modal-width, 480px);
+  width: var(--connection-modal-width, 520px);
   height: var(--connection-modal-height, auto);
-  min-width: min(480px, calc(95vw / var(--ui-zoom, 1)));
+  min-width: min(520px, calc(95vw / var(--ui-zoom, 1)));
   min-height: min(360px, calc(90vh / var(--ui-zoom, 1)));
   max-width: calc(95vw / var(--ui-zoom, 1));
   max-height: calc(90vh / var(--ui-zoom, 1));
@@ -4824,7 +4843,7 @@ body.color-blind-safe .dashboard-live-dot.state-error { border-radius: 1px; }
 }
 
 #credential-modal {
-  width: 430px;
+  width: 460px;
   max-width: calc((100vw - 40px) / var(--ui-zoom, 1));
   background: var(--surface-panel);
   border: 1px solid var(--border-subtle);
@@ -4840,6 +4859,24 @@ body.color-blind-safe .dashboard-live-dot.state-error { border-radius: 1px; }
   flex-direction: column;
   gap: 14px;
 }
+
+/* Confirmaciones (sin campo que rellenar): son una pregunta corta, así que van
+   sin las rayas de cabecera y pie, que encajonaban dos líneas de texto. */
+#credential-modal[role="alertdialog"] .modal-header {
+  padding-bottom: 6px;
+  border-bottom-color: transparent;
+}
+
+#credential-modal[role="alertdialog"] #credential-modal-form { padding-top: 4px; }
+
+#credential-modal[role="alertdialog"] .modal-actions {
+  padding-top: 8px;
+  border-top-color: transparent;
+}
+
+/* Con más de dos salidas, «Cancelar» se aparta a la izquierda: a la derecha
+   quedan juntas las que deciden algo. */
+#credential-modal .modal-actions:has(> :nth-child(3)) > :first-child { margin-right: auto; }
 
 /* ── Overlays de modal centrados: gestor de known_hosts, editor de
    credenciales maestras y diálogo de ${ask:}. Reutilizan el patrón de
@@ -6190,10 +6227,18 @@ input[type="checkbox"] {
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding-top: 6px;
   border-top: 1px solid var(--border-subtle);
+}
+
+/* Un botón nunca parte su texto: si no caben en una fila, baja uno entero. */
+.modal-actions > button {
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 /* Armazón unificado: en los formularios que pueden pasar de alto, el pie con el
@@ -7828,6 +7873,9 @@ body.density-spacious #modal-prefs > .modal-actions { padding: 12px 22px 14px; }
 .sync-backend-card-status.success .sync-backend-card-dot { background: var(--green); }
 .sync-backend-card-status.busy    .sync-backend-card-dot { background: var(--yellow); }
 .sync-backend-card-status.error   .sync-backend-card-dot { background: var(--red); }
+
+/* Los números de una lista van dentro de la columna, no en el margen. */
+ol.prefs-panel-hint { padding-left: 1.6em; }
 
 .prefs-panel-hint code {
   background: var(--surface0);
@@ -14192,6 +14240,7 @@ body.sidebar-mode-rail .cluster-row {
 }
 
 .jump-prefs-active {
+  flex-direction: row;
   flex-wrap: wrap;
   justify-content: flex-end;
 }

@@ -2694,15 +2694,19 @@
     "minimize_title": "Minimizar el panel; los túneles siguen abiertos",
     "close": "Cerrar",
     "close_title": "Cerrar el panel de túneles",
-    "close_question": "Tienes {n} túnel(es) abiertos. Si cierras el panel siguen funcionando; para pararlos hay que decirlo aquí.",
-    "close_keep": "Dejarlos abiertos",
-    "close_stop_all": "Cerrar todos los túneles",
+    "close_question_one": "Hay un túnel abierto. Seguirá funcionando si cierras el panel.",
+    "close_question": "Hay {n} túneles abiertos. Seguirán funcionando si cierras el panel.",
+    "close_keep_one": "Dejar abierto",
+    "close_keep": "Dejar abiertos",
+    "close_stop_all_one": "Parar el túnel",
+    "close_stop_all": "Parar todos",
     "active_count": "{n} túnel(es) activos",
     "connections": "{n} conexión(es)",
     "connections_title": "Conexiones abiertas ahora mismo por este túnel",
     "copy_address": "Copiar dirección",
     "open_browser": "Abrir en el navegador",
-    "stay_open_note": "Hay {n} túnel(es) abiertos: seguirán funcionando aunque cierres este panel."
+    "stay_open_note_one": "Hay un túnel abierto: seguirá funcionando aunque cierres este panel.",
+    "stay_open_note": "Hay {n} túneles abiertos: seguirán funcionando aunque cierres este panel."
   },
   "jump": {
     "form_bastion": "Bastión",

@@ -9641,9 +9641,9 @@ async function deleteFolderAndMoveConnections(folderPath, workspaceId = getActiv
 // ═══════════════════════════════════════════════════════════════
 
 const CONNECTION_MODAL_SIZE_KEY = "rustty-connection-modal-size";
-const CONNECTION_MODAL_DEFAULT_WIDTH = 480;
+const CONNECTION_MODAL_DEFAULT_WIDTH = 520;
 const CONNECTION_MODAL_DEFAULT_HEIGHT = null;
-const CONNECTION_MODAL_MIN_WIDTH = 480;
+const CONNECTION_MODAL_MIN_WIDTH = 520;
 const CONNECTION_MODAL_MIN_HEIGHT = 360;
 
 function keepAliveFromInput(value) {
@@ -21534,11 +21534,12 @@ async function closeGlobalTunnelsModalAsking() {
     closeGlobalTunnelsModal();
     return;
   }
+  const one = active.length === 1;
   const choice = await chooseThemed({
     title: t("tunnels.close_title"),
-    message: t("tunnels.close_question", { n: active.length }),
-    submitLabel: t("tunnels.close_keep"),
-    actions: [{ value: "stop-all", label: t("tunnels.close_stop_all"), danger: true }],
+    message: one ? t("tunnels.close_question_one") : t("tunnels.close_question", { n: active.length }),
+    submitLabel: t(one ? "tunnels.close_keep_one" : "tunnels.close_keep"),
+    actions: [{ value: "stop-all", label: t(one ? "tunnels.close_stop_all_one" : "tunnels.close_stop_all"), danger: true }],
   });
   // Cancelar (Escape) deja el panel abierto: no se decidió nada.
   if (!choice) return;
@@ -23813,7 +23814,9 @@ function renderGlobalTunnelLists() {
   const active = activeTunnelEntries();
   const note = document.getElementById("global-tunnels-note");
   if (note) {
-    note.textContent = active.length ? t("tunnels.stay_open_note", { n: active.length }) : "";
+    note.textContent = active.length === 1
+      ? t("tunnels.stay_open_note_one")
+      : active.length ? t("tunnels.stay_open_note", { n: active.length }) : "";
     note.classList.toggle("hidden", active.length === 0);
   }
   activeList.innerHTML = active.length

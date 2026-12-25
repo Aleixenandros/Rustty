@@ -2694,15 +2694,19 @@
     "minimize_title": "Fenster minimieren; die Tunnel bleiben offen",
     "close": "Schließen",
     "close_title": "Tunnel-Fenster schließen",
-    "close_question": "Es sind {n} Tunnel offen. Beim Schließen des Fensters laufen sie weiter; das Beenden muss hier gesagt werden.",
+    "close_question_one": "Ein Tunnel ist offen. Er läuft weiter, wenn du das Fenster schließt.",
+    "close_question": "{n} Tunnel sind offen. Sie laufen weiter, wenn du das Fenster schließt.",
+    "close_keep_one": "Offen lassen",
     "close_keep": "Offen lassen",
-    "close_stop_all": "Alle Tunnel schließen",
+    "close_stop_all_one": "Tunnel beenden",
+    "close_stop_all": "Alle beenden",
     "active_count": "{n} Tunnel aktiv",
     "connections": "{n} Verbindung(en)",
     "connections_title": "Derzeit über diesen Tunnel offene Verbindungen",
     "copy_address": "Adresse kopieren",
     "open_browser": "Im Browser öffnen",
-    "stay_open_note": "{n} Tunnel offen: Sie laufen weiter, auch wenn du dieses Fenster schließt."
+    "stay_open_note_one": "Ein Tunnel ist offen: Er läuft weiter, auch wenn du dieses Fenster schließt.",
+    "stay_open_note": "{n} Tunnel sind offen: Sie laufen weiter, auch wenn du dieses Fenster schließt."
   },
   "jump": {
     "form_bastion": "Bastion-Host",
