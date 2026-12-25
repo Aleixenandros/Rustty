@@ -74,6 +74,7 @@ export function createSyncVersionsDialog(deps) {
       : new Date(version.time).toLocaleString(deps.locale(), { dateStyle: "medium", timeStyle: "short" });
   }
 
+  /** Pinta la lista de versiones y marca la elegida. */
   function paintList() {
     const list = el("sync-versions-list");
     list.replaceChildren(...versions.map((version, index) => {
@@ -193,6 +194,7 @@ export function createSyncVersionsDialog(deps) {
     return box;
   }
 
+  /** Pinta qué cambiaría al restaurar la versión a la vista. */
   function paintDetail() {
     if (!shown) return;
     if (!shown.sections.length) {
@@ -220,6 +222,7 @@ export function createSyncVersionsDialog(deps) {
     };
   }
 
+  /** Activa «Restaurar» solo si hay algo elegido y nada en marcha. */
   function updateButton() {
     const button = /** @type {HTMLButtonElement} */ (el("sync-versions-restore"));
     button.disabled = busy || !shown?.sections.length || choice().sections.length === 0;
@@ -269,6 +272,7 @@ export function createSyncVersionsDialog(deps) {
     else show(index);
   }
 
+  /** Abre la ventana y pide la lista de versiones. */
   async function open() {
     const mine = ++ticket;
     cache.clear();
@@ -294,6 +298,7 @@ export function createSyncVersionsDialog(deps) {
     }
   }
 
+  /** Cierra la ventana y olvida lo leído, secretos incluidos. */
   function close() {
     ticket += 1;
     clearTimeout(debounce);
@@ -304,6 +309,7 @@ export function createSyncVersionsDialog(deps) {
     el("sync-versions-detail").replaceChildren();
   }
 
+  /** Restaura las partes elegidas de la versión a la vista. */
   async function restore() {
     if (busy || !shown) return;
     const picked = choice();

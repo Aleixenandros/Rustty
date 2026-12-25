@@ -1,7 +1,7 @@
 {
   "name": "rustty",
   "private": true,
-  "version": "2.39.0",
+  "version": "2.39.1",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -43,9 +43,9 @@
     "@tauri-apps/cli": "^2.13.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
-    "eslint-plugin-jsdoc": "^65.8.5",
+    "eslint-plugin-jsdoc": "^65.8.8",
     "globals": "^17.15.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
@@ -54,6 +54,7 @@
     "fsevents": false
   },
   "overrides": {
+    "typescript": "$typescript",
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
     }

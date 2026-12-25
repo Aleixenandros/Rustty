@@ -2,7 +2,7 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
-## [Sin publicar]
+## [2.39.1] - 2026-12-25
 
 ### Cambiado
 
@@ -15,6 +15,10 @@ Todas las novedades reseñables del proyecto Rustty.
 - Barra de estado: con el monitor de recursos encendido, el servidor y la latencia se partían en dos líneas y salían cortados.
 - Monitor de recursos: las velocidades de red ya no pisan el título de la columna de al lado.
 - Preferencias: la lista de pasos de la sincronización y el salto activo quedan alineados con el resto.
+
+### Mantenimiento
+
+- Dependencias y herramientas de compilación al día.
 
 ## [2.39.0] - 2026-12-25
 
