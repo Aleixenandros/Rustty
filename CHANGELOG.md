@@ -2,6 +2,20 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.40.2] - 2026-12-26
+
+### Cambiado
+
+- Las opciones de la barra lateral ocupan menos: «Alfabético» y «Manual» van en la misma fila.
+
+### Corregido
+
+- Las opciones de la barra lateral se cortaban por abajo si la ventana no era lo bastante alta, y tapaban su propio botón. Ahora se quedan debajo de él y lo que no quepa se desplaza.
+- La lupa de la barra lateral enseña solo el buscador, sin las opciones de orden y de guías.
+- Con la interfaz ampliada, las listas desplegables pegadas al borde derecho (por ejemplo, en Preferencias) se salían de la ventana.
+- Formulario de conexión: el selector de carpeta y la lista de KeePass ya no tapan los botones de guardar, y sus iconos de carpeta se ven en los temas oscuros.
+- Submenús y sugerencias de ruta de los archivos: se ajustan al hueco que haya en ventanas y paneles bajos.
+
 ## [2.40.1] - 2026-12-26
 
 ### Cambiado

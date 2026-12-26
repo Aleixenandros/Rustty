@@ -109,6 +109,7 @@ import { checkPrefsSearch } from "./prefs-search.mjs";
 import { checkSidebarFilter } from "./sidebar-filter.mjs";
 import { checkSftpSplit } from "./sftp-split.mjs";
 import { checkClusters } from "./clusters.mjs";
+import { checkMenus, checkPathSuggestions } from "./menus.mjs";
 import { checkSshTerminalDrop } from "./ssh-drop.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -450,6 +451,7 @@ async function checkSftpPanel(app) {
       await checkSftpSelection(app, check, { dir: longDir });
       await checkSftpSplit(app, check);
       await checkSftpKeyboard(app, check, { longDir });
+      await checkPathSuggestions(app, check, longDir);
     },
   });
 }
@@ -655,6 +657,9 @@ async function main() {
     await checkInspectorDrawers(app, check);
     await checkTree(app, check);
     await checkSidebarFilter(app, check);
+    await checkMenus(app, check, {
+      shot: artifactsDir ? (name) => app.screenshot(path.join(artifactsDir, `${name}.png`)) : null,
+    });
     await checkIpcLeastPrivilege(app, home);
     const sftpServer = await prepareSftpServer(home);
     if (sftpServer) {

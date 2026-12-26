@@ -101,7 +101,7 @@ import {
 } from "./modules/sftp-conflicts.js";
 import { passwordPlan } from "./modules/credential-plan.js";
 import { localParentPath, splitLocalPathPrefix } from "./modules/local-path.js";
-import { clampMenuPosition, menuNeedsScroll } from "./modules/menu-position.js";
+import { clampMenuPosition, menuNeedsScroll, placeAnchoredPanel } from "./modules/menu-position.js";
 import { compilePromptRegex, segmentByPrompt, DEFAULT_PROMPT_PATTERN } from "./modules/terminal/prompt-fallback.js";
 import { layoutToTree, paneDims, layoutSize } from "./modules/tmux/layout-view.js";
 import { isActiveTmuxControlRoot, isTmuxPaneSession, tmuxRootRedirect } from "./modules/tmux/sessions.js";
@@ -6115,6 +6115,7 @@ function toggleSidebarTools(open, opts = {}) {
   if (!popover.classList.contains("hidden")) {
     popover.classList.toggle("search-only", opts.mode === "search");
     if (opts.mode !== "search") renderWorkspaceSwitcher();
+    popover.scrollTop = 0;
     positionSidebarToolsPopover(opts.anchor);
   } else if (wasSearchOnly) {
     // Al cerrar el popover de búsqueda, descartar el filtro para no dejarlo
@@ -6170,35 +6171,48 @@ function clearSidebarSearchFilter() {
   renderConnectionList();
 }
 
+/** Botón del que cuelga ahora el popover de la barra lateral. */
+let _sidebarToolsAnchor = "btn-sidebar-tools";
+
 function positionSidebarToolsPopover(anchorId = "btn-sidebar-tools") {
-  const trigger = document.getElementById(anchorId);
-  const popover = document.getElementById("sidebar-tools-popover");
-  if (!trigger || !popover) return;
+  _sidebarToolsAnchor = anchorId;
+  positionAnchoredPanel(
+    document.getElementById("sidebar-tools-popover"),
+    document.getElementById(anchorId),
+  );
+}
 
-  // Medir el popover (ya visible) y la posición del botón en viewport
-  const triggerRect = trigger.getBoundingClientRect();
-  const popRect = popover.getBoundingClientRect();
-  const margin = 6;
+/**
+ * Coloca un panel ya visible junto a su botón, dentro de la ventana: si no
+ * cabe entero se acota y se desplaza por dentro.
+ * @param {HTMLElement | null} panel
+ * @param {HTMLElement | null} trigger
+ */
+function positionAnchoredPanel(panel, trigger) {
+  if (!panel || !trigger) return;
+  const scroll = panel.scrollTop;
+  panel.style.maxHeight = "";
+  const { width, height } = panel.getBoundingClientRect();
+  const pos = placeAnchoredPanel(
+    trigger.getBoundingClientRect(),
+    { width, height },
+    { width: window.innerWidth, height: window.innerHeight },
+  );
+  // El panel lleva el zoom de la interfaz: sus medidas se multiplican por él,
+  // mientras que las de la ventana son visuales. Se divide al escribir.
+  const z = uiZoomFactor();
+  panel.style.left = `${pos.left / z}px`;
+  panel.style.top = `${pos.top / z}px`;
+  panel.style.maxHeight = `${pos.maxHeight / z}px`;
+  panel.scrollTop = scroll;
+}
 
-  // Por defecto: justo debajo del botón, alineado a su borde izquierdo
-  let top = triggerRect.bottom + margin;
-  let left = triggerRect.left;
-
-  // Flip horizontal si se sale por la derecha del viewport
-  if (left + popRect.width > window.innerWidth - margin) {
-    left = Math.max(margin, triggerRect.right - popRect.width);
-  }
-  // Flip vertical si se sale por debajo del viewport
-  if (top + popRect.height > window.innerHeight - margin) {
-    top = Math.max(margin, triggerRect.top - popRect.height - margin);
-  }
-
-  // El popover vive dentro del sidebar, que lleva el zoom de la interfaz: sus
-  // `top`/`left` se multiplican por él, mientras que las medidas del viewport
-  // son visuales. Se calcula en visual y se divide al escribir.
-  const zoom = clampUiZoom(prefs.uiZoom ?? 1);
-  popover.style.top = `${top / zoom}px`;
-  popover.style.left = `${left / zoom}px`;
+/** Al cambiar el tamaño de la ventana, los paneles abiertos siguen dentro. */
+function repositionAnchoredPanels() {
+  const tools = document.getElementById("sidebar-tools-popover");
+  if (tools && !tools.classList.contains("hidden")) positionSidebarToolsPopover(_sidebarToolsAnchor);
+  const tabs = document.getElementById("tab-overflow-popover");
+  if (tabs && !tabs.classList.contains("hidden")) positionTabOverflowPopover();
 }
 // Compatibilidad con llamadas previas
 function toggleWorkspaceMenu(open) { toggleSidebarTools(open); }
@@ -10780,6 +10794,7 @@ function openKeepassPicker() {
   list.classList.remove("hidden");
   search.setAttribute("aria-expanded", "true");
   renderKeepassPickerList(search.value);
+  revealFormPanel(list);
 }
 
 function closeKeepassPicker() {
@@ -11206,6 +11221,30 @@ function updateFolderTriggerLabel() {
   }
 }
 
+/**
+ * Lleva a la vista un panel desplegado dentro del formulario de conexión, entre
+ * las pestañas de arriba y los botones fijos del pie: se acota a ese hueco y, si
+ * ni desplazando cabe debajo (los campos del final), se abre hacia arriba.
+ * @param {HTMLElement} panel
+ */
+function revealFormPanel(panel) {
+  const modal = document.getElementById("modal-connection");
+  const tabs = modal?.querySelector(".modal-tabs");
+  const footer = modal?.querySelector(".modal-actions");
+  const field = panel.parentElement;
+  if (!tabs || !footer || !field) return;
+  const z = uiZoomFactor();
+  const footerTop = footer.getBoundingClientRect().top;
+  const room = footerTop - tabs.getBoundingClientRect().bottom - field.getBoundingClientRect().height;
+  panel.style.maxHeight = `${Math.min(320, Math.max(120, room / z - 12))}px`;
+  panel.classList.remove("open-up");
+  panel.scrollIntoView({ block: "nearest" });
+  if (panel.getBoundingClientRect().bottom > footerTop) {
+    panel.classList.add("open-up");
+    panel.scrollIntoView({ block: "nearest" });
+  }
+}
+
 /** Listener global para cerrar el popover de carpetas al pulsar fuera o Escape. */
 let folderPopoverDismiss = null;
 
@@ -11222,6 +11261,7 @@ function openFolderPopover() {
   search?.focus();
   // Desplaza hasta la fila seleccionada.
   popover.querySelector(".ft-row.selected")?.scrollIntoView({ block: "nearest" });
+  revealFormPanel(popover);
 
   folderPopoverDismiss = (e) => {
     if (e.type === "keydown") {
@@ -18788,26 +18828,12 @@ function toggleTabOverflow(open) {
   search?.focus();
 }
 
-/** Coloca el popover bajo el botón ⋯, con flip si se sale del viewport. */
+/** Coloca el popover bajo el botón ⋯, siempre dentro de la ventana. */
 function positionTabOverflowPopover() {
-  const trigger = document.getElementById("btn-tab-overflow");
-  const popover = document.getElementById("tab-overflow-popover");
-  if (!trigger || !popover) return;
-  const triggerRect = trigger.getBoundingClientRect();
-  const popRect = popover.getBoundingClientRect();
-  const margin = 6;
-  let top = triggerRect.bottom + margin;
-  let left = triggerRect.left;
-  // Por defecto alineado al borde derecho del botón (suele estar a la derecha).
-  if (left + popRect.width > window.innerWidth - margin) {
-    left = Math.max(margin, triggerRect.right - popRect.width);
-  }
-  if (top + popRect.height > window.innerHeight - margin) {
-    top = Math.max(margin, triggerRect.top - popRect.height - margin);
-  }
-  const z = uiZoomFactor();
-  popover.style.top = `${top / z}px`;
-  popover.style.left = `${left / z}px`;
+  positionAnchoredPanel(
+    document.getElementById("tab-overflow-popover"),
+    document.getElementById("btn-tab-overflow"),
+  );
 }
 
 /**
@@ -25108,6 +25134,14 @@ function renderSftpAutocompletePopup(input, items, parent, sep) {
     </div>
   `).join("");
   popup.classList.remove("hidden");
+  // El panel recorta lo que sale de él: en uno bajo, la lista se acota al hueco.
+  popup.style.maxHeight = "";
+  const panel = input.closest(".sftp-panel");
+  if (panel) {
+    const room = panel.getBoundingClientRect().bottom - popup.getBoundingClientRect().top - 6;
+    const z = popup.offsetHeight ? popup.getBoundingClientRect().height / popup.offsetHeight : 1;
+    popup.style.maxHeight = `${Math.min(240, Math.max(32, room / z))}px`;
+  }
   popup.querySelectorAll(".sftp-ac-item").forEach((el) => {
     el.addEventListener("mousedown", (ev) => {
       ev.preventDefault();
@@ -27770,7 +27804,8 @@ function setSftpRowSelected(row, on) {
  * pinta por encima de todo sin sacarlo del DOM: el hover del padre, los clics
  * delegados en el menú y el teclado siguen igual. La visibilidad la sigue
  * decidiendo el CSS (`display`); el popover solo lo saca de la caja.
- * Sin scroll se queda como estaba.
+ * Sin scroll se queda como estaba, salvo que así se salga de la ventana (un
+ * submenú largo de un menú corto, en una ventana baja): entonces, igual.
  * @param {Element} item `.ctx-has-submenu`
  */
 function placeOverflowSubmenu(item) {
@@ -27783,7 +27818,10 @@ function placeOverflowSubmenu(item) {
       sub.style.left = "";
       sub.style.top = "";
     }
-    return;
+    sub.classList.add("submenu-measuring");
+    const s = sub.getBoundingClientRect();
+    sub.classList.remove("submenu-measuring");
+    if (s.left >= 0 && s.top >= 0 && s.right <= window.innerWidth && s.bottom <= window.innerHeight) return;
   }
   sub.classList.add("submenu-fixed", "submenu-measuring");
   raiseSubmenuLayer(sub);
@@ -31709,6 +31747,7 @@ function bindUIEvents() {
   }
   // Recalcular el overflow cuando cambia el tamaño de la ventana.
   window.addEventListener("resize", updateTabOverflowButton);
+  window.addEventListener("resize", repositionAnchoredPanels);
 
   // Botones de nueva conexión
   document.getElementById("btn-new-connection")
@@ -36719,6 +36758,11 @@ function enhanceSelect(selectEl) {
       list.style.top      = (r.bottom + 4) / z + "px";
       list.style.bottom   = "auto";
       list.style.maxHeight = Math.min(maxH, (spaceBelow - 12) / z) + "px";
+    }
+    // Más ancha que su control y pegada al borde: se alinea a la derecha.
+    const { width } = list.getBoundingClientRect();
+    if (r.left + width > window.innerWidth - 6) {
+      list.style.left = Math.max(6, Math.min(r.right, window.innerWidth - 6) - width) / z + "px";
     }
   }
 

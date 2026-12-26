@@ -946,14 +946,22 @@ body.sidebar-collapsed #sidebar-resize-handle {
 
 .sidebar-tools-popover.hidden { display: none; }
 
-/* Modo "solo buscar": el botón 🔍 abre el popover con solo el input.
-   Oculta secciones de vista, perfil y sus títulos asociados. */
-.sidebar-tools-popover.search-only .tools-view-modes,
-.sidebar-tools-popover.search-only #btn-sidebar-compact,
-.sidebar-tools-popover.search-only #workspace-menu,
-.sidebar-tools-popover.search-only .tools-section-title[data-i18n="sidebar.tools_view"],
-.sidebar-tools-popover.search-only .tools-section-title[data-i18n="sidebar.tools_workspace"],
-.sidebar-tools-popover.search-only .tools-section-title[data-i18n="sidebar.tools_search"] {
+/* Panel que cuelga de un botón: `positionAnchoredPanel` le pone el alto máximo
+   que deja la ventana y lo que no quepa se desplaza por dentro. */
+.sidebar-tools-popover,
+.tab-overflow-popover {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sidebar-tools-popover > *,
+.tab-overflow-popover > * { flex-shrink: 0; }
+
+/* Modo «solo buscar»: el botón de la lupa abre el popover con el buscador y
+   nada más. */
+.sidebar-tools-popover.search-only > .tools-section-title,
+.sidebar-tools-popover.search-only > .tools-view-modes,
+.sidebar-tools-popover.search-only > .tools-density-btn,
+.sidebar-tools-popover.search-only > .workspace-menu {
   display: none;
 }
 
@@ -970,6 +978,9 @@ body.sidebar-collapsed #sidebar-resize-handle {
   grid-template-columns: 1fr;
   gap: 2px;
 }
+
+/* Dos opciones cortas: en una fila, que el panel ya es alto. */
+.sidebar-tools-popover .tools-view-modes--pair { grid-template-columns: 1fr 1fr; }
 
 .sidebar-tools-popover .tools-view-btn {
   text-align: left;
@@ -7030,13 +7041,20 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
   z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
-  max-height: 320px;
+  max-height: 320px; /* tope; `revealFormPanel` lo baja al hueco que haya */
+  scroll-margin: 110px 0 66px; /* pestañas y pie, fijos */
   background: var(--surface-panel);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-2);
   padding: 6px;
   gap: 6px;
+}
+
+.folder-tree-popover.open-up,
+.keepass-picker-list.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .folder-tree-search {
@@ -7047,6 +7065,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 
 .folder-tree-list {
   overflow: auto;
+  min-height: 0;
   max-height: 220px;
   min-height: 32px;
 }
@@ -7081,6 +7100,16 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 
 .ft-arrow.open { transform: rotate(90deg); }
 .ft-arrow-empty { visibility: hidden; }
+
+.ft-icon,
+.folder-tree-trigger-icon {
+  /* Icono de trazo: sin esto el SVG se rellena de negro. */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .ft-icon {
   width: 15px;
@@ -7149,6 +7178,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
   right: 0;
   z-index: var(--z-popover);
   max-height: 320px;
+  scroll-margin: 110px 0 66px;
   overflow: auto;
   background: var(--surface-panel);
   border: 1px solid var(--border-strong);
@@ -7349,7 +7379,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
   padding: 4px;
   box-shadow: var(--shadow-2);
   min-width: 180px;
-  max-height: min(320px, calc(100vh - 12px));
+  max-height: min(320px, calc((100vh - 12px) / var(--ui-zoom, 1)));
   overflow-y: auto;
   display: none;
   z-index: var(--z-submenu);
@@ -7403,7 +7433,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 .ctx-submenu[popover]:not(:popover-open) {
   display: none;
 }
-.ctx-submenu.submenu-fixed.submenu-measuring {
+.ctx-submenu.submenu-measuring {
   display: block;
   visibility: hidden;
 }
