@@ -88,9 +88,10 @@ export async function checkTree(app, check) {
       expanded: folder.getAttribute("aria-expanded"),
     };
   `, [folderSel]);
+  // Nivel 2: cuelga de la fila del perfil (nivel 1), aunque no se sangre.
   check("la carpeta se enfoca y lleva el único tabindex 0 del árbol, con su nombre como etiqueta",
     prepared.focused && prepared.tabStops === 1 && prepared.actionStops === 0
-      && prepared.level === "1" && prepared.label === FOLDER && prepared.expanded === "false",
+      && prepared.level === "2" && prepared.label === FOLDER && prepared.expanded === "false",
     JSON.stringify(prepared));
 
   // → despliega; ↓ baja a la conexión de dentro.
@@ -117,7 +118,7 @@ export async function checkTree(app, check) {
   // Acciones de la fila: conectar, favorito, editar y eliminar (sin nota, no
   // hay «Ver nota»).
   check("↓ llega a la conexión de la carpeta, que pasa a ser la parada de Tab (con sus acciones) y queda seleccionada",
-    onConn.isRow && onConn.tabindex === "0" && onConn.level === "2" && onConn.selected
+    onConn.isRow && onConn.tabindex === "0" && onConn.level === "3" && onConn.selected
       && onConn.actionStops === 4 && onConn.stops === 1, JSON.stringify(onConn));
 
   // Repintado: marcar favorito desde el botón de la fila reconstruye la lista.

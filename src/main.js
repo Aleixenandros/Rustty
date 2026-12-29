@@ -5566,6 +5566,7 @@ function renderConnectionListInner(container) {
     return;
   }
 
+  if (!sidebarProfileRootShown()) _profileRootOpenedFor = null;
   if (prefs.sidebarViewMode === "all") {
     container.innerHTML = renderAllWorkspacesTree();
     _sidebarTreeModel = allWorkspacesTreeModel();
@@ -5582,9 +5583,20 @@ function renderConnectionListInner(container) {
     return;
   }
 
+  // Con el perfil como raíz del árbol, su contenido (o el aviso de perfil vacío)
+  // cuelga de esa fila; si no, va suelto y el nombre lo da la barra de contexto.
+  const activeWs = getActiveWorkspaceId();
+  const profileRoot = sidebarProfileRootShown()
+    ? prefs.workspaces.find((w) => w.id === activeWs)
+    : null;
+  if (profileRoot && _profileRootOpenedFor !== activeWs) {
+    openFolders.add(workspaceRootKey(activeWs));
+    _profileRootOpenedFor = activeWs;
+  }
+
   const activeProfiles = profiles.filter(profileBelongsToActiveWorkspace);
   if (activeProfiles.length === 0 && userFolders.size === 0) {
-    container.innerHTML = `
+    const empty = `
       <div class="empty-state empty-state--rich">
         <div class="empty-state__icon" aria-hidden="true"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-plus-circle"/></svg></div>
         <div class="empty-state__title">${escHtml(t("sidebar.empty_title"))}</div>
@@ -5594,6 +5606,13 @@ function renderConnectionListInner(container) {
           <button class="btn-secondary" id="btn-first-import">${escHtml(t("sidebar.empty_import"))}</button>
         </div>
       </div>`;
+    if (profileRoot) {
+      container.innerHTML = renderWorkspaceRoot(profileRoot, empty, 0);
+      _sidebarTreeModel = [workspaceTreeModelNode(profileRoot, [])];
+      bindTreeEvents(container);
+    } else {
+      container.innerHTML = empty;
+    }
     container.querySelector("#btn-first-connection")
       ?.addEventListener("click", () => openNewConnectionModal());
     container.querySelector("#btn-first-import")
@@ -5603,8 +5622,14 @@ function renderConnectionListInner(container) {
   }
 
   const tree = buildFolderTree();
-  container.innerHTML = renderTreeNode(tree, 0);
-  _sidebarTreeModel = treeModelFromNode(tree, getActiveWorkspaceId());
+  const model = treeModelFromNode(tree, activeWs);
+  if (profileRoot) {
+    container.innerHTML = renderWorkspaceRoot(profileRoot, renderWorkspaceRootChildren(tree, activeWs), countConnections(tree));
+    _sidebarTreeModel = [workspaceTreeModelNode(profileRoot, model)];
+  } else {
+    container.innerHTML = renderTreeNode(tree, 0);
+    _sidebarTreeModel = model;
+  }
   bindTreeEvents(container);
   renderDashboard();
 }
@@ -5647,13 +5672,12 @@ function treeModelFromNode(node, workspaceId) {
     : connectionTreeModelNode(child.profile)));
 }
 
+function workspaceTreeModelNode(workspace, children) {
+  return { key: workspaceRootKey(workspace.id), label: workspaceLabel(workspace), kind: "workspace", children };
+}
+
 function allWorkspacesTreeModel() {
-  return prefs.workspaces.map((w) => ({
-    key: `__ws__/${w.id}`,
-    label: workspaceLabel(w),
-    kind: "workspace",
-    children: treeModelFromNode(workspaceTreeRoot(w.id), w.id),
-  }));
+  return prefs.workspaces.map((w) => workspaceTreeModelNode(w, treeModelFromNode(workspaceTreeRoot(w.id), w.id)));
 }
 
 /** Modelo de una búsqueda: las mismas secciones y orden que `renderSidebarSearchResults`. */
@@ -5905,8 +5929,8 @@ function syncSidebarToActiveSession({ scroll = false } = {}) {
     needsRender = true;
   }
 
-  if (prefs.sidebarViewMode === "all" && !openFolders.has(`__ws__/${workspaceId}`)) {
-    openFolders.add(`__ws__/${workspaceId}`);
+  if (sidebarHasWorkspaceRoots() && !openFolders.has(workspaceRootKey(workspaceId))) {
+    openFolders.add(workspaceRootKey(workspaceId));
     needsRender = true;
   }
 
@@ -5961,8 +5985,10 @@ function restoreSidebarTreeState(state) {
     if (path) openFolders.add(path);
   }
   for (const item of state.openVisibleFolders || []) {
+    // La raíz de su workspace no se abre aquí: si lo estaba, ya viene en
+    // `state.openFolders`; si el usuario la plegó, una sincronización periódica
+    // no tiene que desplegársela.
     if (item?.path) openFolders.add(item.path);
-    if (item?.workspaceId) openFolders.add(`__ws__/${item.workspaceId}`);
   }
 }
 
@@ -5975,20 +6001,53 @@ function workspaceTreeRoot(workspaceId) {
     if (!p.group) root.connections.push(p);
     else ensureFolderPath(root, p.group).connections.push(p);
   }
+  sortTreeConnections(root, workspaceId, "");
   return root;
 }
 
-function renderAllWorkspacesTree() {
-  if (!prefs.workspaces.length) return `<div class="empty-state"><p>—</p></div>`;
-  return prefs.workspaces.map((w) => {
-    const root = workspaceTreeRoot(w.id);
-    const inner = renderTreeNode(root, 1, w.id);
-    const open = openFolders.has(`__ws__/${w.id}`) ? "open" : "";
-    const childrenHidden = open ? "" : "hidden";
-    const count = countConnections(root);
-    const labelId = nextTreeLabelId();
-    return `<div class="folder-item ws-folder-item" data-ws-root="${escHtml(w.id)}" data-tree-key="__ws__/${escHtml(w.id)}" role="treeitem" tabindex="-1" aria-level="1" aria-expanded="${open ? "true" : "false"}" aria-labelledby="${labelId}"${workspaceTintAttrs(w.id)}>
-      <div class="folder-header" data-folder-path="__ws__/${escHtml(w.id)}">
+/** Clave de la raíz de un workspace en `openFolders` y en el modelo del árbol. */
+function workspaceRootKey(workspaceId) {
+  return `__ws__/${workspaceId}`;
+}
+
+// Workspace cuya raíz ya se abrió al entrar en él (vista del perfil actual). Al
+// arrancar o cambiar de perfil su contenido tiene que verse: una barra lateral
+// con una sola fila plegada parece que ha perdido las conexiones. Mientras se
+// siga en él, plegarla a mano se respeta.
+let _profileRootOpenedFor = null;
+
+/** ¿El perfil actual se pinta como primera fila del árbol, en vez de en la barra de contexto? */
+function sidebarProfileRootShown() {
+  return prefs.sidebarProfileRoot !== false
+    && prefs.sidebarViewMode === "current"
+    && !_sidebarSearchQuery.trim();
+}
+
+/** Vistas en las que las conexiones cuelgan de la fila de su workspace. */
+function sidebarHasWorkspaceRoots() {
+  return prefs.sidebarViewMode === "all"
+    || (prefs.sidebarViewMode === "current" && prefs.sidebarProfileRoot !== false);
+}
+
+/**
+ * Contenido de la raíz de un workspace. Con «Perfil en el árbol» va sin sangrar:
+ * la raíz se distingue por su nombre en seminegrita y no le quita ancho a los
+ * nombres; sin él, la vista «Todos» sangra un nivel, como siempre.
+ */
+function renderWorkspaceRootChildren(root, workspaceId) {
+  const flat = prefs.sidebarProfileRoot !== false;
+  return renderTreeNode(root, flat ? 0 : 1, workspaceId, flat ? 1 : 0);
+}
+
+/** Fila raíz de un workspace, con su contenido ya pintado dentro. */
+function renderWorkspaceRoot(w, inner, count) {
+  const key = escHtml(workspaceRootKey(w.id));
+  const flat = prefs.sidebarProfileRoot !== false ? " ws-flat" : "";
+  const open = openFolders.has(workspaceRootKey(w.id)) ? "open" : "";
+  const childrenHidden = open ? "" : "hidden";
+  const labelId = nextTreeLabelId();
+  return `<div class="folder-item ws-folder-item${flat}" data-ws-root="${escHtml(w.id)}" data-tree-key="${key}" role="treeitem" tabindex="-1" aria-level="1" aria-expanded="${open ? "true" : "false"}" aria-labelledby="${labelId}"${workspaceTintAttrs(w.id)}>
+      <div class="folder-header" data-folder-path="${key}">
         <span class="folder-arrow ${open}" aria-hidden="true"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-chevron"/></svg></span>
         <span class="folder-icon">${folderIconSvg()}</span>
         <span class="folder-name" id="${labelId}">${escHtml(workspaceLabel(w))}</span>
@@ -5998,6 +6057,13 @@ function renderAllWorkspacesTree() {
         ${inner}
       </div>
     </div>`;
+}
+
+function renderAllWorkspacesTree() {
+  if (!prefs.workspaces.length) return `<div class="empty-state"><p>—</p></div>`;
+  return prefs.workspaces.map((w) => {
+    const root = workspaceTreeRoot(w.id);
+    return renderWorkspaceRoot(w, renderWorkspaceRootChildren(root, w.id), countConnections(root));
   }).join("");
 }
 
@@ -6024,6 +6090,9 @@ function renderWorkspaceSwitcher() {
   const ctxIcon  = document.querySelector("#sidebar-context-bar .app-folder-icon");
   const menu     = document.getElementById("workspace-menu");
   const activeWorkspace = prefs.workspaces.find((w) => w.id === getActiveWorkspaceId());
+  // Con el perfil como raíz del árbol, la barra repetiría su nombre: solo sale
+  // cuando dice algo más (una búsqueda, «Todos los perfiles» o Favoritos).
+  document.getElementById("sidebar-context-bar")?.classList.toggle("hidden", sidebarProfileRootShown());
   if (ctxLabel) {
     if (prefs.sidebarViewMode === "all") {
       ctxLabel.textContent = t("sidebar.view_all");
@@ -6058,6 +6127,12 @@ function renderWorkspaceSwitcher() {
     const on = prefs.sidebarTreeGuides !== false;
     guidesBtn.classList.toggle("active", on);
     guidesBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  const profileRootBtn = document.getElementById("btn-sidebar-profile-root");
+  if (profileRootBtn) {
+    const on = prefs.sidebarProfileRoot !== false;
+    profileRootBtn.classList.toggle("active", on);
+    profileRootBtn.setAttribute("aria-pressed", on ? "true" : "false");
   }
   const foldersFirstBtn = document.getElementById("btn-sidebar-folders-first");
   if (foldersFirstBtn) {
@@ -6233,6 +6308,12 @@ function setSidebarCompact(enabled) {
 
 function setSidebarTreeGuides(enabled) {
   prefs.sidebarTreeGuides = Boolean(enabled);
+  savePrefs();
+  renderConnectionList();
+}
+
+function setSidebarProfileRoot(enabled) {
+  prefs.sidebarProfileRoot = Boolean(enabled);
   savePrefs();
   renderConnectionList();
 }
@@ -7687,7 +7768,7 @@ function revealSearchFolder(workspaceId, path) {
     prefs.activeWorkspaceId = targetWorkspace;
     userFolders = new Set(getWorkspaceFolders(targetWorkspace));
   }
-  if (prefs.sidebarViewMode === "all") openFolders.add(`__ws__/${targetWorkspace}`);
+  if (sidebarHasWorkspaceRoots()) openFolders.add(workspaceRootKey(targetWorkspace));
   openFolderPath(path);
   savePrefs();
   renderConnectionList();
@@ -7732,12 +7813,17 @@ function focusConnectionSearch() {
   });
 }
 
-function renderTreeNode(node, depth, workspaceId = getActiveWorkspaceId()) {
+/**
+ * @param {number} depth  Sangría, en niveles.
+ * @param {number} [levelOffset]  Niveles del árbol que no se sangran (la raíz
+ *   del perfil): el lector de pantalla sí tiene que oír que se está dentro.
+ */
+function renderTreeNode(node, depth, workspaceId = getActiveWorkspaceId(), levelOffset = 0) {
   let html = "";
   for (const child of orderedTreeChildren(node, workspaceId)) {
     html += child.kind === "folder"
-      ? renderFolderNode(child.name, child.node, depth, workspaceId)
-      : renderConnectionItem(child.profile, depth);
+      ? renderFolderNode(child.name, child.node, depth, workspaceId, levelOffset)
+      : renderConnectionItem(child.profile, depth, { levelOffset });
   }
   return html;
 }
@@ -7749,7 +7835,7 @@ function nextTreeLabelId() {
   return `tree-label-${_treeLabelSeq}`;
 }
 
-function renderFolderNode(name, node, depth, workspaceId) {
+function renderFolderNode(name, node, depth, workspaceId, levelOffset = 0) {
   const path = node.path;
   const isOpen = openFolders.has(path);
   const count = countConnections(node);
@@ -7758,7 +7844,7 @@ function renderFolderNode(name, node, depth, workspaceId) {
   const labelId = nextTreeLabelId();
 
   return `
-    <div class="folder-item" data-folder-path="${escHtml(path)}" data-tree-key="${escHtml(folderTreeKey(path, workspaceId))}" draggable="true" role="treeitem" tabindex="-1" aria-level="${depth + 1}" aria-expanded="${isOpen ? "true" : "false"}" aria-labelledby="${labelId}"${tintAttrs}>
+    <div class="folder-item" data-folder-path="${escHtml(path)}" data-tree-key="${escHtml(folderTreeKey(path, workspaceId))}" draggable="true" role="treeitem" tabindex="-1" aria-level="${depth + 1 + levelOffset}" aria-expanded="${isOpen ? "true" : "false"}" aria-labelledby="${labelId}"${tintAttrs}>
       <div class="folder-header" style="padding-left:${indent}px; padding-right:14px">
         <span class="folder-arrow ${isOpen ? "open" : ""}" aria-hidden="true"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-chevron"/></svg></span>
         <span class="folder-icon">${folderIconSvg()}</span>
@@ -7766,7 +7852,7 @@ function renderFolderNode(name, node, depth, workspaceId) {
         <span class="folder-count">${count}</span>
       </div>
       <div class="folder-children${isOpen ? "" : " hidden"}" role="group" style="--tree-depth:${depth}">
-        ${renderTreeNode(node, depth + 1, workspaceId)}
+        ${renderTreeNode(node, depth + 1, workspaceId, levelOffset)}
       </div>
     </div>`;
 }
@@ -7890,9 +7976,10 @@ function profileSidebarState(profileId) {
 }
 
 /**
- * @param {{ searchTokens?: string[], searchContext?: string, searchNote?: string }} [opts]
+ * @param {{ searchTokens?: string[], searchContext?: string, searchNote?: string, levelOffset?: number }} [opts]
  *   Solo en resultados de búsqueda: tokens para resaltar coincidencias,
  *   ruta de contexto (workspace › carpeta) y extracto de la nota coincidente.
+ *   `levelOffset`: niveles del árbol sin sangría (ver `renderTreeNode`).
  */
 function renderConnectionItem(p, depth, opts = {}) {
   const { isOpen, isActiveTab, dominantState } = profileSidebarState(p.id);
@@ -7928,7 +8015,7 @@ function renderConnectionItem(p, depth, opts = {}) {
          draggable="true"
          tabindex="-1"
          role="treeitem"
-         aria-level="${depth + 1}"
+         aria-level="${depth + 1 + (opts.levelOffset || 0)}"
          aria-selected="${isActiveTab || isSelected ? "true" : "false"}"
          aria-label="${escHtml(`${p.name} — ${p.username}@${p.host}:${p.port}`)}"
          style="padding-left:${indent}px">
@@ -9484,7 +9571,15 @@ function startInlineFolderCreation(parentPath = null, workspaceId = getActiveWor
       container.prepend(wrapper);
     }
   } else {
-    container.prepend(wrapper);
+    // En la raíz: dentro de la fila de su perfil si el árbol la pinta, no encima.
+    const rootEl = container.querySelector(`[data-ws-root="${CSS.escape(workspaceId)}"]`);
+    if (rootEl) {
+      if (!rootEl.classList.contains("ws-flat")) wrapper.style.paddingLeft = `${indent + 12}px`;
+      toggleSidebarFolderRow(rootEl, true);
+      rootEl.querySelector(":scope > .folder-children").prepend(wrapper);
+    } else {
+      container.prepend(wrapper);
+    }
   }
 
   const input = wrapper.querySelector("input");
@@ -31599,6 +31694,12 @@ function bindUIEvents() {
       const guidesBtn = e.target.closest("#btn-sidebar-tree-guides");
       if (guidesBtn) {
         setSidebarTreeGuides(prefs.sidebarTreeGuides === false);
+        renderWorkspaceSwitcher();
+        return;
+      }
+      const profileRootBtn = e.target.closest("#btn-sidebar-profile-root");
+      if (profileRootBtn) {
+        setSidebarProfileRoot(prefs.sidebarProfileRoot === false);
         renderWorkspaceSwitcher();
         return;
       }

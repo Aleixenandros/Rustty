@@ -254,6 +254,9 @@ export const DEFAULT_PREFS = {
   // Líneas guía bajo cada carpeta abierta del árbol de la sidebar (se ven los
   // niveles en árboles profundos). Ajuste de este equipo, como la densidad.
   sidebarTreeGuides: true,
+  // El perfil (workspace) actual es la primera fila del árbol; apagado, va en
+  // una barra fina encima de la lista. También ajuste de este equipo.
+  sidebarProfileRoot: true,
   // Zoom de la UI (rail, sidebar, tabs, status, modales) sin afectar al
   // buffer xterm. Rango clampeado en `adjustUiZoom`. Atajos Ctrl+Alt +/-/0.
   uiZoom:          1.0,

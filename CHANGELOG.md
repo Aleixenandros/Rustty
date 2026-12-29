@@ -2,6 +2,24 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.41.0] - 2026-12-29
+
+### Añadido
+
+- El perfil en el que estás es ahora la primera fila del árbol de conexiones: enseña cuántas conexiones tiene y se pliega como una carpeta. Si prefieres verlo como antes, se apaga con «Perfil en el árbol» en las opciones de la barra lateral.
+
+### Cambiado
+
+- Lista de conexiones más descansada a la vista, en claro y en oscuro: iconos y fondos más suaves, para que destaquen el nombre y el verde de las que están conectadas.
+- El estado de la sincronización queda integrado al pie de la barra lateral, sin recuadro ni línea de color a la izquierda.
+
+### Corregido
+
+- «Todos los perfiles» respeta el orden elegido, alfabético o manual, en vez de mezclar las conexiones.
+- Las etiquetas de entorno (PROD, STAGE…) ya no salen cortadas por abajo en la lista de conexiones.
+- Un perfil que habías plegado ya no se vuelve a abrir solo al sincronizar.
+- Dependencias: resuelto un aviso de seguridad en la biblioteca con la que Rustty habla con el escritorio en Linux; otro programa podía dejarla sin comunicación.
+
 ## [2.40.2] - 2026-12-26
 
 ### Cambiado

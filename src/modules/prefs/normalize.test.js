@@ -68,6 +68,9 @@ describe("normalizePrefs", () => {
     expect(p.favorites).toEqual([]);
     expect(p.sidebarViewMode).toBe("current");
     expect(p.sidebarCompact).toBe(true);
+    // Encendida de serie: quien viene de una versión anterior no la tiene guardada.
+    expect(p.sidebarProfileRoot).toBe(true);
+    expect(normalizePrefs({ sidebarProfileRoot: false }, null, deps).sidebarProfileRoot).toBe(false);
     expect(p.searchAllWorkspaces).toBe(false);
     expect(p.searchScope).toBe("current");
     expect(p.searchGroupedResults).toBe(false);

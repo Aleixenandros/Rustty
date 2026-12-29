@@ -595,7 +595,9 @@
     "filter_chip": "„{query}“",
     "filter_edit": "Aktive Suche: „{query}“, {n} Treffer. Zum Bearbeiten klicken",
     "tree_guides": "Ebenen-Hilfslinien",
-    "tree_guides_title": "Unter jedem geöffneten Ordner eine Linie zeichnen, um den Ebenen zu folgen"
+    "tree_guides_title": "Unter jedem geöffneten Ordner eine Linie zeichnen, um den Ebenen zu folgen",
+    "profile_root": "Workspace im Baum",
+    "profile_root_title": "Den aktuellen Workspace als erste Zeile des Baums zeigen statt in einer Leiste über der Liste"
   },
   "rail": {
     "view_profiles": "Profile",

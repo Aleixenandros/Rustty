@@ -595,7 +595,9 @@
     "filter_chip": "« {query} »",
     "filter_edit": "Recherche active : « {query} », {n} résultats. Cliquez pour la modifier",
     "tree_guides": "Guides de niveau",
-    "tree_guides_title": "Tracer une ligne sous chaque dossier ouvert pour suivre les niveaux"
+    "tree_guides_title": "Tracer une ligne sous chaque dossier ouvert pour suivre les niveaux",
+    "profile_root": "Espace dans l'arborescence",
+    "profile_root_title": "Afficher l'espace actuel sur la première ligne de l'arborescence plutôt que dans une barre au-dessus de la liste"
   },
   "rail": {
     "view_profiles": "Profils",

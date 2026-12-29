@@ -142,6 +142,13 @@
   --row-selected-hover-bg: color-mix(in srgb, var(--blue) 28%, transparent);
   --row-multi-bg: var(--surface1);   /* selección múltiple / foco transitorio */
 
+  /* Árbol de la barra lateral: está siempre a la vista, así que sus fondos van
+     un punto más suaves que los de un panel que se abre y se cierra. El color
+     fuerte de una fila es su estado (icono verde, barrita), no su relleno. */
+  --tree-hover-bg: color-mix(in srgb, var(--surface0) 60%, transparent);
+  --tree-selected-bg: color-mix(in srgb, var(--surface1) 55%, transparent);
+  --tree-active-tint: 13%;           /* tinte de la pestaña activa: azul, ámbar o rojo */
+
   /* Movimiento */
   --motion-fast: 120ms;
   --motion-normal: 180ms;
@@ -1381,7 +1388,7 @@ mark.search-hit {
 
 .search-folder-row:hover,
 .search-folder-row:focus-visible {
-  background: var(--row-hover-bg);
+  background: var(--tree-hover-bg);
 }
 
 .search-folder-info {
@@ -1468,24 +1475,18 @@ body:not(.native-scrollbars) #connection-list::-webkit-scrollbar-thumb:hover {
   padding: 4px 0;
 }
 
+/* Pie de la barra lateral: una fila más, con la rejilla y la letra de las
+   conexiones (icono de 22 px a 14 del borde, nombre y segunda línea), sin caja
+   propia. El estado lo dan el color de la nube y su texto. */
 .sidebar-sync-footer {
   position: relative;
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  margin: 6px 8px;
-  padding-right: 6px;
-  border: 1px solid var(--border-subtle);
-  border-left: 2px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  padding-right: 10px;
+  border-top: 1px solid var(--border-subtle);
   overflow: hidden;
-  transition: border-color var(--motion-fast) var(--motion-ease);
 }
-
-.sidebar-sync-footer:has(.sync-cloud.success) { border-left-color: var(--green); }
-.sidebar-sync-footer:has(.sync-cloud.busy)    { border-left-color: var(--blue); }
-.sidebar-sync-footer:has(.sync-cloud.error)   { border-left-color: var(--red); }
 
 /* Barrido superior animado (estilo S2) mientras la sincronización trabaja. */
 .sidebar-sync-footer:has(.sync-cloud.busy)::before {
@@ -1526,7 +1527,7 @@ body.reduce-motion .sidebar-sync-footer:has(.sync-cloud.busy)::before {
   gap: 8px;
   min-width: 0;
   min-height: 36px;
-  padding: 5px 8px;
+  padding: 7px 8px 7px 14px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1536,30 +1537,29 @@ body.reduce-motion .sidebar-sync-footer:has(.sync-cloud.busy)::before {
   transition: background var(--motion-fast) var(--motion-ease);
 }
 
-.sidebar-sync-status:hover {
-  background: var(--row-hover-bg);
+/* El hover abarca la fila entera, como en el árbol, también bajo el botón. */
+.sidebar-sync-footer:has(.sidebar-sync-status:hover) {
+  background: var(--tree-hover-bg);
 }
 
+
 /* Estado de la sincronización como en NoteKat: una nube por estado (sprite
-   `#ci-cloud*`) dentro de un badge técnico tintado con su propio color. */
+   `#ci-cloud*`) del color de ese estado, suelta como los iconos del árbol. */
 .sync-cloud {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, currentColor 14%, transparent);
+  width: 22px;
+  height: 22px;
   color: var(--subtext0);
-  transition: color var(--motion-normal) var(--motion-ease),
-    background var(--motion-normal) var(--motion-ease);
+  transition: color var(--motion-normal) var(--motion-ease);
 }
 .sync-cloud .ctx-icon-svg {
-  width: 15px;
-  height: 15px;
+  width: 20px;
+  height: 20px;
   vertical-align: 0;
-  stroke-width: 1.5;
+  stroke-width: 1.1;
 }
 .sync-cloud.busy {
   color: var(--blue);
@@ -1605,18 +1605,16 @@ body.reduce-motion .sync-cloud .ctx-icon-svg {
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--surface-panel);
+  background: transparent;
   color: var(--subtext0);
   transition: background var(--motion-fast) var(--motion-ease),
-    border-color var(--motion-fast) var(--motion-ease),
     color var(--motion-fast) var(--motion-ease);
 }
 
 .sidebar-sync-now:hover:not(:disabled) {
   background: var(--row-hover-bg);
-  border-color: var(--surface2);
   color: var(--text);
 }
 
@@ -1679,9 +1677,10 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 }
 
 #sidebar-sync-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--subtext1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1693,10 +1692,9 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 
 #sidebar-sync-meta {
   color: var(--subtext0);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1730,14 +1728,14 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 }
 
 .conn-item:hover {
-  background: var(--row-hover-bg);
+  background: var(--tree-hover-bg);
 }
 
 /* `.selected` solo se aplica visualmente cuando no es la pestaña activa
    (multi-selección o foco transitorio de la sidebar). Si la conexión es la
    pestaña activa, gana `.active`. */
 .conn-item.selected:not(.active) {
-  background: var(--row-multi-bg);
+  background: var(--tree-selected-bg);
 }
 
 /* Conexión con alguna sesión abierta que NO es la pestaña activa: indicador
@@ -1777,19 +1775,20 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   background: var(--red);
 }
 
-/* Pestaña activa: resaltado fuerte. Es la única conexión que debe sombrearse
-   en azul intenso a la vez. */
+/* Pestaña activa: la única fila con tinte azul, barra ancha y nombre en
+   seminegrita. El relleno es suave a propósito: con la barra y el nombre basta
+   para encontrarla, y uno intenso cansa en una lista siempre a la vista. */
 .conn-item.active {
-  background: color-mix(in srgb, var(--blue) 22%, transparent);
+  background: color-mix(in srgb, var(--blue) var(--tree-active-tint), transparent);
 }
 
 .conn-item.active.state-connecting,
 .conn-item.active.state-reconnecting {
-  background: color-mix(in srgb, var(--yellow) 26%, transparent);
+  background: color-mix(in srgb, var(--yellow) var(--tree-active-tint), transparent);
 }
 
 .conn-item.active.state-error {
-  background: color-mix(in srgb, var(--red) 26%, transparent);
+  background: color-mix(in srgb, var(--red) var(--tree-active-tint), transparent);
 }
 
 .conn-item.active::before {
@@ -1798,21 +1797,18 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   left: 0;
   top: 3px;
   bottom: 3px;
-  width: 4px;
+  width: 3px;
   background: var(--blue);
   border-radius: 0 3px 3px 0;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--blue) 55%, transparent);
 }
 
 .conn-item.active.state-connecting::before,
 .conn-item.active.state-reconnecting::before {
   background: var(--yellow);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--yellow) 55%, transparent);
 }
 
 .conn-item.active.state-error::before {
   background: var(--red);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--red) 55%, transparent);
 }
 
 .conn-item.active .conn-item-name {
@@ -1827,7 +1823,10 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--proto-color, var(--blue));
+  /* En reposo, el tono del protocolo rebajado: se distingue un RDP de un SSH
+     sin que una lista entera de iconos a pleno color compita con los nombres.
+     A pleno color solo va el verde de «conectado». */
+  color: color-mix(in srgb, var(--proto-color, var(--blue)) 60%, var(--subtext0));
   flex-shrink: 0;
   transition: color var(--motion-fast) var(--motion-ease);
 }
@@ -1850,6 +1849,7 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
    señal de «conectado» de siempre, y se lee de un vistazo en la lista. */
 .conn-item-icon.connected {
   --proto-color: var(--green);
+  color: var(--green);
 }
 
 /* ─── Codificación por protocolo (tabla en src/modules/protocols.js) ───
@@ -1889,9 +1889,27 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 .conn-item-name {
   font-size: var(--font-size-md);
   font-weight: 500;
+  /* Un punto por debajo del texto principal, que queda para la fila que se
+     está mirando o usando (debajo). */
+  color: var(--subtext1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.conn-item:is(:hover, :focus-visible, .selected, .is-open) .conn-item-name {
+  color: var(--text);
+}
+
+/* Insignia de entorno en la fila: en línea, su borde de abajo quedaba fuera de
+   la caja del nombre (que recorta) y salía cortado. */
+.conn-item-name .env-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 5px;
+  font-size: 9px;
+  line-height: 12px;
+  vertical-align: middle;
 }
 
 #connection-list.compact .conn-item-name {
@@ -6827,7 +6845,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
   font-size: 10px;
 }
 
-.folder-header:hover { background: var(--surface0); }
+.folder-header:hover { background: var(--tree-hover-bg); }
 
 .folder-item[data-folder-tint] > .folder-header::before {
   content: "";
@@ -6946,6 +6964,15 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 }
 #connection-list.tree-guides .folder-item:has(> .folder-header:hover) > .folder-children:not(.hidden)::before {
   background: var(--border-strong);
+}
+
+/* Raíz del perfil sin sangrar lo que cuelga de ella: la distingue el nombre en
+   seminegrita. Su propia guía caería encima de los chevrones del primer nivel. */
+.ws-folder-item.ws-flat > .folder-header .folder-name {
+  font-weight: 600;
+}
+#connection-list.tree-guides .ws-flat > .folder-children:not(.hidden)::before {
+  content: none;
 }
 
 /* Inline input para crear/renombrar carpeta */

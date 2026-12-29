@@ -20,7 +20,7 @@ const snap = async (app, name) => { if (shotDir) await app.screenshot(`${shotDir
 
 const WS_B = { id: "e2e-ws-b", name: "E2E Trabajo" };
 const WS_C = { id: "e2e-ws-c", name: "E2E Borrar" };
-const IDS = { a: "e2e-scope-a", b: "e2e-scope-b" };
+const IDS = { a: "e2e-scope-a", b: "e2e-scope-b", c: "e2e-scope-c" };
 
 export async function checkWorkspaces(app, check, { shot } = {}) {
   const invoke = async (command, args) => {
@@ -42,9 +42,11 @@ export async function checkWorkspaces(app, check, { shot } = {}) {
   });
   await invoke("save_profiles", {
     profiles: [
-      ...all.filter((p) => p.id !== IDS.a && p.id !== IDS.b),
+      ...all.filter((p) => !Object.values(IDS).includes(p.id)),
       make(IDS.a, "e2e-alcance-casa", activeId),
       make(IDS.b, "e2e-alcance-trabajo", WS_B.id),
+      // Guardada después que la anterior y antes por orden alfabético.
+      make(IDS.c, "E2E-alcance-archivo", WS_B.id),
     ],
   });
   await app.exec(`
@@ -134,6 +136,19 @@ export async function checkWorkspaces(app, check, { shot } = {}) {
   `);
   await app.jsClick("#btn-sidebar-tools");
   await settle();
+
+  // ── «Todos los perfiles»: el mismo orden que dentro de cada uno ──
+  const allView = await app.exec(`
+    document.querySelector('[data-view-mode="all"]').click();
+    const root = document.querySelector('#connection-list > [data-ws-root="' + arguments[0] + '"]');
+    const names = [...root.querySelectorAll(".conn-item")].map((el) => el.dataset.id);
+    const bar = document.getElementById("sidebar-context-bar").getClientRects().length > 0;
+    document.querySelector('[data-view-mode="current"]').click();
+    return { names, bar };
+  `, [WS_B.id]);
+  await settle();
+  check("en «Todos los perfiles» las conexiones de cada uno salen por orden alfabético, con su barra a la vista",
+    allView.names.join() === [IDS.c, IDS.b].join() && allView.bar, JSON.stringify(allView));
 
   // ── Orden de los perfiles ───────────────────────────────────────
   const order = async () => (await storedPrefs()).workspaces.map((w) => w.id);
@@ -284,7 +299,7 @@ export async function checkWorkspaces(app, check, { shot } = {}) {
 
   // Limpieza: fuera las conexiones y el perfil de prueba, y las preferencias
   // tocadas vuelven a su valor (el resto del smoke cuenta con ellas).
-  await invoke("delete_profiles", { ids: [IDS.a, IDS.b] });
+  await invoke("delete_profiles", { ids: Object.values(IDS) });
   await app.exec(`
     const prefs = JSON.parse(localStorage.getItem("rustty-prefs") || "{}");
     const o = arguments[0];

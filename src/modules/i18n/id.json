@@ -595,7 +595,9 @@
     "filter_chip": "“{query}”",
     "filter_edit": "Pencarian aktif: “{query}”, {n} hasil. Klik untuk mengubahnya",
     "tree_guides": "Garis panduan level",
-    "tree_guides_title": "Gambar garis di bawah setiap folder yang terbuka untuk mengikuti levelnya"
+    "tree_guides_title": "Gambar garis di bawah setiap folder yang terbuka untuk mengikuti levelnya",
+    "profile_root": "Ruang kerja di pohon",
+    "profile_root_title": "Tampilkan ruang kerja saat ini sebagai baris pertama pohon, bukan di bilah di atas daftar"
   },
   "rail": {
     "view_profiles": "Profil",

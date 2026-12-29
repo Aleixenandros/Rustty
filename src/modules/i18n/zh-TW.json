@@ -595,7 +595,9 @@
     "filter_chip": "「{query}」",
     "filter_edit": "搜尋中：「{query}」，{n} 個結果。按一下以編輯",
     "tree_guides": "層級參考線",
-    "tree_guides_title": "在每個展開的資料夾下方畫一條線，方便追蹤層級"
+    "tree_guides_title": "在每個展開的資料夾下方畫一條線，方便追蹤層級",
+    "profile_root": "在樹狀列表中顯示工作區",
+    "profile_root_title": "將目前的工作區顯示為樹狀列表的第一列，而不是列表上方的橫列"
   },
   "rail": {
     "view_profiles": "設定檔",

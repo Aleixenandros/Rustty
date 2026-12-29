@@ -5,7 +5,8 @@
 // Chip: una búsqueda escrita en el popover completo sigue filtrando al cerrarlo
 // (así fue siempre); desde ahora la barra de contexto lo dice con el término y
 // el recuento, y su aspa la quita. Guías: con la preferencia encendida (de
-// serie) una carpeta abierta pinta su línea; apagada, no.
+// serie) una carpeta abierta pinta su línea; apagada, no. Y el perfil actual como
+// primera fila del árbol, con la opción que lo devuelve a su barra.
 import { sleep } from "./webdriver.mjs";
 
 const FOLDER = "e2e-arbol";
@@ -103,4 +104,83 @@ export async function checkSidebarFilter(app, check) {
   check("apagar «Guías de nivel» las quita y se recuerda", stored === false && (!off || off.content === "none"),
     JSON.stringify({ off, stored }));
   await toggleGuides();
+
+  await checkProfileRoot(app, check);
+}
+
+/**
+ * El perfil actual como primera fila del árbol (opción «Perfil en el árbol»):
+ * sustituye a la barra de contexto, no sangra lo que cuelga de él, se pliega y
+ * sigue plegado tras un repintado, y apagada la opción vuelve la barra.
+ */
+async function checkProfileRoot(app, check) {
+  const state = () => app.exec(`
+    const list = document.getElementById("connection-list");
+    const bar = document.getElementById("sidebar-context-bar");
+    const roots = [...list.querySelectorAll(":scope > .ws-folder-item")];
+    const root = roots[0];
+    const folder = list.querySelector('.folder-item[data-folder-path="' + arguments[0] + '"]');
+    const left = (el) => el?.querySelector(":scope > .folder-header > .folder-arrow")?.getBoundingClientRect().left;
+    return {
+      roots: roots.length,
+      first: list.firstElementChild === root,
+      name: root?.querySelector(":scope > .folder-header > .folder-name").textContent,
+      label: document.getElementById("sidebar-context-label").textContent,
+      count: Number(root?.querySelector(":scope > .folder-header > .folder-count").textContent),
+      total: root?.querySelectorAll(".conn-item").length,
+      expanded: root?.getAttribute("aria-expanded"),
+      barVisible: bar.getClientRects().length > 0,
+      indent: root && folder ? Math.round(left(folder) - left(root)) : null,
+      folderLevel: folder?.getAttribute("aria-level"),
+      stops: [...list.querySelectorAll("[data-tree-key]")].filter((r) => r.getAttribute("tabindex") === "0").length,
+    };
+  `, [FOLDER]);
+  const inPopover = async (selector) => {
+    await app.jsClick("#btn-sidebar-tools");
+    await settle();
+    await app.jsClick(selector);
+    await settle();
+    await app.jsClick("#btn-sidebar-tools");
+    await settle();
+  };
+
+  const on = await state();
+  check("el perfil actual es la primera fila del árbol, con su total, y la barra de contexto no lo repite",
+    on.roots === 1 && on.first && on.name === on.label && on.count === on.total && on.expanded === "true" && !on.barVisible,
+    JSON.stringify(on));
+  check("lo que cuelga del perfil no se sangra, pero cuenta como un nivel más",
+    on.indent === 0 && on.folderLevel === "2", JSON.stringify(on));
+
+  // «Nueva carpeta» desde el menú del perfil: el campo sale dentro de su fila.
+  const inline = await app.exec(`
+    const header = document.querySelector("#connection-list > .ws-folder-item > .folder-header");
+    const r = header.getBoundingClientRect();
+    header.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + 8 }));
+    document.querySelector('#context-menu [data-ctx="new-folder"]').click();
+    const input = document.querySelector(".folder-inline-input");
+    const inside = !!input && input.parentElement === header.nextElementSibling;
+    input?.querySelector("input").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    return { inside, left: !!document.querySelector(".folder-inline-input") };
+  `);
+  check("«Nueva carpeta» sobre el perfil abre el campo dentro de su fila", inline.inside && !inline.left, JSON.stringify(inline));
+
+  // Plegado: el teclado se queda en la única fila y un repintado no lo abre.
+  await app.jsClick("#connection-list > .ws-folder-item > .folder-header");
+  await settle();
+  await inPopover("#btn-sidebar-folders-first");
+  await inPopover("#btn-sidebar-folders-first");
+  const folded = await state();
+  check("el perfil plegado sigue plegado tras repintar, con una sola parada de teclado",
+    folded.expanded === "false" && folded.stops === 1, JSON.stringify(folded));
+  await app.jsClick("#connection-list > .ws-folder-item > .folder-header");
+  await settle();
+
+  await inPopover("#btn-sidebar-profile-root");
+  const off = await state();
+  const stored = await app.exec('return JSON.parse(localStorage.getItem("rustty-prefs")).sidebarProfileRoot;');
+  check("apagar «Perfil en el árbol» devuelve la barra con el nombre y se recuerda",
+    stored === false && off.roots === 0 && off.barVisible && off.folderLevel === "1", JSON.stringify({ off, stored }));
+  await inPopover("#btn-sidebar-profile-root");
+  const back = await state();
+  check("al encenderla vuelve la fila, desplegada", back.roots === 1 && back.expanded === "true" && !back.barVisible, JSON.stringify(back));
 }

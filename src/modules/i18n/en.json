@@ -595,7 +595,9 @@
     "filter_chip": "“{query}”",
     "filter_edit": "Active search: “{query}”, {n} results. Click to edit it",
     "tree_guides": "Level guides",
-    "tree_guides_title": "Draw a line under each open folder to follow the levels"
+    "tree_guides_title": "Draw a line under each open folder to follow the levels",
+    "profile_root": "Workspace in the tree",
+    "profile_root_title": "Show the current workspace as the first row of the tree instead of in a bar above the list"
   },
   "rail": {
     "view_profiles": "Profiles",

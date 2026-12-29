@@ -595,7 +595,9 @@
     "filter_chip": "«{query}»",
     "filter_edit": "Pesquisa ativa: «{query}», {n} resultados. Clique para a editar",
     "tree_guides": "Guias de nível",
-    "tree_guides_title": "Desenhar uma linha sob cada pasta aberta para seguir os níveis"
+    "tree_guides_title": "Desenhar uma linha sob cada pasta aberta para seguir os níveis",
+    "profile_root": "Perfil na árvore",
+    "profile_root_title": "Mostrar o perfil atual como primeira linha da árvore, em vez de numa barra por cima da lista"
   },
   "rail": {
     "view_profiles": "Perfis",
