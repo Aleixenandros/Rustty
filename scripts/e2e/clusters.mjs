@@ -12,6 +12,8 @@
 //   5. Excluida otra vez, su shell termina y reconecta en su pestaña: sigue
 //      fuera de la difusión.
 //   6. Renombrar y eliminar desde el menú del cluster.
+//   7. La fila pulsada en la barra lateral no se queda sombreada al cambiar o
+//      cerrar pestañas; una selección múltiple, sí se conserva.
 //
 // Cada servidor escucha en su puerto y el comando escribe un fichero con el
 // puerto del servidor (`${SSH_CONNECTION##* }`): así se sabe qué sesiones
@@ -408,6 +410,68 @@ export async function checkClusters(app, check, { sshd, workDir, home, children 
     Array.isArray(removed.stored) && removed.stored.length === 0 && removed.hidden && profilesLeft === 3,
     JSON.stringify({ ...removed, profilesLeft }),
   );
+
+  // ── 7. La selección de la barra lateral sigue a la pestaña activa ────────
+  const clickRow = (id, ctrlKey = false) => app.exec(`
+    const item = document.querySelector('#connection-list .conn-item[data-id="' + arguments[0] + '"]');
+    item.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: arguments[1] }));
+    return true;
+  `, [id, ctrlKey]);
+  const clickTab = async (sid) => {
+    await app.exec('document.querySelector(\'.tab[data-session="\' + arguments[0] + \'"]\').click(); return true;', [sid]);
+    await sleep(300);
+  };
+  const highlighted = () => app.exec(`
+    const ids = (sel) => [...document.querySelectorAll("#connection-list .conn-item" + sel)].map((el) => el.dataset.id).sort();
+    return { active: ids(".active"), selected: ids(".selected") };
+  `);
+  await clickTab(s3);
+  await clickRow(IDS[0]);
+  await clickRow(IDS[1], true);
+  await clickTab(s2);
+  const multi = await highlighted();
+  check("cambiar de pestaña conserva una selección múltiple",
+    multi.selected.includes(IDS[0]) && multi.selected.includes(IDS[1]), JSON.stringify(multi));
+  await clickRow(IDS[0]);
+  await clickTab(s1);
+  await app.exec('document.querySelector(\'.tab[data-session="\' + arguments[0] + \'"] .tab-close\').click(); return true;', [s1]);
+  await app.waitFor("#credential-modal-overlay:not(.hidden)");
+  await app.jsClick("#btn-credential-submit");
+  for (let i = 0; i < 40 && await app.exec('return !!document.querySelector(\'.tab[data-session="\' + arguments[0] + \'"]\');', [s1]); i++) await sleep(100);
+  await sleep(300);
+  const afterClose = await highlighted();
+  check("al cerrar una conexión, su fila no se queda sombreada junto a la activa",
+    afterClose.active.length === 1 && afterClose.active[0] !== IDS[0]
+      && JSON.stringify(afterClose.selected) === JSON.stringify(afterClose.active), JSON.stringify(afterClose));
+
+  // La barra de la izquierda y el icono llevan el color del estado: verde conectada, rojo
+  // desconectada (la shell termina y la pestaña sigue abierta).
+  const bar = (id) => app.exec(`
+    const row = document.querySelector('#connection-list .conn-item[data-id="' + arguments[0] + '"]');
+    const probe = document.body.appendChild(document.createElement("i"));
+    const color = (v) => { probe.style.color = "var(" + v + ")"; return getComputedStyle(probe).color; };
+    const css = getComputedStyle(row, "::before");
+    const icon = getComputedStyle(row.querySelector(".conn-item-icon")).color;
+    const out = { bar: css.content === "none" ? null : css.backgroundColor, icon, green: color("--green"), red: color("--red"), cls: row.className };
+    probe.remove();
+    return out;
+  `, [id]);
+  const barOf = { [s2]: IDS[1], [s3]: IDS[2] };
+  const connectedBars = [await bar(barOf[s2]), await bar(barOf[s3])];
+  check("la barra y el icono de una conexión conectada son verdes, esté o no en la pestaña activa",
+    connectedBars.every((b) => b.bar && b.bar === b.green && b.icon === b.green), JSON.stringify(connectedBars));
+  const idle = await bar(IDS[0]);
+  check("una conexión sin pestañas no lleva barra ni el color de estado en el icono",
+    idle.bar === null && idle.icon !== idle.green && idle.icon !== idle.red, JSON.stringify(idle));
+  await clickTab(s3);
+  await app.invoke("ssh_send_input", { sessionId: s3, data: [...Buffer.from("exit\n")] });
+  let dropped = await bar(barOf[s3]);
+  for (let i = 0; i < 40 && !/state-closed/.test(dropped.cls); i++) { await sleep(250); dropped = await bar(barOf[s3]); }
+  await sleep(500); // el icono cambia de color con una transición corta
+  dropped = await bar(barOf[s3]);
+  check("al desconectarse, su barra y su icono pasan a rojo mientras la pestaña siga abierta",
+    dropped.bar === dropped.red && dropped.icon === dropped.red, JSON.stringify(dropped));
+  if (shotDir) await app.screenshot(path.join(shotDir, "barra-estado.png")).catch(() => {});
 
   // Limpieza: cerrar las sesiones del cluster y quitar el filtro.
   for (const sid of sids) await app.invoke("ssh_disconnect", { sessionId: sid });

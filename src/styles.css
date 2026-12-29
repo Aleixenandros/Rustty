@@ -1738,6 +1738,14 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   background: var(--tree-selected-bg);
 }
 
+/* La barra de la izquierda y el icono dicen el estado de la conexión, con los
+   colores del punto de su pestaña: verde conectada, naranja conectando o
+   reconectando y rojo con error o desconectada (`state-closed`: cayó, pero su
+   pestaña sigue abierta). */
+.conn-item { --conn-state-color: var(--green); }
+.conn-item:is(.state-connecting, .state-reconnecting) { --conn-state-color: var(--yellow); }
+.conn-item:is(.state-error, .state-closed) { --conn-state-color: var(--red); }
+
 /* Conexión con alguna sesión abierta que NO es la pestaña activa: indicador
    tenue (barrita y fondo muy sutil) para distinguir abierta de cerrada sin
    competir con el resaltado de la pestaña activa. */
@@ -1745,14 +1753,14 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   background: color-mix(in srgb, var(--blue) 6%, transparent);
 }
 
-.conn-item.is-open::before {
+.conn-item:is(.is-open, .state-closed)::before {
   content: "";
   position: absolute;
   left: 0;
   top: 6px;
   bottom: 6px;
   width: 2px;
-  background: var(--blue);
+  background: var(--conn-state-color);
   border-radius: 0 2px 2px 0;
   opacity: 0.7;
 }
@@ -1762,17 +1770,8 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   background: color-mix(in srgb, var(--yellow) 8%, transparent);
 }
 
-.conn-item.is-open.state-connecting::before,
-.conn-item.is-open.state-reconnecting::before {
-  background: var(--yellow);
-}
-
 .conn-item.is-open.state-error {
   background: color-mix(in srgb, var(--red) 9%, transparent);
-}
-
-.conn-item.is-open.state-error::before {
-  background: var(--red);
 }
 
 /* Pestaña activa: la única fila con tinte azul, barra ancha y nombre en
@@ -1798,17 +1797,8 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   top: 3px;
   bottom: 3px;
   width: 3px;
-  background: var(--blue);
+  background: var(--conn-state-color);
   border-radius: 0 3px 3px 0;
-}
-
-.conn-item.active.state-connecting::before,
-.conn-item.active.state-reconnecting::before {
-  background: var(--yellow);
-}
-
-.conn-item.active.state-error::before {
-  background: var(--red);
 }
 
 .conn-item.active .conn-item-name {
@@ -1825,7 +1815,7 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   justify-content: center;
   /* En reposo, el tono del protocolo rebajado: se distingue un RDP de un SSH
      sin que una lista entera de iconos a pleno color compita con los nombres.
-     A pleno color solo va el verde de «conectado». */
+     A pleno color solo va el del estado de la conexión (debajo). */
   color: color-mix(in srgb, var(--proto-color, var(--blue)) 60%, var(--subtext0));
   flex-shrink: 0;
   transition: color var(--motion-fast) var(--motion-ease);
@@ -1845,11 +1835,11 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   stroke-width: 0.65;
 }
 
-/* Sesión abierta: el icono pasa a verde, sea cual sea el protocolo. Es la
-   señal de «conectado» de siempre, y se lee de un vistazo en la lista. */
-.conn-item-icon.connected {
-  --proto-color: var(--green);
-  color: var(--green);
+/* Con pestaña abierta, el icono toma el color del estado, el mismo que la barra
+   de la izquierda y sea cual sea el protocolo. El verde es la señal de
+   «conectado» de siempre, y se lee de un vistazo en la lista. */
+.conn-item:is(.active, .is-open, .state-closed) .conn-item-icon {
+  color: var(--conn-state-color);
 }
 
 /* ─── Codificación por protocolo (tabla en src/modules/protocols.js) ───
@@ -12350,6 +12340,13 @@ body.color-blind-safe .tab-dot.connected,
 body.color-blind-safe #status-bar .status-dot.connected,
 body.color-blind-safe .sync-dot.success {
   background: var(--sky) !important;
+}
+
+/* Barra e icono de cada conexión: el mismo cambio de verde, y la barra partida
+   en dos si hay error o se ha desconectado. */
+body.color-blind-safe .conn-item.state-connected { --conn-state-color: var(--sky); }
+body.color-blind-safe .conn-item:is(.state-error, .state-closed)::before {
+  background: linear-gradient(var(--conn-state-color) 0 38%, transparent 38% 62%, var(--conn-state-color) 62%);
 }
 
 body.color-blind-safe .tab-dot.error,

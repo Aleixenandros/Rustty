@@ -62,9 +62,18 @@ describe("indexProfileStates", () => {
     expect(profileStateFrom(a, "p1")).toEqual({ isOpen: true, isActiveTab: true, dominantState: "error" });
   });
 
-  it("una sesión cerrada no abre la conexión aunque su pestaña siga ahí", () => {
+  it("una sesión cerrada no abre la conexión aunque su pestaña siga ahí, pero la marca como desconectada", () => {
     const index = indexProfileStates([{ id: "s1", profileId: "p1", status: "closed" }], "s1");
-    expect(profileStateFrom(index, "p1")).toBe(CLOSED_PROFILE_STATE);
+    expect(profileStateFrom(index, "p1")).toEqual({ isOpen: false, isActiveTab: false, dominantState: "closed" });
+  });
+
+  it("una pestaña desconectada no tapa a otra viva de la misma conexión, en cualquier orden", () => {
+    const dead = { id: "s1", profileId: "p1", status: "closed" };
+    const alive = { id: "s2", profileId: "p1", status: "connected" };
+    for (const list of [[dead, alive], [alive, dead]]) {
+      expect(profileStateFrom(indexProfileStates(list, "s2"), "p1"))
+        .toEqual({ isOpen: true, isActiveTab: true, dominantState: "connected" });
+    }
   });
 
   it("la pestaña activa solo cuenta si su sesión está viva", () => {

@@ -5902,8 +5902,22 @@ function markSidebarProfile(profileId, { scroll = false } = {}) {
   }
 }
 
+/**
+ * La fila pulsada se queda seleccionada; al cambiar o cerrar pestañas, esa
+ * selección se va con la pestaña activa (o se suelta si no hay ninguna de una
+ * conexión). Sin esto, la conexión que se acaba de cerrar seguía sombreada
+ * junto a la activa. Una selección múltiple es a propósito y no se toca.
+ */
+function moveSidebarSelectionToActive(profileId) {
+  if (sidebarSelectedConnectionIds.size > 1) return;
+  sidebarSelectedConnectionIds.clear();
+  if (profileId) sidebarSelectedConnectionIds.add(profileId);
+  sidebarLastSelectedConnectionId = profileId;
+}
+
 function syncSidebarToActiveSession({ scroll = false } = {}) {
   const profileId = activeProfileId();
+  moveSidebarSelectionToActive(profileId);
   if (!profileId) {
     markSidebarProfile(null);
     return;
@@ -8019,7 +8033,7 @@ function renderConnectionItem(p, depth, opts = {}) {
          aria-selected="${isActiveTab || isSelected ? "true" : "false"}"
          aria-label="${escHtml(`${p.name} — ${p.username}@${p.host}:${p.port}`)}"
          style="padding-left:${indent}px">
-      <div class="conn-item-icon ${escHtml(proto.className)}${isOpen ? " connected" : ""}" title="${escHtml(proto.label)}">
+      <div class="conn-item-icon ${escHtml(proto.className)}" title="${escHtml(proto.label)}">
         ${protocolIconSvg(connType)}
       </div>
       <div class="conn-item-info">
@@ -8065,7 +8079,6 @@ function applyConnectionRowState(el, state, isSelected) {
   const { add, remove } = stateClassChanges(el.classList, state);
   if (remove.length) el.classList.remove(...remove);
   if (add.length) el.classList.add(...add);
-  el.querySelector(".conn-item-icon")?.classList.toggle("connected", state.isOpen);
 }
 
 /**

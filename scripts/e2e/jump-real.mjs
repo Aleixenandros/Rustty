@@ -206,7 +206,9 @@ export async function checkJumpReal(app, check, { sshd, workDir, home, children 
     return {
       kept: item.__e2eRow === true,
       cls: item.className,
-      icon: !!item.querySelector(".conn-item-icon")?.classList.contains("connected"),
+      // Icono y barra de la izquierda, del mismo color: el del estado.
+      icon: getComputedStyle(item.querySelector(".conn-item-icon")).color
+        === getComputedStyle(item, "::before").backgroundColor,
       tunnel: !!item.querySelector(".conn-tunnel-badge"),
       repaints,
       // Repintados que no vienen de una sincronización: los que no debe haber.

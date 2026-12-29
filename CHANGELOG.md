@@ -2,6 +2,16 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.41.1] - 2026-12-29
+
+### Cambiado
+
+- La barra de la izquierda y el icono de cada conexión toman el color de su estado: verde si está conectada, naranja mientras conecta o reconecta, y rojo si hay un error o se ha desconectado y su pestaña sigue abierta. Antes la barra era azul y el icono se quedaba en verde aunque la conexión fallara.
+
+### Corregido
+
+- Al cerrar una conexión y pasar a otra, la fila de la anterior se quedaba sombreada en la barra lateral. Ahora solo queda marcada la de la pestaña que estás viendo.
+
 ## [2.41.0] - 2026-12-29
 
 ### Añadido

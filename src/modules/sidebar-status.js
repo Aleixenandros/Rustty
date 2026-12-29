@@ -20,10 +20,11 @@ export const SESSION_STATE_PRIORITY = /** @type {Record<string, number>} */ ({
  * @typedef {object} ProfileSidebarState
  * @property {boolean} isOpen  Tiene alguna sesión viva.
  * @property {boolean} isActiveTab  La pestaña que se está viendo es suya y está viva.
- * @property {string} dominantState  El estado más grave de sus sesiones vivas ("" si no hay).
+ * @property {string} dominantState  El estado más grave de sus sesiones vivas;
+ *   "closed" si solo quedan pestañas desconectadas y "" si no hay ninguna.
  */
 
-/** El estado de una conexión sin sesiones vivas. No se modifica. */
+/** El estado de una conexión sin ninguna pestaña. No se modifica. */
 export const CLOSED_PROFILE_STATE = /** @type {ProfileSidebarState} */ (Object.freeze({
   isOpen: false,
   isActiveTab: false,
@@ -32,8 +33,8 @@ export const CLOSED_PROFILE_STATE = /** @type {ProfileSidebarState} */ (Object.f
 
 /**
  * Una sesión «viva» mantiene la conexión con el servidor o lo está intentando.
- * Con `closed` el canal está muerto y la conexión se pinta como cerrada aunque
- * la pestaña siga abierta.
+ * Con `closed` el canal está muerto: la conexión no cuenta como abierta aunque
+ * la pestaña siga ahí (su fila solo lleva la barra de «desconectada»).
  * @param {unknown} status
  * @returns {boolean}
  */
@@ -42,8 +43,8 @@ export function isLiveSessionStatus(status) {
 }
 
 /**
- * Estado de todas las conexiones con alguna sesión viva. Las que no aparecen
- * están cerradas (`profileStateFrom` devuelve `CLOSED_PROFILE_STATE`).
+ * Estado de todas las conexiones con alguna pestaña. Las que no aparecen están
+ * cerradas (`profileStateFrom` devuelve `CLOSED_PROFILE_STATE`).
  * @param {Iterable<{ id?: string, profileId?: string | null, status?: string | null }>} sessions
  * @param {string | null | undefined} activeSessionId
  * @returns {Map<string, ProfileSidebarState>}
@@ -54,14 +55,17 @@ export function indexProfileStates(sessions, activeSessionId) {
   for (const s of sessions) {
     if (!s || !s.profileId) continue;
     const st = s.status || "closed";
-    if (!isLiveSessionStatus(st)) continue;
+    const live = isLiveSessionStatus(st);
+    if (!live && st !== "closed") continue;
     let state = index.get(s.profileId);
     if (!state) {
-      state = { isOpen: true, isActiveTab: false, dominantState: st };
+      state = { isOpen: live, isActiveTab: false, dominantState: st };
       index.set(s.profileId, state);
     } else if ((SESSION_STATE_PRIORITY[st] ?? 0) > (SESSION_STATE_PRIORITY[state.dominantState] ?? 0)) {
       state.dominantState = st;
     }
+    if (!live) continue;
+    state.isOpen = true;
     if (activeSessionId != null && s.id === activeSessionId) state.isActiveTab = true;
   }
   return index;
