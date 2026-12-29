@@ -654,12 +654,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "block-modes"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e2211b0817f061502a8dd9f11a37e879e79763e3c698d2418cf824d8cb2f21e"
-
-[[package]]
 name = "block-padding"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1635,7 +1629,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -3792,21 +3786,19 @@ dependencies = [
 
 [[package]]
 name = "keepass"
-version = "0.18.7"
+version = "0.18.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eddff4785d4b72b8cde3fbb33a350d83e8309281a1569f9d0f50898fdad29e78"
+checksum = "cbe2bb95d29cc6759831fa77a6a12c1b8f8d86adff9029a3d7991d6c4985584a"
 dependencies = [
  "aes 0.9.4",
  "base32",
  "base64 0.23.1",
- "block-modes",
  "byteorder",
  "cbc 0.2.1",
  "chacha20",
  "chrono",
  "cipher 0.5.2",
  "flate2",
- "getrandom 0.4.4",
  "hex",
  "hex-literal",
  "hmac 0.13.0",
