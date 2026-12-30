@@ -59,7 +59,7 @@ tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "io-util", 
 socket2 = { version = "0.6", features = ["all"] }
 # CLI SSH sin interfaz gráfica: modo raw del terminal y prompts secretos.
 crossterm = "0.29"
-rpassword = "7"
+rpassword = "8"
 # Combinadores de futuros para pipelining SFTP (FuturesUnordered).
 futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
 async-trait = "0.1"
