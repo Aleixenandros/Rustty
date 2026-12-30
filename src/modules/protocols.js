@@ -23,7 +23,7 @@
 
 /** @type {Readonly<Record<string, Readonly<ProtocolMeta>>>} */
 export const PROTOCOL_META = Object.freeze({
-  ssh:    Object.freeze({ label: "SSH",    icon: "ci-terminal",     tone: "blue" }),
+  ssh:    Object.freeze({ label: "SSH",    icon: "ci-terminal",     tone: "steel" }),
   sftp:   Object.freeze({ label: "SFTP",   icon: "ci-folder",       tone: "teal" }),
   ftp:    Object.freeze({ label: "FTP",    icon: "ci-proto-ftp",    tone: "teal" }),
   ftps:   Object.freeze({ label: "FTPS",   icon: "ci-proto-ftps",   tone: "teal" }),

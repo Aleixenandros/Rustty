@@ -606,7 +606,9 @@
     "activity": "Histórico e registos",
     "nav_label": "Navegação",
     "sync": "Sincronização",
-    "disconnect_all": "Desconectar tudo"
+    "disconnect_all": "Desconectar tudo",
+    "theme_to_light": "Mudar para o tema claro",
+    "theme_to_dark": "Mudar para o tema escuro"
   },
   "disconnect_all": {
     "title": "Desconectar tudo",
@@ -1448,6 +1450,8 @@
     "theme_system": "Sistema",
     "theme_search": "Pesquisar tema…",
     "theme_inherit": "Igual à interface",
+    "rail_theme_toggle": "Botão de tema claro/escuro na barra de ícones",
+    "rail_theme_toggle_hint": "Alterna entre o último tema claro e o último escuro que usou neste computador. Com «Sistema» selecionado, ao premi-lo o tema deixa de seguir o sistema operativo.",
     "terminal_theme": "Tema do terminal",
     "terminal_theme_hint": "Se for deixado em \"Igual à interface\", o terminal herda o tema acima.",
     "theme_io": "Exportar / importar tema",
@@ -2346,6 +2350,8 @@
     "paste_password_read_error": "Não foi possível ler a palavra-passe: {err}",
     "paste_password_no_password": "O perfil não tem uma palavra-passe guardada",
     "close": "Fechar",
+    "already_in_folder": "Já está em «{folder}»",
+    "already_in_folder_many": "As {n} ligações já estão em «{folder}»",
     "folder_move_self": "Não é possível mover uma pasta para dentro de si mesma",
     "move_failed": "Erro ao mover: {err}",
     "conn_renamed": "Ligação renomeada para \"{name}\"",

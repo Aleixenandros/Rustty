@@ -118,7 +118,7 @@ en lote** desde un aviso.
 
 ## Selección múltiple y movimiento
 
-En la sidebar puedes seleccionar varias conexiones con **Ctrl/Cmd+click** y rangos con **Shift+click**. Al arrastrar una conexión seleccionada hacia una carpeta o workspace, Rustty mueve el lote completo de conexiones seleccionadas dentro del mismo workspace origen.
+En la sidebar puedes seleccionar varias conexiones con **Ctrl/Cmd+click** y rangos con **Shift+click**. Al arrastrar una conexión seleccionada hacia una carpeta o workspace, Rustty mueve el lote completo de conexiones seleccionadas dentro del mismo workspace origen. Si las sueltas en la carpeta en la que ya están, un aviso lo dice y no cambia nada.
 
 El borrado también opera sobre el lote: si eliminas una conexión que forma parte de una selección múltiple, Rustty borra todas las seleccionadas tras una única confirmación con el recuento.
 

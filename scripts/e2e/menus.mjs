@@ -57,6 +57,14 @@ export async function checkMenus(app, check, { shot } = {}) {
     for (let i = 0; i < 6; i++) { await app.jsClick("#rail-btn-local"); await sleep(120); }
     await sleep(400);
 
+    const rail = await run(`
+      const btns = [...document.querySelectorAll("#rail .rail-btn:not(.hidden)")].map((b) => b.getBoundingClientRect());
+      return { n: btns.length, theme: box(document.getElementById("rail-btn-theme")), last: box(document.getElementById("rail-btn-settings")),
+        overlap: btns.some((r, i) => i && r.top < btns[i - 1].bottom - 1), h: btns.map((r) => Math.round(r.height)) };
+    `);
+    check(`${at}los botones de la barra de iconos caben sin montarse`,
+      rail.n === 10 && rail.theme.ok && rail.last.ok && !rail.overlap, JSON.stringify(rail));
+
     await app.jsClick("#btn-sidebar-tools");
     await sleep(200);
     const tools = await run(`
@@ -167,6 +175,13 @@ export async function checkMenus(app, check, { shot } = {}) {
     await app.jsClick("#btn-prefs-cancel");
     await sleep(200);
   }
+
+  // El caso peor de la barra de iconos: la ventana mínima con zoom del 140 %.
+  await app.resize(800, 500);
+  await sleep(300);
+  const tight = await run(`return { zoom: getComputedStyle(document.documentElement).getPropertyValue("--ui-zoom").trim(), last: box(document.getElementById("rail-btn-settings")) };`);
+  check("en la ventana mínima con zoom 140 % sigue a la vista el botón de Preferencias",
+    tight.zoom === "1.4" && tight.last.ok, JSON.stringify(tight));
 
   // Al achicar la ventana con el panel abierto, sigue dentro.
   await app.resize(800, 800);

@@ -606,7 +606,9 @@
     "activity": "Historique et journaux",
     "nav_label": "Navigation",
     "sync": "Synchronisation",
-    "disconnect_all": "Tout déconnecter"
+    "disconnect_all": "Tout déconnecter",
+    "theme_to_light": "Passer au thème clair",
+    "theme_to_dark": "Passer au thème sombre"
   },
   "disconnect_all": {
     "title": "Tout déconnecter",
@@ -1448,6 +1450,8 @@
     "theme_system": "Système",
     "theme_search": "Rechercher un thème…",
     "theme_inherit": "Identique à l'interface",
+    "rail_theme_toggle": "Bouton de thème clair/sombre dans la barre d'icônes",
+    "rail_theme_toggle_hint": "Alterne entre le dernier thème clair et le dernier thème sombre que vous avez utilisés sur cet ordinateur. Si « Système » est sélectionné, le thème cesse de suivre le système d'exploitation dès que vous appuyez sur le bouton.",
     "terminal_theme": "Thème du terminal",
     "terminal_theme_hint": "Si l'option \"Identique à l'interface\" est sélectionnée, le terminal hérite du thème ci-dessus.",
     "theme_io": "Exporter / importer un thème",
@@ -2346,6 +2350,8 @@
     "paste_password_read_error": "Impossible de lire le mot de passe : {err}",
     "paste_password_no_password": "Le profil n'a pas de mot de passe enregistré",
     "close": "Fermer",
+    "already_in_folder": "Déjà dans « {folder} »",
+    "already_in_folder_many": "Les {n} connexions sont déjà dans « {folder} »",
     "folder_move_self": "Impossible de déplacer un dossier dans lui-même",
     "move_failed": "Échec du déplacement : {err}",
     "conn_renamed": "Connexion renommée en \"{name}\"",

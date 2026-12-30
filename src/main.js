@@ -183,6 +183,7 @@ import { localUserHost, statusBarModel } from "./modules/status-bar.js";
 import { THEME_FORMAT_VERSION, UI_THEME_TOKENS, TERMINAL_THEME_TOKENS, pickThemeTokens, buildThemeDocument, normalizeThemeDocument } from "./modules/themes/document.js";
 import { inkTokens, ringColor } from "./modules/themes/ink.js";
 import { galleryTone, isHighContrastThemeId, matchesToneFilter, toneFor } from "./modules/themes/tone.js";
+import { normalizeThemePair, oppositeTheme, rememberTheme } from "./modules/themes/pair.js";
 import { compileHighlightRules, applyHighlightRules } from "./modules/terminal/highlight.js";
 import { createChunkDecoder } from "./modules/terminal/chunk-decoder.js";
 import { createShellCloseGate } from "./modules/terminal/shell-close.js";
@@ -757,6 +758,7 @@ function loadPrefs() {
   applyIndicatorPulse(prefs.indicatorPulse !== false);
   applyStrongFocus(prefs.strongFocus);
   applyTooltips(prefs.tooltips !== false);
+  applyRailThemeToggle(prefs.railThemeToggle !== false);
   applyViewFade(prefs.viewFade !== false);
   applyTabButtons(prefs.tabButtons);
   applyScrollbarStyle();
@@ -962,6 +964,58 @@ function applyThemeTone(effective) {
   } catch {
     // Sin almacenamiento, boot.js decide por el id del tema.
   }
+  // Solo el tema elegido de verdad: ni una vista previa de Preferencias ni un
+  // tema del bundle aplicado antes de cargarse (se mediría con otros colores).
+  if (!uiThemePreview && TERMINAL_THEMES[effective] && effective === resolveEffectiveTheme(prefs.theme)) {
+    saveThemePair(rememberTheme(loadThemePair(), effective, tone));
+  }
+  updateRailThemeToggle(tone);
+}
+
+/** Último tema claro y último oscuro usados en este equipo (`modules/themes/pair.js`). */
+const THEME_PAIR_STORAGE_KEY = "rustty-theme-pair";
+
+function loadThemePair() {
+  try {
+    return normalizeThemePair(JSON.parse(localStorage.getItem(THEME_PAIR_STORAGE_KEY) || "null"));
+  } catch {
+    return normalizeThemePair(null);
+  }
+}
+
+function saveThemePair(pair) {
+  try {
+    localStorage.setItem(THEME_PAIR_STORAGE_KEY, JSON.stringify(pair));
+  } catch {
+    // Sin almacenamiento, el botón alterna entre los temas de serie.
+  }
+}
+
+/** Título del botón claro/oscuro: dice a qué tono lleva (el icono lo elige la hoja). */
+function updateRailThemeToggle(tone) {
+  const btn = document.getElementById("rail-btn-theme");
+  if (!btn) return;
+  const key = tone === "light" ? "rail.theme_to_dark" : "rail.theme_to_light";
+  // También las claves: `applyTranslations` reescribe el título al cambiar de idioma.
+  btn.dataset.i18nTitle = key;
+  btn.dataset.i18nAriaLabel = key;
+  btn.setAttribute("data-tooltip", t(key));
+  btn.setAttribute("aria-label", t(key));
+}
+
+function applyRailThemeToggle(enabled) {
+  document.getElementById("rail-btn-theme")?.classList.toggle("hidden", !enabled);
+}
+
+/** Cambia al último tema usado del otro tono; vale como elegirlo en Preferencias. */
+function toggleThemeTone() {
+  prefs.theme = oppositeTheme(
+    loadThemePair(), document.documentElement.dataset.tone, (id) => Boolean(TERMINAL_THEMES[id]),
+  );
+  prefs._prefsUpdatedAt = new Date().toISOString();
+  savePrefs();
+  selectUiTheme(prefs.theme);
+  scheduleProfileAutoSync();
 }
 
 /**
@@ -2127,6 +2181,8 @@ function openSettingsModal() {
   if (_nativeSelects) _nativeSelects.checked = !!prefs.nativeSelects;
   const _tooltips = document.getElementById("pref-tooltips");
   if (_tooltips) _tooltips.checked = prefs.tooltips !== false;
+  const _railThemeToggle = document.getElementById("pref-rail-theme-toggle");
+  if (_railThemeToggle) _railThemeToggle.checked = prefs.railThemeToggle !== false;
   const _toastDuration = document.getElementById("pref-toast-duration");
   if (_toastDuration) _toastDuration.value = TOAST_DURATIONS.includes(prefs.toastDuration) ? prefs.toastDuration : "normal";
   const _viewFade = document.getElementById("pref-view-fade");
@@ -4569,6 +4625,7 @@ function readPrefsFromModal() {
     strongFocus:     !!document.getElementById("pref-strong-focus")?.checked,
     nativeSelects:   !!document.getElementById("pref-native-selects")?.checked,
     tooltips:        document.getElementById("pref-tooltips")?.checked ?? true,
+    railThemeToggle: document.getElementById("pref-rail-theme-toggle")?.checked ?? true,
     toastDuration:   (() => {
       const v = document.getElementById("pref-toast-duration")?.value;
       return TOAST_DURATIONS.includes(v) ? v : "normal";
@@ -4691,6 +4748,7 @@ function savePrefsFromModal() {
   applyStrongFocus(prefs.strongFocus);
   applyNativeSelects(prefs.nativeSelects);
   applyTooltips(prefs.tooltips !== false);
+  applyRailThemeToggle(prefs.railThemeToggle !== false);
   applyViewFade(prefs.viewFade !== false);
   applyTabButtons(prefs.tabButtons);
   applyScrollbarStyle();
@@ -7853,6 +7911,9 @@ function renderFolderNode(name, node, depth, workspaceId, levelOffset = 0) {
   const path = node.path;
   const isOpen = openFolders.has(path);
   const count = countConnections(node);
+  // Sin nada dentro no lleva chevrón: abierta, parecía que las filas que la
+  // siguen (de la carpeta de arriba) eran suyas.
+  const empty = !node.connections.length && !Object.keys(node.folders).length;
   const indent = 14 + depth * 12;
   const tintAttrs = folderTintAttrs(path, workspaceId);
   const labelId = nextTreeLabelId();
@@ -7860,7 +7921,7 @@ function renderFolderNode(name, node, depth, workspaceId, levelOffset = 0) {
   return `
     <div class="folder-item" data-folder-path="${escHtml(path)}" data-tree-key="${escHtml(folderTreeKey(path, workspaceId))}" draggable="true" role="treeitem" tabindex="-1" aria-level="${depth + 1 + levelOffset}" aria-expanded="${isOpen ? "true" : "false"}" aria-labelledby="${labelId}"${tintAttrs}>
       <div class="folder-header" style="padding-left:${indent}px; padding-right:14px">
-        <span class="folder-arrow ${isOpen ? "open" : ""}" aria-hidden="true"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-chevron"/></svg></span>
+        <span class="folder-arrow${isOpen ? " open" : ""}${empty ? " is-empty" : ""}" aria-hidden="true"><svg class="ctx-icon-svg" aria-hidden="true"><use href="#ci-chevron"/></svg></span>
         <span class="folder-icon">${folderIconSvg()}</span>
         <span class="folder-name" id="${labelId}">${escHtml(name)}</span>
         <span class="folder-count">${count}</span>
@@ -8346,15 +8407,13 @@ function bindSidebarDragAndDrop(container) {
   // ── Destinos: cabeceras de carpeta (folder y workspace pseudo-folder) ──
   container.querySelectorAll(".folder-header").forEach((header) => {
     const folderItem = header.closest(".folder-item");
+    const isWsHeader = folderItem.classList.contains("ws-folder-item");
+    const targetFolder = isWsHeader ? "" : folderItem.dataset.folderPath || "";
+    const targetWs = () => (isWsHeader ? folderItem.dataset.wsRoot : workspaceForElement(folderItem));
     header.addEventListener("dragover", (e) => {
       if (!_dragState) return;
-      const targetPath = folderItem.dataset.folderPath || "";
-      const isWsHeader = folderItem.classList.contains("ws-folder-item");
-      const targetFolder = isWsHeader ? "" : targetPath;
-      const targetWs = isWsHeader
-        ? folderItem.dataset.wsRoot
-        : workspaceForElement(folderItem);
-      if (!isValidDropTarget(_dragState, targetFolder, targetWs)) return;
+      const ws = targetWs();
+      if (!isValidDropTarget(_dragState, targetFolder, ws) && !isAlreadyInTarget(_dragState, targetFolder, ws)) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
       clearDropTargets(container);
@@ -8365,22 +8424,24 @@ function bindSidebarDragAndDrop(container) {
     });
     header.addEventListener("drop", async (e) => {
       if (!_dragState) return;
-      const targetPath = folderItem.dataset.folderPath || "";
-      const isWsHeader = folderItem.classList.contains("ws-folder-item");
-      const targetFolder = isWsHeader ? "" : targetPath;
-      const targetWs = isWsHeader
-        ? folderItem.dataset.wsRoot
-        : workspaceForElement(folderItem);
-      if (!isValidDropTarget(_dragState, targetFolder, targetWs)) return;
+      const drag = _dragState;
+      const ws = targetWs();
+      const already = isAlreadyInTarget(drag, targetFolder, ws);
+      if (!already && !isValidDropTarget(drag, targetFolder, ws)) return;
       e.preventDefault();
       e.stopPropagation();
       header.classList.remove("drag-over");
-      const drag = _dragState;
       _dragState = null;
+      if (already) {
+        const count = drag.kind === "conn" ? drag.ids.length : 1;
+        const folder = header.querySelector(".folder-name")?.textContent || targetFolder;
+        toast(t(count > 1 ? "toast.already_in_folder_many" : "toast.already_in_folder", { n: count, folder }), "info");
+        return;
+      }
       // Abrir la carpeta destino para que se vea el resultado
       if (targetFolder) openFolders.add(targetFolder);
-      else if (isWsHeader) openFolders.add(`__ws__/${targetWs}`);
-      await applyDrop(drag, targetFolder, targetWs);
+      else if (isWsHeader) openFolders.add(`__ws__/${ws}`);
+      await applyDrop(drag, targetFolder, ws);
     });
   });
 
@@ -8452,6 +8513,17 @@ function isValidDropTarget(drag, targetFolder, targetWs) {
     return true;
   }
   return false;
+}
+
+/**
+ * Lo arrastrado ya está en esa carpeta. No hay nada que mover, pero la cabecera
+ * lo acepta y lo dice: con el cursor de «prohibido» y sin explicación parecía
+ * que el arrastre fallaba.
+ */
+function isAlreadyInTarget(drag, targetFolder, targetWs) {
+  if (!drag || drag.sourceWs !== targetWs) return false;
+  if (drag.kind === "conn") return !isValidDropTarget(drag, targetFolder, targetWs);
+  return drag.path.split("/").slice(0, -1).join("/") === targetFolder;
 }
 
 async function applyDrop(drag, targetFolder, targetWs) {
@@ -31958,6 +32030,7 @@ function bindUIEvents() {
       else if (action === "tunnels") openGlobalTunnelsModal();
       else if (action === "scripts") openScriptsModal();
       else if (action === "activity") openActivityCenter();
+      else if (action === "toggle-theme") toggleThemeTone();
       else if (action === "disconnect-all") disconnectAll();
       else if (action === "settings") openSettingsModal();
     });

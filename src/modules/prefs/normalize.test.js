@@ -71,6 +71,8 @@ describe("normalizePrefs", () => {
     // Encendida de serie: quien viene de una versión anterior no la tiene guardada.
     expect(p.sidebarProfileRoot).toBe(true);
     expect(normalizePrefs({ sidebarProfileRoot: false }, null, deps).sidebarProfileRoot).toBe(false);
+    expect(p.railThemeToggle).toBe(true);
+    expect(normalizePrefs({ railThemeToggle: false }, null, deps).railThemeToggle).toBe(false);
     expect(p.searchAllWorkspaces).toBe(false);
     expect(p.searchScope).toBe("current");
     expect(p.searchGroupedResults).toBe(false);

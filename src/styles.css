@@ -36,6 +36,8 @@
   /* Rosa derivado (no es un token de paleta): sigue a cualquier tema, también
      a los del bundle y los personalizados, que no lo definen. */
   --pink:    color-mix(in srgb, var(--red) 55%, var(--mauve));
+  /* Azul acero, derivado: el tono de SSH (tabla de protocolos). */
+  --steel:   color-mix(in srgb, color-mix(in srgb, var(--blue), var(--sky)) 55%, var(--subtext0));
 
   /* Tinta sobre rellenos de acento (botón primario, avisos, ítem resaltado de
      un menú). Por defecto `--crust`; los temas en que no llega a AA (4,5:1)
@@ -535,11 +537,15 @@ a:focus-visible,
   flex-direction: column;
   gap: 4px;
   align-items: center;
+  min-height: 0;
 }
 
+/* En ventanas bajas o con zoom los botones se achatan (hasta 22px) para que
+   quepan todos: si no, el último, Preferencias, se saldría por abajo. */
 .rail-btn {
   width: 32px;
   height: 32px;
+  min-height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -616,6 +622,12 @@ a:focus-visible,
 .rail-btn-danger:hover {
   background: color-mix(in srgb, var(--red) 15%, transparent);
   color: var(--red);
+}
+
+/* Claro/oscuro: el icono es el del tono al que lleva. */
+html[data-tone="light"] .rail-theme-sun,
+html:not([data-tone="light"]) .rail-theme-moon {
+  display: none;
 }
 
 /* «Nueva conexión»: botón táctil de acento principal en el rail. */
@@ -1843,8 +1855,11 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 }
 
 /* ─── Codificación por protocolo (tabla en src/modules/protocols.js) ───
-   Cada clase fija solo el tono; icono, insignia y chips lo consumen. */
-.proto-ssh    { --proto-color: var(--blue); }
+   Cada clase fija solo el tono; icono, insignia y chips lo consumen.
+   SSH va en azul acero y no en el azul de acento: es el protocolo de casi toda
+   la lista, y una columna entera de iconos en el color de los botones cansaba
+   la vista (y la insignia no llegaba a 4,5:1 en claro ni en oscuro). */
+.proto-ssh    { --proto-color: var(--steel); }
 .proto-sftp   { --proto-color: var(--teal); }
 .proto-ftp    { --proto-color: var(--teal); }
 .proto-ftps   { --proto-color: var(--teal); }
@@ -6510,7 +6525,7 @@ input[type="checkbox"] {
 }
 
 #activity-center-panel {
-  width: min(520px, calc(100vw - 44px));
+  width: min(580px, calc(100vw / var(--ui-zoom, 1) - 44px));
   height: 100%;
   margin-left: 44px;
   display: flex;
@@ -6523,7 +6538,7 @@ input[type="checkbox"] {
 
 .activity-center-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 16px;
@@ -6545,11 +6560,11 @@ input[type="checkbox"] {
 .activity-center-toolbar {
   display: flex;
   align-items: center;
-  /* Los filtros llevan recuento y no caben siempre en una línea: saltan a la
-     siguiente en vez de esconder «Limpiar» tras un scroll horizontal. */
+  /* Solo los filtros, a la altura del título. Con recuentos altos o en idiomas
+     largos puede faltar sitio: saltan de línea en vez de quedar tras un scroll. */
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -6559,7 +6574,7 @@ input[type="checkbox"] {
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
   color: var(--subtext0);
-  padding: 5px 9px;
+  padding: 5px 7px;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -6582,9 +6597,10 @@ input[type="checkbox"] {
    la traducción reescribe el texto del chip. */
 .activity-filter[data-count]::after {
   content: attr(data-count);
-  margin-left: 6px;
+  margin-left: 5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
   opacity: 0.75;
 }
 
@@ -6610,14 +6626,26 @@ input[type="checkbox"] {
   line-height: 16px;
 }
 
-.activity-clear {
-  margin-left: auto;
+/* Acciones sobre la lista entera, en la cabecera junto al aspa: sin caja, para
+   que no se lean como un filtro más. */
+.activity-center-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
 }
 
-/* «Exportar…» y «Limpiar» van juntos al final de la barra: el primero empuja
-   y el segundo se le pega. */
-.activity-export + .activity-clear {
-  margin-left: 0;
+.activity-center-actions .activity-clear {
+  border-color: transparent;
+  background: transparent;
+}
+
+.activity-center-actions .activity-clear:hover {
+  background: var(--surface0);
+}
+
+.activity-center-actions .btn-icon {
+  margin-left: 6px;
 }
 
 .activity-actions {
@@ -6861,6 +6889,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
 }
 
 .folder-arrow.open { transform: rotate(90deg); }
+.folder-arrow.is-empty { visibility: hidden; }
 .folder-arrow .ctx-icon-svg,
 .ft-arrow .ctx-icon-svg {
   display: block;
@@ -6880,7 +6909,7 @@ body.overlay-scrollbars:not(.native-scrollbars) ::-webkit-scrollbar-thumb:hover 
   transition: color var(--motion-fast) var(--motion-ease);
 }
 
-.folder-header:has(.folder-arrow.open) .folder-icon,
+.folder-header:has(.folder-arrow.open:not(.is-empty)) .folder-icon,
 .folder-header:hover .folder-icon {
   color: var(--blue);
 }

@@ -606,7 +606,9 @@
     "activity": "Riwayat dan log",
     "nav_label": "Navigasi",
     "sync": "Sinkronisasi",
-    "disconnect_all": "Putuskan semua"
+    "disconnect_all": "Putuskan semua",
+    "theme_to_light": "Beralih ke tema terang",
+    "theme_to_dark": "Beralih ke tema gelap"
   },
   "disconnect_all": {
     "title": "Putuskan semua",
@@ -1446,6 +1448,8 @@
     "tone_hc": "Kontras tinggi",
     "theme_reset_system": "Setel ulang ke sistem",
     "theme_inherit": "Sama seperti antarmuka",
+    "rail_theme_toggle": "Tombol tema terang/gelap di bilah ikon",
+    "rail_theme_toggle_hint": "Beralih antara tema terang dan tema gelap terakhir yang Anda gunakan di komputer ini. Jika \"Sistem\" dipilih, menekannya membuat tema tidak lagi mengikuti sistem operasi.",
     "terminal_theme": "Tema terminal",
     "terminal_theme_hint": "Jika dibiarkan pada \"Sama seperti antarmuka\", terminal mewarisi tema di atas.",
     "theme_io": "Ekspor / impor tema",
@@ -2340,6 +2344,8 @@
     "paste_password_read_error": "Tidak dapat membaca kata sandi: {err}",
     "paste_password_no_password": "Profil tidak memiliki kata sandi tersimpan",
     "close": "Tutup",
+    "already_in_folder": "Sudah ada di \"{folder}\"",
+    "already_in_folder_many": "{n} koneksi sudah ada di \"{folder}\"",
     "folder_move_self": "Tidak dapat memindahkan folder ke dalam dirinya sendiri",
     "move_failed": "Pemindahan gagal: {err}",
     "conn_renamed": "Koneksi diganti namanya menjadi \"{name}\"",

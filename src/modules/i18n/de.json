@@ -606,7 +606,9 @@
     "activity": "Verlauf und Protokolle",
     "nav_label": "Navigation",
     "sync": "Sync",
-    "disconnect_all": "Alle trennen"
+    "disconnect_all": "Alle trennen",
+    "theme_to_light": "Zum hellen Theme wechseln",
+    "theme_to_dark": "Zum dunklen Theme wechseln"
   },
   "disconnect_all": {
     "title": "Alle trennen",
@@ -1446,6 +1448,8 @@
     "tone_hc": "Hoher Kontrast",
     "theme_reset_system": "Auf System zurücksetzen",
     "theme_inherit": "Wie die Oberfläche",
+    "rail_theme_toggle": "Schaltfläche für helles/dunkles Theme in der Symbolleiste",
+    "rail_theme_toggle_hint": "Wechselt zwischen dem zuletzt auf diesem Computer verwendeten hellen und dunklen Theme. Ist „System“ ausgewählt, folgt das Theme nach dem Klick nicht mehr dem Betriebssystem.",
     "terminal_theme": "Terminal-Theme",
     "terminal_theme_hint": "Bei \"Wie die Oberfläche\" übernimmt das Terminal das obige Theme.",
     "theme_io": "Theme exportieren / importieren",
@@ -2340,6 +2344,8 @@
     "paste_password_read_error": "Passwort konnte nicht gelesen werden: {err}",
     "paste_password_no_password": "Das Profil hat kein gespeichertes Passwort",
     "close": "Schließen",
+    "already_in_folder": "Bereits in „{folder}“",
+    "already_in_folder_many": "Alle {n} Verbindungen sind bereits in „{folder}“",
     "folder_move_self": "Ein Ordner kann nicht in sich selbst verschoben werden",
     "move_failed": "Verschieben fehlgeschlagen: {err}",
     "conn_renamed": "Verbindung umbenannt in \"{name}\"",

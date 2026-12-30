@@ -2,6 +2,24 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.42.0] - 2026-12-30
+
+### Añadido
+
+- Botón para pasar de tema claro a oscuro y al revés con un clic, en la barra de iconos, encima de «Desconectar todo». Alterna entre el último tema claro y el último oscuro que hayas usado en ese equipo. Se puede quitar en Preferencias → Apariencia.
+
+### Cambiado
+
+- El icono y la etiqueta de las conexiones SSH pasan a un azul acero, más suave que el azul de los botones. La etiqueta se lee mejor, en claro y en oscuro.
+- En «Historial y logs», «Limpiar» y «Exportar…» están en la cabecera, junto al botón de cerrar, y los filtros quedan en una sola fila alineada con el título.
+- Una carpeta vacía ya no lleva flecha ni parece abierta: daba la impresión de que las conexiones que venían debajo eran suyas.
+
+### Corregido
+
+- Al arrastrar conexiones o carpetas a la carpeta en la que ya están, Rustty no dejaba soltarlas y no decía por qué. Ahora un aviso lo explica.
+- Con la ventana baja o la interfaz ampliada, los botones de la barra de iconos se ajustan para que quepan todos.
+- Dependencias: resueltos dos avisos de seguridad nuevos en la biblioteca con la que Rustty habla con el escritorio en Linux; otro programa podía dejarla sin comunicación o hacerle gastar mucha memoria.
+
 ## [2.41.1] - 2026-12-29
 
 ### Cambiado

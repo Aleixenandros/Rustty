@@ -12,6 +12,12 @@ Hasta la 2.38, «Oscuro» y «Claro» eran Catppuccin Mocha y Catppuccin Latte. 
 
 En **Preferencias → Apariencia** puedes buscar por nombre, filtrar por **Todos / Oscuros / Claros / Alto contraste** y restablecer el tema al sistema. El tema activo aparece marcado con un check. Cada tema se previsualiza con un **mini terminal real**: prompt, comando con selección y salida pintados con la paleta exacta de ese tema, para comparar de un vistazo sin aplicarlo.
 
+## Cambiar entre claro y oscuro
+
+El botón del sol o la luna, abajo en la barra de iconos y justo encima de **Desconectar todo**, pasa de tema claro a oscuro y al revés con un clic. No va siempre a «Claro» y «Oscuro»: alterna entre el **último tema claro y el último oscuro** que hayas usado en ese equipo. Si tenías elegido **Sistema**, al pulsarlo el tema deja de seguir al sistema operativo; para volver, elige «Sistema» en Preferencias.
+
+El terminal cambia a la vez, salvo que le hayas puesto un tema propio. El botón se puede quitar en **Preferencias → Apariencia → Botón de tema claro/oscuro en la barra de iconos**; está puesto por defecto.
+
 ## Accesibilidad
 
 En **Preferencias → Apariencia** hay un bloque **Accesibilidad** que ajusta la legibilidad y el movimiento de la interfaz sin obligarte a cambiar de tema:

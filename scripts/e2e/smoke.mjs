@@ -88,6 +88,7 @@ import { checkKeyboard } from "./keyboard.mjs";
 import { checkToasts } from "./toasts.mjs";
 import { checkInspectorDrawers, checkTerminalLayers } from "./terminal-layers.mjs";
 import { checkTree } from "./tree.mjs";
+import { checkTreeDrag } from "./tree-drag.mjs";
 import { checkTunnels } from "./tunnels.mjs";
 import { checkThemeTone } from "./theme-tone.mjs";
 import { checkTerminalProtocols } from "./terminal-protocols.mjs";
@@ -656,6 +657,7 @@ async function main() {
     await checkTerminalLayers(app, check);
     await checkInspectorDrawers(app, check);
     await checkTree(app, check);
+    await checkTreeDrag(app, check);
     await checkSidebarFilter(app, check);
     await checkMenus(app, check, {
       shot: artifactsDir ? (name) => app.screenshot(path.join(artifactsDir, `${name}.png`)) : null,

@@ -72,6 +72,25 @@ export async function checkActivityCenter(app, check) {
       };
     `);
     await snap(app, "actividad-centro");
+    const layout = await app.exec(`
+      const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const mid = (b) => b.top + b.height / 2;
+      const close = r("#btn-activity-close"), panel = r("#activity-center-panel");
+      const acts = ["#btn-activity-clear", "#btn-activity-export"].map(r);
+      // Con recuentos de dos cifras en todos, que es como se ve en el día a día.
+      const btns = [...document.querySelectorAll(".activity-filter")];
+      const counts = btns.map((b) => b.dataset.count);
+      btns.forEach((b, i) => { b.dataset.count = i ? "48" : "240"; });
+      const chips = btns.map((b) => b.getBoundingClientRect());
+      btns.forEach((b, i) => { if (counts[i] === undefined) delete b.dataset.count; else b.dataset.count = counts[i]; });
+      return {
+        line: acts.every((b) => Math.abs(mid(b) - mid(close)) <= 1), apart: close.left - acts[0].right > 24,
+        inside: close.right <= panel.right && acts[0].left > r("#activity-center-title").right,
+        rows: new Set(chips.map((b) => Math.round(b.top))).size, left: Math.round(chips[0].left - r("#activity-center-title").left),
+      };
+    `);
+    check("«Limpiar» y «Exportar…» van en la cabecera con el aspa, y los filtros en una sola fila a la altura del título",
+      layout.line && layout.apart && layout.inside && layout.rows === 1 && layout.left === 0, JSON.stringify(layout));
     check("cada filtro del centro de actividad enseña cuántas entradas tiene (vacío si no hay)",
       opened.counts === "4,2,1,1,,3", opened.counts);
     check("al abrirlo, lo registrado desde la última vez sale marcado como nuevo y el aviso del rail se apaga",

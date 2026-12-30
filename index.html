@@ -97,6 +97,17 @@
           </button>
         </div>
         <div class="rail-section rail-bottom">
+          <!-- Claro/oscuro: enseña el tono al que lleva (la hoja elige el icono
+               por `html[data-tone]`); el título lo pone `updateRailThemeToggle`. -->
+          <button class="rail-btn" id="rail-btn-theme" data-rail-action="toggle-theme" data-i18n-title="rail.theme_to_light" data-tooltip="Cambiar a tema claro" data-tooltip-pos="right" aria-label="Cambiar a tema claro" data-i18n-aria-label="rail.theme_to_light">
+            <svg class="rail-theme-sun" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="9" r="3.1"/>
+              <path d="M9 1.9v1.5M9 14.6v1.5M1.9 9h1.5M14.6 9h1.5M4 4l1.05 1.05M12.95 12.95 14 14M14 4l-1.05 1.05M5.05 12.95 4 14"/>
+            </svg>
+            <svg class="rail-theme-moon" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15.3 10.7A6.6 6.6 0 0 1 7.3 2.7a6.6 6.6 0 1 0 8 8z"/>
+            </svg>
+          </button>
           <button class="rail-btn rail-btn-danger" id="rail-btn-disconnect-all" data-rail-action="disconnect-all" data-i18n-title="rail.disconnect_all" data-tooltip="Desconectar todo" data-tooltip-pos="right" aria-label="Desconectar todo" data-i18n-aria-label="rail.disconnect_all">
             <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 2.5v6"/>
@@ -1892,7 +1903,12 @@
             <h2 id="activity-center-title" data-i18n="activity.title">Actividad</h2>
             <p id="activity-center-subtitle" data-i18n="activity.subtitle">Transferencias, conexiones, sync y avisos guardados</p>
           </div>
-          <button type="button" class="btn-icon" id="btn-activity-close" aria-label="Cerrar" data-i18n-aria-label="activity.close"><svg class="icon-x-svg" aria-hidden="true"><use href="#ci-x"/></svg></button>
+          <!-- «Limpiar» vacía sin preguntar: no va pegado al aspa. -->
+          <div class="activity-center-actions">
+            <button type="button" class="activity-clear" id="btn-activity-clear" data-i18n="activity.clear" data-i18n-title="activity.clear_title" title="Vaciar el historial de actividad">Limpiar</button>
+            <button type="button" class="activity-clear" id="btn-activity-export" data-i18n="activity.export" data-i18n-title="activity.export_title" title="Guardar en un fichero las entradas que se ven">Exportar…</button>
+            <button type="button" class="btn-icon" id="btn-activity-close" aria-label="Cerrar" data-i18n-aria-label="activity.close"><svg class="icon-x-svg" aria-hidden="true"><use href="#ci-x"/></svg></button>
+          </div>
         </div>
         <div class="activity-center-toolbar" role="group" aria-label="Filtrar la actividad" data-i18n-aria-label="activity.filters_label">
           <button type="button" class="activity-filter active" data-activity-filter="all" aria-pressed="true" data-i18n="activity.filter_all">Todo</button>
@@ -1901,8 +1917,6 @@
           <button type="button" class="activity-filter" data-activity-filter="sync" aria-pressed="false" data-i18n="activity.filter_sync">Sincronización</button>
           <button type="button" class="activity-filter" data-activity-filter="update" aria-pressed="false" data-i18n="activity.filter_update">Avisos</button>
           <button type="button" class="activity-filter activity-filter-error" data-activity-filter="error" aria-pressed="false" data-i18n="activity.filter_errors">Errores</button>
-          <button type="button" class="activity-clear activity-export" id="btn-activity-export" data-i18n="activity.export" data-i18n-title="activity.export_title" title="Guardar en un fichero las entradas que se ven">Exportar…</button>
-          <button type="button" class="activity-clear" id="btn-activity-clear" data-i18n="activity.clear" data-i18n-title="activity.clear_title" title="Vaciar el historial de actividad">Limpiar</button>
         </div>
         <div id="activity-center-list" class="activity-center-list"></div>
       </aside>
@@ -3158,6 +3172,14 @@
                     <span class="theme-label" translate="no">Monokai</span>
                   </label>
                 </div>
+              </div>
+
+              <div class="settings-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="pref-rail-theme-toggle" />
+                  <span data-i18n="prefs_appearance.rail_theme_toggle">Botón de tema claro/oscuro en la barra de iconos</span>
+                </label>
+                <p class="settings-hint" data-i18n="prefs_appearance.rail_theme_toggle_hint">Alterna entre el último tema claro y el último oscuro que hayas usado en este equipo. Con «Sistema» elegido, al pulsarlo el tema deja de seguir al sistema operativo.</p>
               </div>
 
               <div class="settings-row">

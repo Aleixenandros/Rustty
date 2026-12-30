@@ -606,7 +606,9 @@
     "activity": "Historial y logs",
     "nav_label": "Navegación",
     "sync": "Sincronización",
-    "disconnect_all": "Desconectar todo"
+    "disconnect_all": "Desconectar todo",
+    "theme_to_light": "Cambiar a tema claro",
+    "theme_to_dark": "Cambiar a tema oscuro"
   },
   "disconnect_all": {
     "title": "Desconectar todo",
@@ -1446,6 +1448,8 @@
     "tone_hc": "Alto contraste",
     "theme_reset_system": "Restablecer al sistema",
     "theme_inherit": "Igual que la interfaz",
+    "rail_theme_toggle": "Botón de tema claro/oscuro en la barra de iconos",
+    "rail_theme_toggle_hint": "Alterna entre el último tema claro y el último oscuro que hayas usado en este equipo. Con «Sistema» elegido, al pulsarlo el tema deja de seguir al sistema operativo.",
     "terminal_theme": "Tema del terminal",
     "terminal_theme_hint": "Si se deja en \"Igual que la interfaz\", el terminal hereda el tema de arriba.",
     "theme_io": "Exportar / importar tema",
@@ -2340,6 +2344,8 @@
     "paste_password_read_error": "No se pudo leer la contraseña: {err}",
     "paste_password_no_password": "El perfil no tiene una contraseña guardada",
     "close": "Cerrar",
+    "already_in_folder": "Ya está en «{folder}»",
+    "already_in_folder_many": "Las {n} conexiones ya están en «{folder}»",
     "folder_move_self": "No se puede mover una carpeta dentro de sí misma",
     "move_failed": "Error al mover: {err}",
     "conn_renamed": "Conexión renombrada a \"{name}\"",

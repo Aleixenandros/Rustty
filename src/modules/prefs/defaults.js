@@ -331,6 +331,9 @@ export const DEFAULT_PREFS = {
   nativeSelects:   false,
   // Tooltips propios al pasar el ratón o enfocar con el teclado (`modules/tooltips/`).
   tooltips:        true,
+  // Botón de la barra de iconos que alterna entre el último tema claro y el
+  // último oscuro usados (`modules/themes/pair.js`). Ajuste de este equipo.
+  railThemeToggle: true,
   // Duración de los avisos: "normal" (la de cada aviso, como siempre), "long"
   // (el doble, mínimo 10 s) o "sticky" (hasta cerrarlos). Con el ratón encima
   // o el foco dentro no caduca ninguno (`modules/toast-timer.js`).

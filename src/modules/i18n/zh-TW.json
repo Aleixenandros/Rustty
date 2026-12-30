@@ -606,7 +606,9 @@
     "activity": "歷程記錄與記錄檔",
     "nav_label": "導覽",
     "sync": "同步",
-    "disconnect_all": "全部中斷連線"
+    "disconnect_all": "全部中斷連線",
+    "theme_to_light": "切換為淺色佈景主題",
+    "theme_to_dark": "切換為深色佈景主題"
   },
   "disconnect_all": {
     "title": "全部中斷連線",
@@ -1446,6 +1448,8 @@
     "tone_hc": "高對比",
     "theme_reset_system": "重設為系統",
     "theme_inherit": "與介面相同",
+    "rail_theme_toggle": "在圖示列顯示淺色／深色佈景主題按鈕",
+    "rail_theme_toggle_hint": "在這台電腦上最近使用的淺色與深色佈景主題之間切換。若已選擇「系統」，按下後佈景主題就不再跟隨作業系統。",
     "terminal_theme": "終端機佈景主題",
     "terminal_theme_hint": "若保持「與介面相同」，終端機會沿用上方的佈景主題。",
     "theme_io": "匯出／匯入佈景主題",
@@ -2340,6 +2344,8 @@
     "paste_password_read_error": "無法讀取密碼：{err}",
     "paste_password_no_password": "此設定檔沒有已儲存的密碼",
     "close": "關閉",
+    "already_in_folder": "已在「{folder}」中",
+    "already_in_folder_many": "{n} 個連線都已在「{folder}」中",
     "folder_move_self": "無法將資料夾移到它自己裡面",
     "move_failed": "移動失敗：{err}",
     "conn_renamed": "連線已重新命名為 \"{name}\"",

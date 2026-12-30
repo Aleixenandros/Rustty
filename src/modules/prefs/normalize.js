@@ -76,6 +76,7 @@ export function normalizePrefs(prefs, stored, deps) {
   prefs.sidebarCompact = Boolean(prefs.sidebarCompact);
   prefs.sidebarTreeGuides = prefs.sidebarTreeGuides !== false;
   prefs.sidebarProfileRoot = prefs.sidebarProfileRoot !== false;
+  prefs.railThemeToggle = prefs.railThemeToggle !== false;
   prefs.sftpSplitRatio = normalizeSftpSplit(prefs.sftpSplitRatio);
   if (typeof prefs.foldersFirst !== "boolean") prefs.foldersFirst = true;
   // Barra inferior en la consola local: encendida salvo que se apagara a mano.
