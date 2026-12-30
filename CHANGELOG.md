@@ -2,6 +2,13 @@
 
 Todas las novedades reseñables del proyecto Rustty.
 
+## [2.42.1] - 2026-12-30
+
+### Cambiado
+
+- El icono y la etiqueta de las conexiones SSH pasan a un azul más vivo y claro en los temas Claro y Oscuro: el de la versión anterior quedaba apagado. En los demás temas no cambia.
+- Dependencias y herramientas de compilación al día, entre ellas el lector de bases de KeePass y lo que recuerda el tamaño y la posición de la ventana.
+
 ## [2.42.0] - 2026-12-30
 
 ### Añadido

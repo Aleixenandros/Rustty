@@ -36,8 +36,11 @@
   /* Rosa derivado (no es un token de paleta): sigue a cualquier tema, también
      a los del bundle y los personalizados, que no lo definen. */
   --pink:    color-mix(in srgb, var(--red) 55%, var(--mauve));
-  /* Azul acero, derivado: el tono de SSH (tabla de protocolos). */
-  --steel:   color-mix(in srgb, color-mix(in srgb, var(--blue), var(--sky)) 55%, var(--subtext0));
+  /* Azul de SSH (tabla de protocolos): etiqueta e icono de la lista. Elegido a
+     ojo para Oscuro y Claro; el resto de temas lo deriva de su paleta en la
+     regla que precede a `html.theme-light`. */
+  --ssh:      #6ea8f5;
+  --ssh-icon: #62a0f2;
 
   /* Tinta sobre rellenos de acento (botón primario, avisos, ítem resaltado de
      un menú). Por defecto `--crust`; los temas en que no llega a AA (4,5:1)
@@ -1828,7 +1831,7 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
   /* En reposo, el tono del protocolo rebajado: se distingue un RDP de un SSH
      sin que una lista entera de iconos a pleno color compita con los nombres.
      A pleno color solo va el del estado de la conexión (debajo). */
-  color: color-mix(in srgb, var(--proto-color, var(--blue)) 60%, var(--subtext0));
+  color: var(--proto-icon-color, color-mix(in srgb, var(--proto-color, var(--blue)) 60%, var(--subtext0)));
   flex-shrink: 0;
   transition: color var(--motion-fast) var(--motion-ease);
 }
@@ -1856,10 +1859,11 @@ body.reduce-motion .sidebar-sync-now .sync-ring circle {
 
 /* ─── Codificación por protocolo (tabla en src/modules/protocols.js) ───
    Cada clase fija solo el tono; icono, insignia y chips lo consumen.
-   SSH va en azul acero y no en el azul de acento: es el protocolo de casi toda
-   la lista, y una columna entera de iconos en el color de los botones cansaba
-   la vista (y la insignia no llegaba a 4,5:1 en claro ni en oscuro). */
-.proto-ssh    { --proto-color: var(--steel); }
+   SSH lleva un azul propio y no el de acento: es el protocolo de casi toda la
+   lista, y una columna entera de iconos en el color de los botones cansaba la
+   vista (y la insignia no llegaba a 4,5:1 en claro ni en oscuro). Su icono no
+   se rebaja con la mezcla general: ya tiene el tono elegido. */
+.proto-ssh    { --proto-color: var(--ssh); --proto-icon-color: var(--ssh-icon); }
 .proto-sftp   { --proto-color: var(--teal); }
 .proto-ftp    { --proto-color: var(--teal); }
 .proto-ftps   { --proto-color: var(--teal); }
@@ -9199,6 +9203,14 @@ ol.prefs-panel-hint { padding-left: 1.6em; }
   pointer-events: none;
 }
 
+/* Azul de SSH en los temas sin valor propio (los de la hoja, los del bundle y
+   los personalizados): sale de su paleta. Oscuro no lleva clase de tema, así
+   que se queda con el de `:root`; Claro lo redefine justo debajo. */
+html[class*="theme-"] {
+  --ssh:      color-mix(in srgb, color-mix(in srgb, var(--blue), var(--sky)) 55%, var(--subtext0));
+  --ssh-icon: color-mix(in srgb, var(--ssh) 60%, var(--subtext0));
+}
+
 /* ═══════════════════════════════════════════════════════════════
    TEMA CLARO (Arctic Slate — blanco limpio y luminoso)
    Se activa añadiendo la clase .theme-light al <html>
@@ -9224,6 +9236,8 @@ html.theme-light {
   --teal:     #0f766e;
   --sky:      #0284c7;
   --mauve:    #7c3aed;
+  --ssh:      #2563b8;
+  --ssh-icon: #2f74d0;
   /* Tinta sobre rellenos: blanco puro supera AA en todos los acentos técnicos. */
   --on-blue: #ffffff;
   --on-green: #ffffff;
